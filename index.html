@@ -1215,6 +1215,11 @@ function stopSession(){
   events=[];contribs=[];roster=[];me={};role='';level='';stopChat();
   myPriv=null;myPubJwk=null;keyOwner='';keySetupPromise=null;
   for(const k in pubKeyCache)delete pubKeyCache[k];for(const k in aesKeyCache)delete aesKeyCache[k];
+  // Screen memory belongs to the account that was using it: close Settings and forget
+  // the tab, sub-tab, chat view, search and unsent chat drafts so the next account
+  // to sign in on this device starts clean and never inherits them.
+  document.getElementById('sm')?.remove();
+  sTab='me';notifSub='prefs';chatView='list';chatSearchQ='';chatDrafts={};
 }
 // ── Dark mode (per account, this device) ───────────────────────────
 // A personal preference, separate from the master admin's global
@@ -3557,6 +3562,8 @@ function openSet(){document.getElementById('sm')?.remove();const m=document.crea
 $('bSet').onclick=openSet;
 function drawSet(){
   const T=[['me','My profile'],['notif','Notifications']].concat(level==='master'?[['acc','Accounts'],['labels','Labels & Text'],['bak','Backup'],['ui','Appearance (caution)']]:[]);
+  if(!T.some(t=>t[0]===sTab))sTab='me';           // a leftover master-only tab falls back to My profile
+  if(level!=='master'&&notifSub!=='prefs')notifSub='prefs';
   $('stabs').innerHTML=T.map(t=>`<button class="btn${sTab===t[0]?' on':''}${t[0]==='ui'?' danger':''}" data-t="${t[0]}">${t[1]}</button>`).join('');
   const B=$('sbody');
   if(sTab==='me'){
