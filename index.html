@@ -597,7 +597,6 @@ input,select{min-height:44px}
   #tabbar .nav-a .nb{position:absolute;margin:0;transform:translate(14px,-6px);min-width:18px;height:18px;font-size:11px}
   #tabbar .nav-a{position:relative}
   body.shell .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-  body.shell #cookieBanner{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 }
 #moreSheet{position:fixed;inset:0;z-index:70;background:rgba(10,9,7,.45);display:flex;align-items:flex-end;justify-content:center}
 #moreSheet .sheet{width:100%;max-width:520px;max-height:85dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
@@ -640,8 +639,52 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 .stu-row:hover{background:var(--panel)}.stu-row b{display:block;overflow-wrap:anywhere}.stu-row small{color:var(--mute);font-size:14px}
 .stu-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;flex:none}
 @media(max-width:700px){#people.pgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Phones: the cookie notice sits at the top so it never covers the bottom tabs */
+@media(max-width:899px){
+  #cookieBanner{top:0;bottom:auto;padding:env(safe-area-inset-top,0px) 0 0}
+  #cookieInner{margin:8px;padding:12px 14px;gap:10px;transform:translateY(-120%)}
+  #cookieInner p{flex-basis:100%;min-width:0}
+}
 /* Phones: every typing box at 16px or more, so iPhones never zoom in when it is tapped (G1) */
 @media(max-width:899px){input:not([type=checkbox]):not([type=radio]),textarea{font-size:16px!important}}
+/* ── G2 Collect screen and pricing editor ── */
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 0;min-width:96px;min-height:48px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;text-align:center;line-height:1.2}
+.seg button small{display:block;font-weight:500;font-size:13px;color:var(--mute);margin-top:2px}
+.seg button.on{border-color:var(--accent);background:var(--accentsoft);box-shadow:inset 0 0 0 1px var(--accent)}
+.seg button:disabled{opacity:.55;cursor:not-allowed}
+.seg.small button{min-height:44px;font-size:14px;min-width:84px}
+.pricebox{margin-top:4px}
+.pmrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto 44px;gap:8px;align-items:center;margin-bottom:8px}
+.pmrow .mi{margin:0}.pmdef{display:flex;align-items:center;gap:6px;margin:0;font-weight:500;white-space:nowrap}.pmdef input{width:auto;min-height:0}
+@media(max-width:620px){.pmrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.pmrow .pmdef{grid-column:1/-1}}
+.v2head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.v2tools{margin:12px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.chip.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.v2row{border-top:1px solid var(--line)}
+.v2row.fu .v2main{background:var(--fubg)}
+.v2main{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:10px 6px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.v2main:hover{background:var(--panel)}
+.v2name{min-width:0}.v2name b{display:block;overflow-wrap:anywhere}.v2name small{display:block;color:var(--mute);font-size:14px}
+.v2right{text-align:right;flex:none;max-width:55%}.v2right .fl{margin-top:0}.v2amt{display:block;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.v2panel{padding:6px 6px 16px}
+.v2lbl{font-size:14px;font-weight:600;margin:10px 0 6px}
+.v2owe{margin:8px 0}
+.v2rev b{text-decoration:line-through;color:var(--mute)}
+.stepper{display:flex;align-items:center;gap:10px}.stepper button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;color:var(--ink);cursor:pointer}.stepper output{min-width:32px;text-align:center;font-weight:700;font-size:18px}
+@media(max-width:620px){.v2main{flex-wrap:wrap}.v2right{text-align:left;max-width:none;flex-basis:100%}}
+/* ── G2 profile money, mid-year add, balances ── */
+.v2pf{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.v2pf-top{display:grid;gap:2px}.v2hero{font-size:32px;font-variant-numeric:tabular-nums;line-height:1.15}
+.v2pf-form{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.v2pf-ev{margin-top:10px;padding:10px 0;border-top:1px solid var(--line)}.v2pf-evh{display:flex;justify-content:space-between;gap:10px}
+.v2pf-line{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0}.v2pf-line small{color:var(--mute);flex:none}
+.myform{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.mycharge{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:6px 0}.mycharge input{width:auto;min-height:0;margin-top:4px}.mycharge.off{color:var(--mute)}
+.bal-amt{flex:none;font-variant-numeric:tabular-nums}
+.sech span{float:right;font-weight:500;color:var(--mute)}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -728,12 +771,22 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
     <div class="card">
       <h2>Students</h2>
       <p class="mute" id="stuSub"></p>
+      <div id="myBox" style="margin:12px 0"></div>
       <div class="stu-tools"><input id="stuQ" type="search" placeholder="Search by name" aria-label="Search students" autocomplete="off" enterkeyhint="search"><select id="stuCls" aria-label="Class"></select></div>
       <p class="mute" id="stuCount" role="status" aria-live="polite"></p>
       <div id="stuList"></div>
     </div>
   </div>
   <div data-page="chat" id="pgChat" hidden></div>
+  <div data-page="balances" hidden>
+    <div class="card">
+      <h2>Balances</h2>
+      <p class="mute">Who still owes money on new-system events, by class. Worked out from charges, payments and write-offs; never estimated. Tap a student to record a payment.</p>
+      <div class="stu-tools"><input id="balQ" type="search" placeholder="Find a student" aria-label="Find a student" autocomplete="off" enterkeyhint="search"><select id="balEv" aria-label="Event"></select></div>
+      <p class="mute" id="balSum" role="status" aria-live="polite"></p>
+      <div id="balList"></div>
+    </div>
+  </div>
   <div data-page="archive" hidden>
     <div class="card">
       <h2>Archive</h2>
@@ -765,6 +818,16 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
       <input id="edl" type="date">
       <label for="egr">Grace period after the deadline, in hours (blank = 24)</label>
       <input id="egr" type="number" inputmode="numeric" min="0" max="720" step="1" placeholder="24">
+      <div id="priceBox" class="pricebox">
+        <label>How students pay</label>
+        <div class="seg" id="pmModel" role="group" aria-label="Pricing type"><button type="button" data-m="presets">Choices<small>e.g. Uniform / Non-uniform</small></button><button type="button" data-m="tiers">Ticket tiers<small>e.g. early bird</small></button><button type="button" data-m="qty">Price × quantity<small>e.g. raffle tickets</small></button></div>
+        <p class="mute" id="pmHelp" style="margin:8px 0"></p>
+        <div id="pmRows"></div>
+        <button class="btn ghost" id="pmAdd" type="button">+ Add choice</button>
+        <label>Stage</label>
+        <div class="seg" id="pmStage" role="group" aria-label="Stage"><button type="button" data-s="draft">Draft<small>not shared with reps yet</small></button><button type="button" data-s="open">Collecting<small>reps can record payments</small></button></div>
+      </div>
+      <p class="mute" id="pmLegacy" hidden>This is a legacy event. Its records stay exactly as entered, so it has no new pricing.</p>
       <label>Visibility <span class="mute" style="font-weight:400">(who besides you can see this event)</span></label>
       <div class="visrow" id="visRow">
         <span class="vischip me" title="You created it — you always see it"></span>
@@ -799,9 +862,10 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
   <div class="card">
     <h2>Student contributions</h2>
     <p class="mute">Not shown on the student dashboard. Every change is saved as soon as you make it.</p>
-    <p class="legacy-note"><span class="badge">Legacy records</span> These are the original contribution records, kept exactly as entered. Separate charges and payments start with new events in the next stage.</p>
+    <p class="legacy-note" id="legacyNote"><span class="badge">Legacy records</span> These are the original contribution records, kept exactly as entered. Separate charges and payments start with new events in the next stage.</p>
     <label for="ce">Event</label><select id="ce"></select>
     <div class="event-export"><p class="mute" style="font-size:12px;margin:0">Save a full, watermarked attendance &amp; contributions report for this event — every student, their class/section, and their payment status (paid, waived, not participating, or not yet paid).</p><button class="btn ghost" id="saveWhitelist" type="button">Download attendance &amp; contributions report</button></div>
+    <div id="v2Body" hidden></div>
     <div id="conBody">
       <div id="dlBar" class="dl-bar" hidden></div>
       <div class="setup">
@@ -1110,7 +1174,7 @@ function wCheck(ev,skipId){
   else if(deadline&&!/^\d{4}-\d{2}-\d{2}$/.test(deadline))err='Enter a valid payment deadline date.';
   else if(grace!==null&&!(Number.isInteger(grace)&&grace>=0&&grace<=720))err='The grace period must be a whole number of hours from 0 to 720, or left blank for 24.';
   else if(events.some(x=>x.id!==skipId&&x.name.toLowerCase()===name.toLowerCase()))err='An event with that name already exists.';
-  return {err,name,budget,cats,orgs,date,deadline,grace,vis,contact:wClean(ev.contact,120)};
+  return {err,name,budget,cats,orgs,date,deadline,grace,vis,contact:wClean(ev.contact,120),pricing:ev.pricing||null};
 }
 // Money history for archive decisions: amounts, waivers and not-participating flags all count.
 function stuMoney(c,r){const recs=contribs.filter(x=>x.c===c&&(x.k===r.k||String(x.n).toLowerCase()===String(r.n).toLowerCase()));const live=recs.filter(x=>x.a>0||x.w||x.np);return {recs,live:live.length,amt:live.reduce((s,x)=>s+x.a,0)}}
@@ -1222,7 +1286,8 @@ function wPlan(d){
     const v=wCheck(d.event||{},'');if(v.err)return {error:v.err};
     const id=Math.random().toString(36).slice(2,10),now=Date.now();
     const rec={name:v.name,budget_ugx:v.budget,categories:v.cats,treasurer_contact:v.contact,organisers:v.orgs,date:v.date,deadline:v.deadline,grace_hours:v.grace,vis:v.vis,archived:false,created:now,updated:now,classes:CLASSES.slice(),target_ugx:v.budget,created_by:me.name,created_by_id:me.id,updated_by:me.name,updated_by_id:me.id};
-    m['treasury/events/'+id]=rec;if(v.vis.student)m['public/events/'+id]=wPub(rec);
+    if(v.pricing){rec.money='v2';rec.stage=v.pricing.stage==='draft'?'draft':'open';m['ledger/pricing/'+id]=pricingRec(v.pricing);if(v.pricing.model==='tiers')v.pricing.tiers.forEach((x,i)=>{m['ledger/tiers/'+id+'/t'+(i+1)]=0})}
+    m['treasury/events/'+id]=rec;if(v.vis.student&&rec.stage!=='draft')m['public/events/'+id]=wPub(rec);
     log={act:'Event created',event:v.name,scope:'',summary:'Budget '+wFm(v.budget)+(wVisLbl(v.vis)?' · '+wVisLbl(v.vis):'')};
     break}
   case 'update':{
@@ -1230,7 +1295,16 @@ function wPlan(d){
     const v=wCheck(d.event||{},String(d.id));if(v.err)return {error:v.err};
     const b='treasury/events/'+ev.id+'/',now=Date.now();
     m[b+'name']=v.name;m[b+'budget_ugx']=v.budget;m[b+'categories']=v.cats;m[b+'treasurer_contact']=v.contact;m[b+'organisers']=v.orgs;m[b+'date']=v.date;m[b+'deadline']=v.deadline;m[b+'grace_hours']=v.grace;m[b+'vis']=v.vis;m[b+'updated']=now;m[b+'updated_by']=me.name;m[b+'updated_by_id']=me.id;
-    m['public/events/'+ev.id]=(!ev.archived&&v.vis.student)?wPub({...wRecOf(ev),name:v.name,budget_ugx:v.budget,categories:v.cats,treasurer_contact:v.contact,organisers:v.orgs,date:v.date,deadline:v.deadline,created:ev.created||now,updated:now}):null;
+    if(v.pricing&&ev.money==='v2'&&ev.stage!=='done'){
+      if(v.pricing.stage!==ev.stage)m[b+'stage']=v.pricing.stage;
+      const lp=LG.pricing[ev.id]||{},sold=Object.values(LG.tiers[ev.id]||{}).some(n=>Number(n)>0);
+      if(!lp.locked&&!(sold&&(lp.model==='tiers'||v.pricing.model==='tiers'))){
+        m['ledger/pricing/'+ev.id]=pricingRec(v.pricing);
+        if(v.pricing.model==='tiers')v.pricing.tiers.forEach((x,i)=>{const k='t'+(i+1);if((LG.tiers[ev.id]||{})[k]==null)m['ledger/tiers/'+ev.id+'/'+k]=0});
+      }
+    }
+    const nowDraft=ev.money==='v2'&&((v.pricing&&v.pricing.stage)||ev.stage)==='draft';
+    m['public/events/'+ev.id]=(!ev.archived&&v.vis.student&&!nowDraft)?wPub({...wRecOf(ev),name:v.name,budget_ugx:v.budget,categories:v.cats,treasurer_contact:v.contact,organisers:v.orgs,date:v.date,deadline:v.deadline,created:ev.created||now,updated:now}):null;
     const p=[];
     if(ev.name!==v.name)p.push('Name: '+ev.name+' → '+v.name);
     if(Number(ev.budget)!==v.budget)p.push('Budget: '+wFm(ev.budget)+' → '+wFm(v.budget));
@@ -1419,7 +1493,7 @@ function stopSession(){
   // Screen memory belongs to the account that was using it: close Settings and forget
   // the tab, sub-tab, chat view, search and unsent chat drafts so the next account
   // to sign in on this device starts clean and never inherits them.
-  document.getElementById('sm')?.remove();closeMore();curPage='home';
+  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();v2Open=null;
   sTab='me';notifSub='prefs';chatView='list';chatSearchQ='';chatDrafts={};
   idsUI.status=null;idsUI.preview=null;idsUI.msg='';idsUI.kind='';idsUI.result=null;idsUI.busy=false;idsUI.fpVal='';idsUI.phraseVal='';idsUI.undoVal='';
 }
@@ -1481,6 +1555,7 @@ function startSession(uid,p){
     bind('treasury/roster/'+c,v=>{setRoster(c,v);drawAll()});
     bind('treasury/contribs/'+c,v=>{setContribs(c,v);drawAll()});
   });
+  bindLedger();
   if(level==='master'||level==='admin'){
     bind('presence',v=>{presence=v||{};drawPeople()});
     unsubs.push(onValue(query(ref(db,'treasury/log'),limitToLast(500)),
@@ -1547,6 +1622,7 @@ function eventsFrom(T,isPublic){
     id,name:e.name||'',budget:Number(e.budget_ugx)||0,
     cats:arrOf(e.categories).map(c=>({n:String(c.n||''),p:Number(c.p)||0})),
     contact:e.treasurer_contact||'',orgs:arrOf(e.organisers).map(o=>({n:o.n||'',c:o.c||''})),
+    money:e.money||'',stage:e.stage||(e.money==='v2'?'open':''),
     date:e.date||'',deadline:e.deadline||'',graceH:Number.isFinite(Number(e.grace_hours))&&e.grace_hours!==null&&e.grace_hours!==''?Number(e.grace_hours):null,archived:!!e.archived,
     vis:{admin:e.vis?e.vis.admin!==false:true,rep:e.vis?e.vis.rep!==false:true,student:e.vis?e.vis.student!==false:true},
     updated:Number(e.updated)||0,created:Number(e.created)||0,
@@ -2186,7 +2262,7 @@ function linkify(t){
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function drawAll(){drawList();drawDash();drawCon();drawShell();if(curPage==='home')drawHome();if(curPage==='students')drawStudents();if(curPage==='archive')drawArchive()}
+function drawAll(){drawList();drawDash();drawCon();drawShell();if(curPage==='home')drawHome();if(curPage==='students')drawStudents();if(curPage==='archive')drawArchive();if(curPage==='balances')drawBalances()}
 
 async function act(body,el,ok){
   doing=DO[body.action]||'Working';
@@ -2218,26 +2294,27 @@ const ICONS={
   chat:'<path d="M4 5h16v11H9l-5 4z"/>',
   vault:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V7M15.5 12H17"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
+  balances:'<path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0zM8 21h8"/>',
   archive:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
-const PAGES={archive:'Archive',chat:'Chat',home:'Dashboard',events:'Events',contributions:'Contributions',students:'Students',activity:'Activity',team:'Team',vault:'Vault',settings:'Settings'};
+const PAGES={balances:'Balances',archive:'Archive',chat:'Chat',home:'Dashboard',events:'Events',contributions:'Contributions',students:'Students',activity:'Activity',team:'Team',vault:'Vault',settings:'Settings'};
 const ROLE_LBL={master:'Master admin',admin:'Admin',rep:'Class rep'};
 const isStaffAdmin=()=>level==='master'||level==='admin';
 // Pages each role may open. Reps have no global activity feed and no Vault (G1 access matrix).
-const pagesFor=()=>isStaffAdmin()?['home','events','contributions','students','activity','team','chat','archive','vault','settings']:['home','contributions','students','team','chat','archive','settings'];
+const pagesFor=()=>isStaffAdmin()?['home','events','contributions','balances','students','activity','team','chat','archive','vault','settings']:['home','contributions','balances','students','team','chat','archive','settings'];
 let curPage='home';
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 const navLink=(k,label)=>`<a class="nav-a" href="#/${k}" data-nav="${k}" title="${label||PAGES[k]}">${ico(k)}<span>${label||PAGES[k]}</span>${k==='chat'?'<i class="nb" data-chat-badge hidden></i>':''}</a>`;
 function buildNav(){
   const a=isStaffAdmin();
-  const groups=a?[['',['home']],['Money',['events','contributions','students']],['People',['activity','team','chat']],['Admin',['archive','vault','settings']]]
-    :[['',['home']],['Money',['contributions','students']],['People',['team','chat']],['',['archive','settings']]];
+  const groups=a?[['',['home']],['Money',['events','contributions','balances','students']],['People',['activity','team','chat']],['Admin',['archive','vault','settings']]]
+    :[['',['home']],['Money',['contributions','balances','students']],['People',['team','chat']],['',['archive','settings']]];
   $('sideLinks').innerHTML=groups.map(([g,ks])=>(g?`<p class="nav-grp">${g}</p>`:'')+ks.map(k=>navLink(k)).join('')).join('');
   // Phone: at most five bottom tabs; Team, Chat, Settings (and Vault) live in More.
   const tabs=a?['home','events','contributions','activity']:['home','contributions','students'];
   $('tabbar').innerHTML=tabs.map(k=>navLink(k,k==='contributions'?'Collect':null)).join('')+`<button class="nav-a" type="button" data-nav-more aria-haspopup="dialog">${ico('more')}<span>More</span><i class="nb" data-chat-badge hidden></i></button>`;
-  const more=a?['students','team','chat','archive','vault','settings']:['team','chat','archive','settings'];
+  const more=a?['balances','students','team','chat','archive','vault','settings']:['balances','team','chat','archive','settings'];
   $('moreLinks').innerHTML=more.map(k=>navLink(k)).join('');
   const who=`<b>${esc(me.name||'')}</b><span>${esc(ROLE_LBL[level]||'')}${level==='rep'?' · '+esc(me.cls)+(repSec()&&SPL_CLS(me.cls)?' · Section '+esc(repSec()):''):''}</span>`;
   $('sideWho').innerHTML=who;$('moreWho').innerHTML=who.replace('<span>',' · <span>');
@@ -2272,6 +2349,8 @@ function route(){
   if(p==='home')drawHome();
   if(p==='students')drawStudents();
   if(p==='archive')drawArchive();
+  if(p==='balances')drawBalances();
+  if(p==='students')drawMy();
   if(p==='team')drawHistory();
   scrollTo(0,0);
 }
@@ -2293,7 +2372,7 @@ const HOME_INTRO={
 function drawHome(){
   const el=$('pgHome');if(!el||!me.id||$('admin').hidden)return;
   const a=isStaffAdmin(),act=events.filter(e=>!e.archived&&e.classes);
-  const D=act.map(e=>({e,d:sheetData(e),dl:dlCountdown(e)}));
+  const D=act.filter(e=>!(level==='rep'&&isV2(e)&&e.stage==='draft')).map(e=>({e,d:isV2(e)?v2Summary(e):sheetData(e),dl:dlCountdown(e)}));
   const sum=k=>D.reduce((s,x)=>s+x.d[k],0),rec=sum('tot'),full=sum('full'),inc=sum('stN'),fu=sum('fuN'),fuAmt=sum('fuAmt');
   const now=fu?`<div class="now fu" role="status">${fu} student${fu===1?' has a balance':'s have balances'} requiring follow-up · UGX ${fmt(fuAmt)}<a href="#/contributions">View balances</a></div>`
     :'<div class="now" role="status">Nothing needs action right now.</div>';
@@ -2302,7 +2381,7 @@ function drawHome(){
     ['Needs follow-up',String(fu),fu?'After deadline + grace':'None']];
   if(a)cards.push(['Available funds','Not available yet','Shown once the Vault ledger exists',1]);
   const evHtml=D.map(({e,d,dl})=>{
-    const tgt=d.effectiveTarget,fresh=!contribs.some(x=>x.e===e.id&&(x.a>0||x.w||x.np));
+    const tgt=d.effectiveTarget,fresh=isV2(e)?!v2HasActivity(e):!contribs.some(x=>x.e===e.id&&(x.a>0||x.w||x.np));
     const classes=CL(e).map(c=>{const b=d.by[c];if(!b)return '';const n=b.st.length;
       return `<div class="prow"><b>${esc(c)}${level==='rep'&&repSec()&&SPL_CLS(c)?' · Section '+esc(repSec()):''}</b><span class="num">${b.full} of ${n} fully recorded · UGX ${fmt(b.got)}</span><div class="pbar" aria-hidden="true"><i style="width:${n?b.full/n*100:0}%"></i></div></div>`}).join('');
     return `<div class="card evc"><h3>${esc(e.name)}</h3><p class="mute">${esc(dl?dl.label:'No payment deadline set')}</p>
@@ -2402,6 +2481,489 @@ async function drawHistory(){
 }
 
 
+// ── G2 Money Core: charges, payments, reversals, participation (new-system events only) ──
+// Balances are never stored: they are worked out here from the ledger records. The database rules
+// check every save (scope, whole UGX, write-once, open events only, tier limits, reversal matching).
+const LG={pricing:{},tiers:{},charges:{},payments:{},adjust:{},reversed:{},participation:{},aliases:{}};
+const LG_KEYS=['charges','payments','adjust','reversed','participation'];
+let _drawSoonT=0;
+const drawSoon=()=>{clearTimeout(_drawSoonT);_drawSoonT=setTimeout(drawAll,40)};
+function bindLedger(){
+  bind('ledger/pricing',v=>{LG.pricing=v||{};drawSoon()});
+  bind('ledger/tiers',v=>{LG.tiers=v||{};drawSoon()});
+  (level==='rep'?[me.cls]:CLASSES).forEach(c=>{
+    LG_KEYS.forEach(k=>bind('ledger/'+k+'/'+c,v=>{LG[k][c]=v||{};drawSoon()}));
+    bind('treasury/studentAliases/'+c,v=>{LG.aliases[c]=v||{};drawSoon()});
+  });
+}
+function resetLedger(){Object.keys(LG).forEach(k=>LG[k]={})}
+const PART_LBL={absent:'Absent',waived:'Waived',notpart:'Not participating',cancelled:'Cancelled'};
+const METHOD_LBL={cash:'Cash',mtn:'MTN MoMo',airtel:'Airtel Money',bank:'Bank'};
+const isV2=e=>!!(e&&e.money==='v2');
+const v2Pricing=e=>(e&&LG.pricing[e.id])||null;
+function v2DefaultAmt(e){const p=v2Pricing(e);return p&&p.model==='presets'&&p.default&&p.presets&&p.presets[p.default]?Number(p.presets[p.default].amt)||0:0}
+// Messages always go to the message line currently on screen (the list redraws as data arrives).
+const v2Say=(c,t)=>{const n=$('v2msg');if(n){n.className='err'+(c?' '+c:'');n.textContent=t}};
+// Everything one student has for one event, and what it adds up to.
+function v2Stu(e,c,sid){
+  const ch=Object.entries(((LG.charges[c]||{})[sid])||{}).filter(([,x])=>x&&x.ev===e.id);
+  const cids=new Set(ch.map(([k])=>k)),rev=((LG.reversed[c]||{})[sid])||{};
+  const pays=Object.entries(((LG.payments[c]||{})[sid])||{}).filter(([,x])=>x&&x.kind==='pay'&&(x.ev===e.id||cids.has(x.cid))).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  const live=pays.filter(([k])=>!rev[k]);
+  const adj=Object.values(((LG.adjust[c]||{})[sid])||{}).filter(a=>a&&cids.has(a.cid));
+  const part=((((LG.participation[c]||{})[e.id])||{})[sid]||{}).state||'';
+  const charged=ch.reduce((s,[,x])=>s+(Number(x.amt)||0),0),paid=live.reduce((s,[,x])=>s+(Number(x.amt)||0),0),adjAmt=adj.reduce((s,a)=>s+(Number(a.amt)||0),0);
+  const expected=ch.length?charged:(part?0:v2DefaultAmt(e));
+  return {ch,pays,live,rev,adj,part,charged,paid,adjAmt,expected,owed:Math.max(0,expected-paid-adjAmt),extra:ch.length?Math.max(0,paid-charged):0};
+}
+// The same neutral status model as G1: nothing is a warning until deadline + grace has passed.
+function v2State(e,s){
+  if(s.part)return {k:'np',t:PART_LBL[s.part]||'Not participating'};
+  const fu=isOverdue(e)&&e.stage!=='draft';
+  if(!s.ch.length&&!s.paid)return s.expected&&fu?{k:'fu',t:'Follow-up · UGX '+fmt(s.owed)+' remaining'}:{k:'none',t:'Not yet recorded'};
+  if(s.owed===0)return {k:'full',t:s.extra?'Fully recorded · UGX '+fmt(s.extra)+' extra (counts as a gift)':'Fully recorded'};
+  if(fu)return {k:'fu',t:'Follow-up · UGX '+fmt(s.owed)+' remaining'};
+  return s.paid?{k:'part',t:'Partially recorded · UGX '+fmt(s.owed)+' to go'}:{k:'part',t:'Pay later · UGX '+fmt(s.owed)+' owed'};
+}
+// Students this person may record for: roster names linked to their permanent ID.
+function v2Roster(e){return CL(e).flatMap(c=>repRoster(c,rosterByCls[c]||[]).map(r=>({c,r,sid:(LG.aliases[c]||{})[r.k]||''})))}
+const v2HasActivity=e=>CL(e).some(c=>Object.values(LG.charges[c]||{}).some(o=>Object.values(o||{}).some(x=>x&&x.ev===e.id))||Object.values(LG.payments[c]||{}).some(o=>Object.values(o||{}).some(x=>x&&x.ev===e.id)));
+// Same shape as sheetData(), so the dashboard can show new-system events too.
+function v2Summary(e){
+  const by={};let tot=0,full=0,stN=0,fuN=0,fuAmt=0;
+  CL(e).forEach(c=>by[c]={st:[],ws:[],ns:[],full:0,fu:0,got:0});
+  v2Roster(e).forEach(({c,r,sid})=>{
+    if(!sid)return;const s=v2Stu(e,c,sid),st=v2State(e,s);
+    by[c].got+=s.paid;tot+=s.paid;if(st.k==='np')return;
+    by[c].st.push(r);stN++;
+    if(st.k==='full'){full++;by[c].full++}else if(st.k==='fu'){fuN++;fuAmt+=s.owed;by[c].fu++}
+  });
+  return {by,tot,full,stN,fuN,fuAmt,effectiveTarget:e.target||0};
+}
+// The next ticket tier with places left (cheapest order first).
+function v2NextTier(e){
+  const p=v2Pricing(e);if(!p||!p.tiers)return null;
+  const cnt=LG.tiers[e.id]||{};
+  return Object.entries(p.tiers).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).map(([k,t])=>({k,...t,sold:Number(cnt[k])||0})).find(t=>t.sold<t.cap)||null;
+}
+// Whole UGX only: refuse minus signs and decimals instead of silently changing the number.
+function v2Ugx(raw){const s=String(raw||'').replace(/[\s,]/g,'');if(!s)return {err:'Enter an amount.'};if(!/^\d+$/.test(s))return {err:'Use a whole number of UGX, with no minus sign or decimals.'};const n=Number(s);if(n>50000000)return {err:'That amount is too large.'};return {n}}
+
+// ---- Collect screen ----
+let v2Open=null,v2Filter='all',v2Q='',v2Pending=false;
+const v2Draft={sid:'',pick:'',custom:'',qty:1,received:'',method:'cash',ref:''};
+function v2ResetDraft(sid){Object.assign(v2Draft,{sid,pick:'',custom:'',qty:1,received:'',method:'cash',ref:''})}
+const V2_FILTERS={all:'Everyone',none:'Not yet recorded',part:'Partially recorded',full:'Fully recorded',fu:'Follow-up',np:'Not participating'};
+function drawV2(e,force){
+  const box=$('v2Body');if(!box)return;
+  // Do not redraw under someone who is typing; catch up when they leave the field.
+  // (only for live updates of the same event; switching events always redraws)
+  if(!force&&drawV2.ev===e.id&&box.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)){v2Pending=true;return}
+  v2Pending=false;
+  // switching to another event starts with nothing open and no old message
+  if(drawV2.ev!==e.id){drawV2.ev=e.id;v2Open=null;v2ResetDraft('');const om=$('v2msg');if(om)om.textContent=''}
+  // keep the last saved/error message visible across live redraws
+  const oldMsg=$('v2msg'),keepMsg=oldMsg&&oldMsg.textContent?[oldMsg.className,oldMsg.textContent]:null;
+  const p=v2Pricing(e),a=isStaffAdmin();
+  const stageTxt={draft:'Draft — not shared with reps yet',open:'Collecting',done:'Done — locked'}[e.stage]||'Collecting';
+  const dl=dlCountdown(e);
+  const rows=v2Roster(e).map(x=>{if(!x.sid)return {...x,noid:true};const s=v2Stu(e,x.c,x.sid);return {...x,s,st:v2State(e,s)}});
+  const counted=rows.filter(x=>!x.noid&&x.st.k!=='np'),full=counted.filter(x=>x.st.k==='full').length,fu=counted.filter(x=>x.st.k==='fu');
+  const tot=rows.reduce((t,x)=>t+(x.s?x.s.paid:0),0);
+  const head=`<div class="v2head"><span class="badge">${esc(stageTxt)}</span>${p?`<span class="mute">${esc(v2PriceSummary(p,e))}</span>`:''}</div>`+
+    (dl?`<p class="mute" style="margin:6px 0 0">${esc(dl.label)}</p>`:'<p class="mute" style="margin:6px 0 0">No payment deadline set, so nobody is marked for follow-up.</p>')+
+    `<div class="cards4" style="margin:12px 0"><div class="mcard"><span>Recorded</span><b>UGX ${fmt(tot)}</b><small>${e.target?'of UGX '+fmt(e.target)+' target':'no target set'}</small></div><div class="mcard"><span>Fully recorded</span><b>${full} of ${counted.length}</b><small>${counted.length-full} remaining</small></div></div>`+
+    (fu.length?`<div class="now fu" role="status">${fu.length} student${fu.length===1?' has a balance':'s have balances'} requiring follow-up · UGX ${fmt(fu.reduce((t,x)=>t+x.s.owed,0))}</div>`:'')+
+    (a?`<div class="acts" style="margin:10px 0;flex-wrap:wrap">${e.stage==='draft'?'<button class="btn" type="button" data-v2stage="open">Start collecting</button>':''}${e.stage==='open'?'<button class="btn ghost" type="button" data-v2stage="done">Mark as done</button>':''}${e.stage==='done'&&level==='master'?'<button class="btn ghost" type="button" data-v2stage="open">Reopen</button>':''}</div>`:'');
+  if(!p){box.innerHTML=head+'<p class="mute">This event has no prices yet. An admin can add them in Events.</p>';return}
+  if(!rows.length){box.innerHTML=head+'<p class="mute">No students in this event’s classes yet.</p>';return}
+  const q=v2Q.trim().toLowerCase();
+  const list=rows.filter(x=>(v2Filter==='all'||(!x.noid&&x.st.k===v2Filter))&&(!q||x.r.n.toLowerCase().includes(q)));
+  const chips=Object.entries(V2_FILTERS).map(([k,t])=>`<button type="button" class="chip${v2Filter===k?' on':''}" data-v2f="${k}" aria-pressed="${v2Filter===k}">${t}</button>`).join('');
+  let lastC='';
+  const body=list.map(x=>{
+    const ch=x.c!==lastC?`<p class="sech">${esc(x.c)}</p>`:'';lastC=x.c;
+    const sub=esc(x.c)+(x.r.s?' · Section '+esc(x.r.s):'');
+    if(x.noid)return ch+`<div class="v2row"><div class="v2main"><span class="v2name"><b>${esc(x.r.n)}</b><small>${sub}</small></span><span class="fl st-none">Needs a student ID first</span></div></div>`;
+    const open=v2Open===x.sid;
+    const amt=x.s.paid||x.s.expected?`UGX ${fmt(x.s.paid)}${x.s.expected?' / '+fmt(x.s.expected):''}`:'';
+    return ch+`<div class="v2row${x.st.k==='fu'?' fu':''}${open?' open':''}" data-sid="${esc(x.sid)}" data-c="${esc(x.c)}"><button type="button" class="v2main" data-v2open="${esc(x.sid)}" aria-expanded="${open}"><span class="v2name"><b>${esc(x.r.n)}</b><small>${sub}</small></span><span class="v2right"><span class="fl st-${x.st.k}">${esc(x.st.t)}</span><span class="v2amt">${amt}</span></span></button>${open?v2PanelHtml(e,x):''}</div>`;
+  }).join('')||'<p class="mute" style="margin-top:12px">No students match.</p>';
+  const fresh=!v2HasActivity(e);
+  box.innerHTML=head+(fresh&&e.stage!=='draft'?`<div class="onboard"><b>No payments recorded yet.</b> ${counted.length} student${counted.length===1?'':'s'} included · 0 fully recorded · UGX 0 recorded. Tap a student to record a payment.</div>`:'')+
+    `<div class="v2tools"><input type="search" id="v2q" placeholder="Find a student" aria-label="Find a student" autocomplete="off" enterkeyhint="search" value="${esc(v2Q)}"></div><div class="chips" role="group" aria-label="Show">${chips}</div><p class="err" id="v2msg" role="status"></p><div id="v2list">${body}</div>`;
+  if(keepMsg){const n=$('v2msg');n.className=keepMsg[0];n.textContent=keepMsg[1]}
+}
+function v2PriceSummary(p,e){
+  if(p.model==='presets')return Object.values(p.presets||{}).map(x=>x.label+' UGX '+fmt(x.amt)).join(' · ');
+  if(p.model==='tiers'){const t=v2NextTier(e);return t?'Next ticket: '+t.label+' UGX '+fmt(t.price)+' · '+(t.cap-t.sold)+' left':'All tickets sold'}
+  return 'UGX '+fmt(p.unit||0)+' each';
+}
+function v2PanelHtml(e,x){
+  const p=v2Pricing(e),s=x.s,d=v2Draft,locked=e.stage==='done';
+  if(d.sid!==x.sid)v2ResetDraft(x.sid);
+  let price='';
+  if(s.ch.length){
+    price=`<p class="v2owe">Charged: ${s.ch.map(([,c])=>esc(c.label)+' UGX '+fmt(c.amt)).join(' + ')}${s.adjAmt?' · written off UGX '+fmt(s.adjAmt):''} · <b>${s.owed?'UGX '+fmt(s.owed)+' still owed':'nothing owed'}</b></p>`;
+  }else if(!locked&&!s.part){
+    if(p.model==='presets'){
+      const opts=Object.entries(p.presets||{});
+      price=`<p class="v2lbl">What is this student paying for?</p><div class="seg" role="radiogroup">${opts.map(([k,o])=>`<button type="button" data-v2pick="${esc(k)}" aria-pressed="${d.pick===k}"${d.pick===k?' class="on"':''}>${esc(o.label)}<small>UGX ${fmt(o.amt)}</small></button>`).join('')}<button type="button" data-v2pick="custom" aria-pressed="${d.pick==='custom'}"${d.pick==='custom'?' class="on"':''}>Custom<small>other amount</small></button></div>`+
+        (d.pick==='custom'?`<div class="mi" style="margin-top:8px"><span>UGX</span><input class="v2in" data-v2f="custom" inputmode="numeric" autocomplete="off" placeholder="Amount owed" value="${esc(d.custom)}"></div>`:'');
+    }else if(p.model==='tiers'){
+      const t=v2NextTier(e);
+      price=t?`<p class="v2owe">Ticket: <b>${esc(t.label)} · UGX ${fmt(t.price)}</b> <span class="mute">(${t.cap-t.sold} left · set automatically)</span></p>`:'<p class="v2owe"><b>All tickets are sold.</b></p>';
+    }else{
+      price=`<p class="v2lbl">How many? <span class="mute">UGX ${fmt(p.unit)} each</span></p><div class="stepper"><button type="button" data-v2qty="-1" aria-label="One fewer">−</button><output>${d.qty}</output><button type="button" data-v2qty="1" aria-label="One more">+</button><b>= UGX ${fmt((p.unit||0)*d.qty)}</b></div>`;
+    }
+  }
+  const canPay=!s.part&&!(locked&&!s.ch.length);
+  const pay=canPay?`<label class="v2lbl" for="v2rec">Amount received</label><div class="mi"><span>UGX</span><input class="v2in" id="v2rec" data-v2f="received" inputmode="numeric" autocomplete="off" placeholder="${s.owed?fmt(s.owed):'0'}" value="${esc(d.received)}" enterkeyhint="done"></div>
+    <div class="seg" role="radiogroup" aria-label="Payment method" style="margin-top:8px">${Object.entries(METHOD_LBL).map(([k,t])=>`<button type="button" data-v2method="${k}" aria-pressed="${d.method===k}"${d.method===k?' class="on"':''}>${t}</button>`).join('')}</div>
+    ${d.method!=='cash'?`<input class="v2in" data-v2f="ref" placeholder="Reference (optional)" autocomplete="off" value="${esc(d.ref)}" style="margin-top:8px">`:''}
+    <div class="acts" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" data-v2save="pay">Save payment</button>${!s.ch.length&&!locked?'<button class="btn ghost" type="button" data-v2save="later">Pay later</button>':''}</div>`:'';
+  const part=!locked?`<p class="v2lbl" style="margin-top:14px">Not paying for this event?</p><div class="seg small">${Object.entries(PART_LBL).map(([k,t])=>`<button type="button" data-v2part="${k}" aria-pressed="${s.part===k}"${s.part===k?' class="on"':''}>${t}</button>`).join('')}</div>`:'';
+  const canRev=pid=>!locked&&(isStaffAdmin()||(x.s.pays.find(([k])=>k===pid)||[])[1]?.by===me.id);
+  const hist=s.pays.length?`<p class="v2lbl" style="margin-top:14px">Payments for this event</p>`+s.pays.map(([k,pm])=>{const r=s.rev[k];return `<div class="prow${r?' v2rev':''}"><b>UGX ${fmt(pm.amt)} · ${esc(METHOD_LBL[pm.method]||pm.method)}${pm.ref?' · '+esc(pm.ref):''}${r?' · reversed':''}</b><span class="num">${esc(pm.at?when(pm.at):'')}${!r&&canRev(k)?` <button type="button" class="btn ghost" data-v2rev="${esc(k)}">Reverse</button>`:''}</span></div>`}).join(''):'';
+  return `<div class="v2panel">${price}${pay}${part}${hist}</div>`;
+}
+// One save: the charge (if this student has none yet), the payment, the ticket counter and the
+// activity entry go together, so the database accepts all of it or none of it.
+async function v2Save(e,c,sid,mode){
+  const x=v2Roster(e).find(r=>r.sid===sid);if(!x)return;
+  const s=v2Stu(e,c,sid),p=v2Pricing(e),d=v2Draft,m={},now=serverTimestamp();
+  let cid=s.ch.length?s.ch[0][0]:'',label='',owedAfter=s.owed;
+  if(!s.ch.length){
+    let ch;
+    if(p.model==='presets'){
+      if(!d.pick){v2Say('','Choose what '+x.r.n+' is paying for.');return}
+      if(d.pick==='custom'){const v=v2Ugx(d.custom);if(v.err){v2Say('',v.err);return}
+        const top=Math.max(...Object.values(p.presets||{}).map(o=>Number(o.amt)||0),0);
+        if(top&&v.n>top*10&&!confirm('UGX '+fmt(v.n)+' is more than ten times the usual price. Save it anyway?'))return;
+        ch={amt:v.n,label:'Custom amount',kind:'custom'};}
+      else{const o=(p.presets||{})[d.pick];if(!o)return;ch={amt:Number(o.amt)||0,label:o.label,kind:'preset'}}
+    }else if(p.model==='tiers'){const t=v2NextTier(e);if(!t){v2Say('','All tickets are sold.');return}
+      ch={amt:t.price,label:t.label,kind:'tier',tier:t.k};m['ledger/tiers/'+e.id+'/'+t.k]=t.sold+1;}
+    else ch={amt:(p.unit||0)*d.qty,label:d.qty+' × UGX '+fmt(p.unit||0),kind:'qty',qty:d.qty};
+    cid=push(ref(db,'ledger/charges/'+c+'/'+sid)).key;label=ch.label;owedAfter=ch.amt;
+    m['ledger/charges/'+c+'/'+sid+'/'+cid]={ev:e.id,amt:ch.amt,label:ch.label,kind:ch.kind,...(ch.tier?{tier:ch.tier}:{}),...(ch.qty?{qty:ch.qty}:{}),by:me.id,at:now};
+  }
+  let amt=0;
+  if(mode==='pay'){
+    const v=v2Ugx(d.received||String(owedAfter||''));if(v.err||!v.n){v2Say('',v.err||'Enter the amount received.');return}
+    amt=v.n;const pid=push(ref(db,'ledger/payments/'+c+'/'+sid)).key,refTxt=d.method!=='cash'?wClean(d.ref,60):'';
+    m['ledger/payments/'+c+'/'+sid+'/'+pid]={amt,kind:'pay',method:d.method,ev:e.id,cid,...(refTxt?{ref:refTxt}:{}),by:me.id,at:now};
+  }
+  v2Log(m,mode==='pay'?'Payment':'Charge (pay later)',e,x.r.n+' · '+c,mode==='pay'?'UGX '+fmt(amt)+' '+METHOD_LBL[d.method]+(label?' · '+label:''):label+' · UGX '+fmt(owedAfter));
+  v2Say('ok','Saving…');
+  try{await update(ref(db),m)}
+  catch(err){v2Say('',/PERMISSION_DENIED/i.test(String(err.message))?(p.model==='tiers'?'That ticket tier just sold out or changed. Check the price and try again. Nothing was saved.':'The database refused this save. Nothing was saved.'):'Could not save: '+err.message);return}
+  v2Say('ok','Saved: '+x.r.n+' — '+(mode==='pay'?'UGX '+fmt(amt)+' '+METHOD_LBL[d.method]:'owes UGX '+fmt(owedAfter)+' (pay later)')+'.');
+  // Move straight on to the next student in the list.
+  const ids=[...document.querySelectorAll('#v2list .v2row[data-sid]')].map(n=>n.dataset.sid),i=ids.indexOf(sid);
+  v2Open=ids[i+1]||null;v2ResetDraft(v2Open||'');drawV2(e,true);
+  const nb=v2Open&&document.querySelector('#v2list .v2row.open [data-v2pick],#v2list .v2row.open #v2rec');if(nb)nb.focus();
+}
+async function v2Reverse(e,c,sid,pid){
+  const pm=(((LG.payments[c]||{})[sid])||{})[pid];if(!pm)return;
+  if(!confirm('Reverse this payment of UGX '+fmt(pm.amt)+'?\n\nA reversal is added and the original stays on record. This cannot be undone.'))return;
+  const m={},rid=push(ref(db,'ledger/payments/'+c+'/'+sid)).key,x=v2Roster(e).find(r=>r.sid===sid);
+  m['ledger/payments/'+c+'/'+sid+'/'+rid]={amt:pm.amt,kind:'rev',of:pid,by:me.id,at:serverTimestamp()};
+  m['ledger/reversed/'+c+'/'+sid+'/'+pid]=rid;
+  v2Log(m,'Payment reversed',e,(x?x.r.n:sid)+' · '+c,'UGX '+fmt(pm.amt));
+  try{await update(ref(db),m);v2Say('ok','Payment reversed. The original stays on record.')}
+  catch(err){v2Say('','Could not reverse: '+(/PERMISSION_DENIED/i.test(String(err.message))?'the database refused it.':err.message))}
+}
+async function v2SetPart(e,c,sid,state){
+  const cur=((((LG.participation[c]||{})[e.id])||{})[sid]||{}).state,m={},x=v2Roster(e).find(r=>r.sid===sid);
+  m['ledger/participation/'+c+'/'+e.id+'/'+sid]=cur===state?null:{state,by:me.id,at:serverTimestamp()};
+  v2Log(m,cur===state?'Participation cleared':'Marked '+PART_LBL[state],e,(x?x.r.n:sid)+' · '+c,'');
+  try{await update(ref(db),m)}catch(err){v2Say('','Could not save: '+err.message)}
+}
+async function v2SetStage(e,stage){
+  let a={open:'Start collecting? Reps will see this event and can record payments.',done:'Mark "'+e.name+'" as done?\n\nPrices are frozen and no new charges or event payments can be added. Balances still owed stay on each student’s record and can be paid later.'}[stage];
+  if(stage==='done'){const k=v2Closeout(e);a='Mark "'+e.name+'" as done?\n\nCloseout check:\n• '+k.full+' fully recorded\n• '+k.owing+' still owe UGX '+fmt(k.owedAmt)+' in total (it stays on their record and in Balances, and can be paid later)\n• '+k.notYet+' with nothing recorded (no balance is created for them)\n• '+k.part+' marked absent, waived, not participating or cancelled\n\nPrices are then frozen and no new event charges can be added.'}
+  if(stage==='open'&&e.stage==='done'&&!confirm('Reopen "'+e.name+'"? Prices stay frozen.'))return;
+  if(stage!=='open'||e.stage!=='done')if(!confirm(a))return;
+  const m={['treasury/events/'+e.id+'/stage']:stage};
+  if(stage==='open'&&e.vis.student&&!e.archived)m['public/events/'+e.id]=wPub({...wRecOf(e),updated:Date.now()});
+  if(stage==='done'&&LG.pricing[e.id]&&!LG.pricing[e.id].locked)m['ledger/pricing/'+e.id+'/locked']=true;
+  v2Log(m,stage==='done'?'Event marked done':stage==='open'?'Collection started':'Stage changed',e,'',stage);
+  try{await update(ref(db),m)}catch(err){v2Say('','Could not change the stage: '+err.message)}
+}
+// Admin and rep money actions go to the activity log; the master's never do.
+function v2Log(m,act,e,scope,summary){
+  if(level==='master')return;
+  const id=String(Date.now()*1000+(wSeq++%1000));
+  m['treasury/log/'+id]={time:new Date().toISOString(),who_id:me.id,who:me.name,role:level,action:act,summary:summary||'',undo:'',undo_text:'',status:'',event:e.name,scope:scope||''};
+}
+$('v2Body').addEventListener('click',e=>{
+  const ev=curE();if(!isV2(ev))return;
+  const t=e.target.closest('button');if(!t)return;
+  const row=t.closest('.v2row'),sid=row&&row.dataset.sid,c=row&&row.dataset.c;
+  if(t.dataset.v2f&&t.classList.contains('chip')){v2Filter=t.dataset.v2f;drawV2(ev,true);return}
+  if(t.dataset.v2stage){v2SetStage(ev,t.dataset.v2stage);return}
+  if(t.dataset.v2open){v2Open=v2Open===t.dataset.v2open?null:t.dataset.v2open;v2ResetDraft(v2Open||'');drawV2(ev,true);return}
+  if(!sid)return;
+  if(t.dataset.v2pick){v2Draft.pick=t.dataset.v2pick;drawV2(ev,true);const f=document.querySelector(v2Draft.pick==='custom'?'#v2list .v2row.open [data-v2f="custom"]':'#v2rec');if(f)f.focus();return}
+  if(t.dataset.v2qty){v2Draft.qty=Math.max(1,Math.min(1000,v2Draft.qty+Number(t.dataset.v2qty)));drawV2(ev,true);return}
+  if(t.dataset.v2method){v2Draft.method=t.dataset.v2method;drawV2(ev,true);return}
+  if(t.dataset.v2save){v2Save(ev,c,sid,t.dataset.v2save);return}
+  if(t.dataset.v2part){v2SetPart(ev,c,sid,t.dataset.v2part);return}
+  if(t.dataset.v2rev){v2Reverse(ev,c,sid,t.dataset.v2rev);return}
+});
+$('v2Body').addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='v2q'){v2Q=t.value;clearTimeout(drawV2._t);drawV2._t=setTimeout(()=>{const ev=curE();if(isV2(ev)){const pos=t.selectionStart;v2Pending=false;t.blur();drawV2(ev);const n=$('v2q');if(n){n.focus();n.setSelectionRange(pos,pos)}}},150);return}
+  if(t.dataset.v2f)v2Draft[t.dataset.v2f]=t.value;
+});
+$('v2Body').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='v2rec'){const ev=curE(),row=e.target.closest('.v2row');if(isV2(ev)&&row)v2Save(ev,row.dataset.c,row.dataset.sid,'pay')}});
+$('v2Body').addEventListener('focusout',()=>setTimeout(()=>{if(v2Pending&&!$('v2Body').contains(document.activeElement)){const ev=curE();if(isV2(ev))drawV2(ev)}},0));
+
+// ---- Event editor: how students pay (new-system events) ----
+const pm={model:'presets',presets:[],tiers:[],unit:'',stage:'open',locked:false,tiersSold:false,legacy:false};
+function pmDefaults(){Object.assign(pm,{model:'presets',presets:[{label:'Non-uniform',amt:'2000',def:true},{label:'Uniform',amt:'3000',def:false}],tiers:[{label:'Early bird',price:'',cap:'50'},{label:'Regular',price:'',cap:'300'}],unit:'',stage:'open',locked:false,tiersSold:false,legacy:false})}
+function pmLoad(e){
+  if(!isV2(e)){pmDefaults();pm.legacy=true;return}
+  const p=LG.pricing[e.id]||{};pmDefaults();
+  pm.model=p.model||'presets';pm.stage=e.stage||'open';pm.locked=!!p.locked||e.stage==='done';
+  if(p.presets)pm.presets=Object.entries(p.presets).map(([k,x])=>({label:x.label,amt:String(x.amt),def:p.default===k}));
+  if(p.tiers)pm.tiers=Object.values(p.tiers).sort((a,b)=>(a.order||0)-(b.order||0)).map(x=>({label:x.label,price:String(x.price),cap:String(x.cap)}));
+  if(p.unit!=null)pm.unit=String(p.unit);
+  pm.tiersSold=Object.values(LG.tiers[e.id]||{}).some(n=>Number(n)>0);
+}
+function drawPm(){
+  $('priceBox').hidden=pm.legacy;$('pmLegacy').hidden=!pm.legacy;if(pm.legacy)return;
+  const off=pm.locked||(pm.model==='tiers'&&pm.tiersSold);
+  document.querySelectorAll('#pmModel [data-m]').forEach(b=>{const on=b.dataset.m===pm.model;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=pm.locked||pm.tiersSold});
+  document.querySelectorAll('#pmStage [data-s]').forEach(b=>{const on=b.dataset.s===pm.stage;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=pm.locked});
+  $('pmHelp').textContent=pm.locked?'Prices are frozen because this event is done.':pm.model==='presets'?'Each student pays for one choice. The default is what everyone is expected to pay unless a rep picks another.'
+    :pm.model==='tiers'?(pm.tiersSold?'Tickets have been sold, so the tiers are fixed.':'Tickets are sold cheapest tier first; each tier closes when its limit is reached.'):'Students pay the unit price times how many they take.';
+  const dis=off?' disabled':'';
+  $('pmRows').innerHTML=pm.model==='presets'?pm.presets.map((x,i)=>`<div class="pmrow"><input data-pm="label" data-i="${i}" placeholder="e.g. Non-uniform" maxlength="40" value="${esc(x.label)}"${dis}><div class="mi"><span>UGX</span><input data-pm="amt" data-i="${i}" inputmode="numeric" placeholder="2000" value="${esc(x.amt)}"${dis}></div><label class="pmdef"><input type="radio" name="pmdef" data-pm="def" data-i="${i}"${x.def?' checked':''}${dis}> Default</label><button type="button" class="x" data-pmdel="${i}" aria-label="Remove"${dis}>×</button></div>`).join('')
+    :pm.model==='tiers'?pm.tiers.map((x,i)=>`<div class="pmrow"><input data-pm="label" data-i="${i}" placeholder="e.g. Early bird" maxlength="40" value="${esc(x.label)}"${dis}><div class="mi"><span>UGX</span><input data-pm="price" data-i="${i}" inputmode="numeric" placeholder="60000" value="${esc(x.price)}"${dis}></div><div class="mi"><span>Limit</span><input data-pm="cap" data-i="${i}" inputmode="numeric" placeholder="50" value="${esc(x.cap)}"${dis}></div><button type="button" class="x" data-pmdel="${i}" aria-label="Remove"${dis}>×</button></div>`).join('')
+    :`<div class="mi"><span>UGX each</span><input data-pm="unit" inputmode="numeric" placeholder="e.g. 500" value="${esc(pm.unit)}"${dis}></div>`;
+  $('pmAdd').hidden=pm.model==='qty'||off;$('pmAdd').textContent=pm.model==='tiers'?'+ Add tier':'+ Add choice';
+}
+function pmRead(){
+  if(pm.legacy)return {legacy:true};
+  const num2=s=>v2Ugx(s);
+  if(pm.model==='presets'){
+    const rows=pm.presets.filter(x=>x.label.trim()||x.amt);if(!rows.length)return {err:'Add at least one choice with a price.'};
+    const out=[];for(const x of rows){const v=num2(x.amt);if(!x.label.trim())return {err:'Each choice needs a name.'};if(v.err)return {err:'"'+x.label+'": '+v.err};out.push({label:x.label.trim().slice(0,40),amt:v.n,def:x.def})}
+    if(!out.some(x=>x.def))out[0].def=true;
+    return {model:'presets',presets:out,stage:pm.stage};
+  }
+  if(pm.model==='tiers'){
+    const rows=pm.tiers.filter(x=>x.label.trim()||x.price||x.cap);if(!rows.length)return {err:'Add at least one ticket tier.'};
+    const out=[];for(const x of rows){const v=num2(x.price),c=num2(x.cap);if(!x.label.trim())return {err:'Each tier needs a name.'};if(v.err)return {err:'"'+x.label+'" price: '+v.err};if(c.err||!c.n)return {err:'"'+x.label+'" needs a ticket limit above 0.'};out.push({label:x.label.trim().slice(0,40),price:v.n,cap:c.n})}
+    return {model:'tiers',tiers:out,stage:pm.stage};
+  }
+  const v=num2(pm.unit);if(v.err&&pm.unit)return {err:'Price for one item: '+v.err};if(!v.n)return {err:'Enter the price for one item.'};
+  return {model:'qty',unit:v.n,stage:pm.stage};
+}
+// The pricing record saved with the event (each charge keeps its own copy of the price, so later
+// edits never change what students were already charged).
+function pricingRec(p){
+  const r={model:p.model,by:me.id,at:serverTimestamp()};
+  if(p.model==='presets'){r.presets={};p.presets.forEach((x,i)=>{const k='p'+(i+1);r.presets[k]={label:x.label,amt:x.amt};if(x.def)r.default=k})}
+  if(p.model==='tiers'){r.tiers={};p.tiers.forEach((x,i)=>{r.tiers['t'+(i+1)]={label:x.label,price:x.price,cap:x.cap,order:i}})}
+  if(p.model==='qty')r.unit=p.unit;
+  return r;
+}
+$('priceBox').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.m){pm.model=b.dataset.m;drawPm();return}
+  if(b.dataset.s){pm.stage=b.dataset.s;drawPm();return}
+  if(b.dataset.pmdel!=null){const L=pm.model==='tiers'?pm.tiers:pm.presets;L.splice(+b.dataset.pmdel,1);drawPm();return}
+  if(b.id==='pmAdd'){(pm.model==='tiers'?pm.tiers:pm.presets).push(pm.model==='tiers'?{label:'',price:'',cap:''}:{label:'',amt:'',def:false});drawPm();return}
+});
+$('priceBox').addEventListener('input',e=>{
+  const t=e.target,k=t.dataset.pm;if(!k)return;
+  if(k==='unit'){pm.unit=t.value;return}
+  const L=pm.model==='tiers'?pm.tiers:pm.presets,i=+t.dataset.i;
+  if(k==='def'){L.forEach((x,j)=>x.def=j===i);return}
+  if(L[i])L[i][k]=t.value;
+});
+
+// ── G2 checkpoint 3: student money (profile, settle/adjust), mid-year add, Balances ──
+// The permanent ID for a roster name (archived students keep theirs).
+function v2SidOf(cls,name){const r=roster.concat(archivedStu).find(x=>x.c===cls&&same(x.n,name));return r?((LG.aliases[cls]||{})[r.k]||''):''}
+// Every new-system event this student has money activity in, with what is still owed per charge.
+function v2StudentMoney(cls,sid){
+  const out=[];let owed=0,paid=0,extra=0,last=null;
+  events.filter(isV2).forEach(e=>{
+    const s=v2Stu(e,cls,sid);if(!s.ch.length&&!s.pays.length&&!s.part)return;
+    const adjBy={};s.adj.forEach(a=>{adjBy[a.cid]=(adjBy[a.cid]||0)+(Number(a.amt)||0)});
+    const paidBy={};s.live.forEach(([,p])=>{if(p.cid)paidBy[p.cid]=(paidBy[p.cid]||0)+(Number(p.amt)||0)});
+    const charges=s.ch.map(([k,c])=>({k,c,left:Math.max(0,(Number(c.amt)||0)-(paidBy[k]||0)-(adjBy[k]||0))}));
+    const o=s.ch.length?Math.max(0,s.charged-s.paid-s.adjAmt):0;
+    owed+=o;paid+=s.paid;extra+=s.extra;
+    s.live.forEach(([,p])=>{if(!last||(p.at||0)>(last.at||0))last=p});
+    out.push({e,s,owed:o,charges});
+  });
+  return {list:out,owed,paid,extra,last};
+}
+function v2CanWrite(cls,sec){return isStaffAdmin()||(level==='rep'&&me.cls===cls&&(!repSec()||!SPL_CLS(cls)||sec===repSec()))}
+let v2pf=null; // the open profile money form: {cls,name,mode}
+function v2ProfileHtml(cls,name){
+  const sid=v2SidOf(cls,name);
+  if(!sid)return '<div class="v2pf"><p class="mute">This student has no permanent ID yet, so new money records cannot be linked to them.</p></div>';
+  const M=v2StudentMoney(cls,sid),r=roster.concat(archivedStu).find(x=>x.c===cls&&same(x.n,name))||{},can=v2CanWrite(cls,r.s||'');
+  const state=M.owed?`<b class="v2hero">UGX ${fmt(M.owed)}</b><span class="mute">owed</span>`:M.extra?`<b class="v2hero">No balance</b><span class="mute">UGX ${fmt(M.extra)} extra counted as a gift</span>`:`<b class="v2hero">No balance</b>`;
+  const open=M.list.flatMap(x=>x.charges.filter(c=>c.left>0).map(c=>({...c,e:x.e})));
+  const acts=can&&open.length?`<div class="acts" style="margin-top:10px;flex-wrap:wrap"><button class="btn" type="button" data-pfmode="pay">Record payment</button>${isStaffAdmin()?'<button class="btn ghost" type="button" data-pfmode="settle">Settle or adjust balance</button>':''}</div>`:'';
+  const form=v2pf&&v2pf.cls===cls&&same(v2pf.name,name)?v2PfForm(open,v2pf.mode):'';
+  const hist=M.list.length?M.list.map(({e,s,owed})=>{
+    const lines=[...s.ch.map(([,c])=>({t:c.at||0,h:`Charged ${esc(c.label)} · UGX ${fmt(c.amt)}${c.kind==='midyear'?' (mid-year)':''}`})),
+      ...s.pays.map(([k,p])=>({t:p.at||0,h:`${s.rev[k]?'<s>':''}Paid UGX ${fmt(p.amt)} · ${esc(METHOD_LBL[p.method]||p.method)}${p.ref?' · '+esc(p.ref):''}${p.note?' · '+esc(p.note):''}${s.rev[k]?'</s> · reversed':''}`})),
+      ...s.adj.map(a=>({t:a.at||0,h:`${a.type==='writeoff'?'Written off':'Corrected'} UGX ${fmt(a.amt)} · ${esc(a.reason||'')}`}))].sort((a,b)=>b.t-a.t);
+    return `<div class="v2pf-ev"><div class="v2pf-evh"><b>${esc(e.name)}</b><span>${s.part?esc(PART_LBL[s.part]):owed?'UGX '+fmt(owed)+' owed':'Settled'}</span></div>${lines.map(l=>`<div class="v2pf-line"><span>${l.h}</span><small>${l.t?esc(when(l.t)):''}</small></div>`).join('')}</div>`;
+  }).join(''):'<p class="mute">No new-system money records yet.</p>';
+  return `<div class="v2pf"><div class="v2pf-top"><span class="mute">Student ID ${esc(sid)}</span>${state}${M.last?`<small class="mute">Last payment UGX ${fmt(M.last.amt)} · ${esc(when(M.last.at))}</small>`:''}</div>${acts}${form}<h3 style="margin-top:16px">Charges and payments</h3>${hist}</div>`;
+}
+function v2PfForm(open,mode){
+  const types=mode==='pay'?[['pay','Payment']]:[['outside','Paid outside the app'],['writeoff','Write off'],['correction','Correction']];
+  const f=v2pf.f||(v2pf.f={type:types[0][0],cid:open[0]?open[0].k:'',amt:'',method:'cash',ref:'',reason:''});
+  const ch=open.find(c=>c.k===f.cid)||open[0];if(ch)f.cid=ch.k;
+  const v=v2Ugx(f.amt),amt=v.err?0:v.n,isPay=f.type==='pay'||f.type==='outside';
+  const verb=f.type==='writeoff'?`Write off UGX ${fmt(amt)} — no money received`:f.type==='correction'?`Correct the balance by UGX ${fmt(amt)}`:`Record UGX ${fmt(amt)} ${METHOD_LBL[f.method]} payment`;
+  return `<div class="v2pf-form">
+    ${types.length>1?`<div class="seg small" role="group" aria-label="What happened">${types.map(([k,t])=>`<button type="button" data-pftype="${k}"${f.type===k?' class="on"':''} aria-pressed="${f.type===k}">${t}</button>`).join('')}</div>`:''}
+    <label class="v2lbl" for="pfCharge">For which charge?</label><select id="pfCharge" data-pff="cid">${open.map(c=>`<option value="${esc(c.k)}"${c.k===f.cid?' selected':''}>${esc(c.e.name)} · ${esc(c.c.label)} · UGX ${fmt(c.left)} left</option>`).join('')}</select>
+    <label class="v2lbl" for="pfAmt">Amount</label><div class="mi"><span>UGX</span><input id="pfAmt" data-pff="amt" inputmode="numeric" autocomplete="off" placeholder="${ch?fmt(ch.left):''}" value="${esc(f.amt)}"></div>
+    ${isPay?`<div class="seg small" role="group" aria-label="Method" style="margin-top:8px">${Object.entries(METHOD_LBL).map(([k,t])=>`<button type="button" data-pfmethod="${k}"${f.method===k?' class="on"':''} aria-pressed="${f.method===k}">${t}</button>`).join('')}</div>${f.method!=='cash'?`<input data-pff="ref" placeholder="Reference (optional)" autocomplete="off" value="${esc(f.ref)}" style="margin-top:8px">`:''}`:''}
+    ${f.type!=='pay'?`<label class="v2lbl" for="pfReason">Reason (required)</label><input id="pfReason" data-pff="reason" maxlength="200" autocomplete="off" placeholder="${f.type==='writeoff'?'e.g. hardship, agreed by council':'e.g. wrong amount entered'}" value="${esc(f.reason)}">`:''}
+    ${ch&&amt?`<p class="v2owe">Balance on this charge: UGX ${fmt(ch.left)} → UGX ${fmt(Math.max(0,ch.left-amt))}${f.type==='writeoff'?'. A write-off is not money collected.':''}</p>`:''}
+    <div class="acts" style="margin-top:10px;flex-wrap:wrap"><button class="btn" type="button" data-pfsave>${esc(amt?verb:'Enter an amount')}</button><button class="btn ghost" type="button" data-pfcancel>Cancel</button></div>
+    <p class="err" id="pfMsg" role="status"></p></div>`;
+}
+async function v2PfSave(cls,name){
+  const sid=v2SidOf(cls,name),f=v2pf&&v2pf.f,say=t=>{const n=$('pfMsg');if(n)n.textContent=t};if(!sid||!f)return;
+  const M=v2StudentMoney(cls,sid),x=M.list.find(z=>z.charges.some(c=>c.k===f.cid));if(!x)return say('Choose a charge.');
+  const ch=x.charges.find(c=>c.k===f.cid),v=v2Ugx(f.amt);
+  if(v.err||!v.n)return say(v.err||'Enter an amount above 0.');
+  if(f.type!=='pay'&&f.type!=='outside'&&v.n>ch.left)return say('That is more than the UGX '+fmt(ch.left)+' left on this charge.');
+  if(f.type!=='pay'&&wClean(f.reason,200).length<3)return say('Please give a reason (at least 3 characters).');
+  const m={},now=serverTimestamp(),e=x.e,open=e.stage!=='done';
+  if(f.type==='pay'||f.type==='outside'){
+    const pid=push(ref(db,'ledger/payments/'+cls+'/'+sid)).key,refTxt=f.method!=='cash'?wClean(f.ref,60):'';
+    m['ledger/payments/'+cls+'/'+sid+'/'+pid]={amt:v.n,kind:'pay',method:f.method,cid:f.cid,...(open?{ev:e.id}:{}),...(refTxt?{ref:refTxt}:{}),...(f.type==='outside'?{note:'Paid outside the app: '+wClean(f.reason,170)}:{}),by:me.id,at:now};
+    v2Log(m,open?'Payment':'Tab payment',e,name+' · '+cls,'UGX '+fmt(v.n)+' '+METHOD_LBL[f.method]);
+  }else{
+    const aid=push(ref(db,'ledger/adjust/'+cls+'/'+sid)).key;
+    m['ledger/adjust/'+cls+'/'+sid+'/'+aid]={cid:f.cid,amt:v.n,type:f.type,reason:wClean(f.reason,200),by:me.id,at:now};
+    v2Log(m,f.type==='writeoff'?'Balance written off':'Balance corrected',e,name+' · '+cls,'UGX '+fmt(v.n)+' · '+wClean(f.reason,120));
+  }
+  say('Saving…');
+  try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}
+  v2pf=null;openStudentProfile(cls,name);
+}
+// Profile clicks and typing (the profile is the #sm sheet).
+document.addEventListener('click',e=>{
+  const sm=document.getElementById('sm');if(!sm||!sm.contains(e.target)||!sm.querySelector('.v2pf'))return;
+  const b=e.target.closest('button');if(!b)return;
+  const cls=sm.dataset.cls,name=sm.dataset.name;if(!cls)return;
+  if(b.dataset.pfmode){v2pf={cls,name,mode:b.dataset.pfmode};openStudentProfile(cls,name);return}
+  if(b.hasAttribute('data-pfcancel')){v2pf=null;openStudentProfile(cls,name);return}
+  if(b.dataset.pftype){v2pf.f.type=b.dataset.pftype;openStudentProfile(cls,name);return}
+  if(b.dataset.pfmethod){v2pf.f.method=b.dataset.pfmethod;openStudentProfile(cls,name);return}
+  if(b.hasAttribute('data-pfsave'))v2PfSave(cls,name);
+});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.pff;if(!k||!v2pf||!v2pf.f)return;v2pf.f[k]=e.target.value;if(k==='amt'){const sm=document.getElementById('sm'),b=sm&&sm.querySelector('[data-pfsave]');if(b){const v=v2Ugx(e.target.value);b.textContent=v.err||!v.n?'Enter an amount':v2pf.f.type==='writeoff'?'Write off UGX '+fmt(v.n)+' — no money received':v2pf.f.type==='correction'?'Correct the balance by UGX '+fmt(v.n):'Record UGX '+fmt(v.n)+' '+METHOD_LBL[v2pf.f.method]+' payment'}}});
+document.addEventListener('change',e=>{if(e.target.id==='pfCharge'&&v2pf&&v2pf.f){v2pf.f.cid=e.target.value;const sm=document.getElementById('sm');if(sm)openStudentProfile(sm.dataset.cls,sm.dataset.name)}});
+
+// ---- Mid-year add: a new student gets the next permanent ID, and charges only for real new-system prices ----
+const myState={open:false,name:'',cls:'',sec:'',msg:''};
+const myOff=new Set(); // events the user unticked
+function myEvents(cls){
+  return events.filter(e=>isV2(e)&&!e.archived&&(e.classes||[]).includes(cls)&&e.stage!=='draft').map(e=>{
+    const p=v2Pricing(e),amt=v2DefaultAmt(e),d=p&&p.presets&&p.default?p.presets[p.default]:null;
+    return {e,amt,label:d?d.label:'',charge:!!amt,on:!myOff.has(e.id),why:amt?'':(p&&p.model==='presets'?'no default price':'optional purchase — not charged')};
+  });
+}
+function myHtml(){
+  if(!myState.open)return `<button class="btn ghost" type="button" data-my="open">+ Add a student</button>${myState.done?`<p class="err ok" role="status">${esc(myState.done)}</p>`:''}`;
+  const rep=level==='rep',cls=rep?me.cls:(myState.cls||CLASSES[0]),secFixed=rep&&repSec()&&SPL_CLS(cls);
+  if(!myState.cls)myState.cls=cls;
+  const ev=myEvents(cls),charged=ev.filter(x=>x.charge&&x.on!==false);
+  return `<div class="myform"><label class="v2lbl" for="myName">Full name</label><input id="myName" data-my-f="name" maxlength="60" autocomplete="off" value="${esc(myState.name)}">
+    ${rep?`<p class="mute" style="margin:8px 0 0">Class: ${esc(cls)}${secFixed?' · Section '+esc(repSec()):''}</p>`:`<label class="v2lbl" for="myCls">Class</label><select id="myCls" data-my-f="cls">${CLASSES.map(c=>`<option${c===cls?' selected':''}>${c}</option>`).join('')}</select>`}
+    ${SPL_CLS(cls)&&!secFixed?`<label class="v2lbl" for="mySec">Section</label><select id="mySec" data-my-f="sec"><option value="N"${myState.sec!=='S'?' selected':''}>Section N</option><option value="S"${myState.sec==='S'?' selected':''}>Section S</option></select>`:''}
+    <p class="v2lbl" style="margin-top:14px">Adding this student will create these charges</p>
+    ${ev.length?ev.map((x,i)=>`<label class="mycharge${x.charge?'':' off'}"><input type="checkbox" data-my-ev="${esc(x.e.id)}"${x.charge?(x.on===false?'':' checked'):' disabled'}> <span><b>${esc(x.e.name)}</b>${x.charge?` · ${esc(x.label)} · UGX ${fmt(x.amt)}${x.e.stage==='done'?' (event done)':''}`:` · ${esc(x.why)}`}</span></label>`).join(''):'<p class="mute">No new-system events for this class, so no charges.</p>'}
+    <p class="v2owe">New balance: <b>UGX ${fmt(charged.reduce((t,x)=>t+x.amt,0))}</b>. Untick any event they genuinely should not pay; a master or admin can also write a charge off later.</p>
+    <div class="acts" style="flex-wrap:wrap"><button class="btn" type="button" data-my="save">Add student${charged.length?' and '+charged.length+' charge'+(charged.length===1?'':'s'):''}</button><button class="btn ghost" type="button" data-my="cancel">Cancel</button></div>
+    <p class="err" id="myMsg" role="status">${esc(myState.msg)}</p></div>`;
+}
+function drawMy(){const b=$('myBox');if(b){b.innerHTML=myHtml();if(myState.open&&!myState.name)setTimeout(()=>$('myName')&&$('myName').focus(),0)}}
+async function mySave(){
+  const name=canonicalName(wClean(myState.name,60)),rep=level==='rep',cls=rep?me.cls:myState.cls,say=t=>{myState.msg=t;const n=$('myMsg');if(n)n.textContent=t};
+  if(!name)return say('Enter the student’s name.');
+  const sec=SPL_CLS(cls)?(rep&&repSec()?repSec():(myState.sec==='S'?'S':'N')):'';
+  const key=wKey(name);
+  if(roster.concat(archivedStu).some(x=>x.c===cls&&(x.k===key||same(x.n,name))))return say('A student with this name is already in '+cls+' (check Archive too).');
+  let cur;try{cur=(await get(ref(db,'treasury/meta/studentIdCounter'))).val()}catch(e){return say('Could not read the next student ID. The new database rules may not be published yet.')}
+  const n=(Number(cur)||0)+1,sid='AKB-S-'+String(n).padStart(4,'0'),now=serverTimestamp(),m={};
+  m['treasury/roster/'+cls+'/'+key]={student:name,section:sec};
+  m['treasury/students/'+sid]={name,cls,sec,status:'active',legacyCls:cls,legacyKey:key,source:'midyear',createdAt:now};
+  m['treasury/studentAliases/'+cls+'/'+key]=sid;
+  m['treasury/meta/studentIdCounter']=n;
+  const ch=myEvents(cls).filter(x=>x.charge&&x.on!==false);
+  ch.forEach(x=>{const cid=push(ref(db,'ledger/charges/'+cls+'/'+sid)).key;m['ledger/charges/'+cls+'/'+sid+'/'+cid]={ev:x.e.id,amt:x.amt,label:x.label,kind:'midyear',by:me.id,at:now}});
+  if(level!=='master'){const id=String(Date.now()*1000+(wSeq++%1000));m['treasury/log/'+id]={time:new Date().toISOString(),who_id:me.id,who:me.name,role:level,action:'Mid-year student added',summary:sid+(ch.length?' · '+ch.length+' charge'+(ch.length===1?'':'s')+' · UGX '+fmt(ch.reduce((t,x)=>t+x.amt,0)):''),undo:'',undo_text:'',status:'',event:'',scope:name+' · '+cls+(sec?' Section '+sec:'')}}
+  say('Saving…');
+  try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'Someone else may have just added a student, so this ID was taken. Press the button again.':'Could not save: '+err.message)}
+  Object.assign(myState,{open:false,name:'',sec:'',msg:'',done:name+' added as '+sid+(ch.length?' with '+ch.length+' charge'+(ch.length===1?'':'s'):'')+'.'});drawMy();
+}
+$('myBox').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.my==='open'){Object.assign(myState,{open:true,msg:'',done:''});myOff.clear();drawMy()}
+  else if(b.dataset.my==='cancel'){Object.assign(myState,{open:false,name:'',msg:''});drawMy()}
+  else if(b.dataset.my==='save')mySave();
+});
+$('myBox').addEventListener('input',e=>{const k=e.target.dataset.myF;if(k==='name')myState.name=e.target.value});
+$('myBox').addEventListener('change',e=>{
+  const k=e.target.dataset.myF;if(k==='cls'||k==='sec'){myState[k]=e.target.value;drawMy();return}
+  const id=e.target.dataset.myEv;if(id){if(e.target.checked)myOff.delete(id);else myOff.add(id);drawMy()}
+});
+
+// ---- Balances: who still owes what, by class (charges-based, never estimated) ----
+let balEv='',balQ='';
+function drawBalances(){
+  const box=$('balList');if(!box)return;
+  const evs=events.filter(isV2),sel=$('balEv');
+  sel.innerHTML='<option value="">All events</option>'+evs.map(e=>`<option value="${esc(e.id)}"${balEv===e.id?' selected':''}>${esc(e.name)}</option>`).join('');
+  const rows=[];
+  (level==='rep'?[me.cls]:CLASSES).forEach(c=>repRoster(c,(rosterByCls[c]||[]).concat(archivedByCls[c]||[])).forEach(r=>{
+    const sid=(LG.aliases[c]||{})[r.k];if(!sid)return;
+    const M=v2StudentMoney(c,sid),items=M.list.filter(x=>x.owed>0&&(!balEv||x.e.id===balEv));if(!items.length)return;
+    const owed=items.reduce((t,x)=>t+x.owed,0),oldest=Math.min(...items.flatMap(x=>x.s.ch.map(([,ch])=>Number(ch.at)||Date.now())));
+    rows.push({c,r,owed,items,days:Math.max(0,Math.floor((Date.now()-oldest)/864e5)),arc:!!r.arc});
+  }));
+  const q=balQ.trim().toLowerCase(),list=rows.filter(x=>!q||x.r.n.toLowerCase().includes(q));
+  const total=list.reduce((t,x)=>t+x.owed,0);
+  $('balSum').textContent=list.length?list.length+' student'+(list.length===1?' owes':'s owe')+' UGX '+fmt(total)+' in total.':'Nobody owes anything'+(balEv?' for this event':'')+'.';
+  let lastC='';
+  box.innerHTML=list.sort((a,b)=>clsRank(a.c)-clsRank(b.c)||b.owed-a.owed).map(x=>{
+    let hd='';if(x.c!==lastC){const ct=list.filter(y=>y.c===x.c);hd=`<p class="sech">${esc(x.c)}<span>${ct.length} · UGX ${fmt(ct.reduce((t,y)=>t+y.owed,0))}</span></p>`;lastC=x.c}
+    return hd+`<button type="button" class="stu-row" data-stu-c="${esc(x.c)}" data-stu-n="${esc(x.r.n)}"><span class="stu-av" style="background:${avatarColor(x.c+'|'+x.r.n)}">${esc(initials(x.r.n))}</span><span style="flex:1;min-width:0"><b>${esc(x.r.n)}${x.arc?' (archived)':''}</b><small>${esc(x.c)}${x.r.s?' · Section '+esc(x.r.s):''} · ${x.items.map(i=>esc(i.e.name)).join(', ')} · oldest ${x.days} day${x.days===1?'':'s'}</small></span><b class="bal-amt">UGX ${fmt(x.owed)}</b></button>`;
+  }).join('')||'';
+}
+$('balEv').onchange=e=>{balEv=e.target.value;drawBalances()};
+$('balQ').addEventListener('input',e=>{balQ=e.target.value;clearTimeout(drawBalances._t);drawBalances._t=setTimeout(drawBalances,150)});
+$('balList').addEventListener('click',e=>{const b=e.target.closest('[data-stu-c]');if(b)openStudentProfile(b.dataset.stuC,b.dataset.stuN)});
+
+// ---- Closeout check before Mark as done ----
+function v2Closeout(e){
+  let full=0,owing=0,owedAmt=0,notYet=0,part=0;
+  v2Roster(e).forEach(({c,sid})=>{if(!sid)return;const s=v2Stu(e,c,sid);
+    if(s.part){part++;return}
+    if(!s.ch.length&&!s.paid){notYet++;return}
+    const o=s.ch.length?Math.max(0,s.charged-s.paid-s.adjAmt):0;if(o>0){owing++;owedAmt+=o}else full++});
+  return {full,owing,owedAmt,notYet,part};
+}
+
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
   const sel=$('stuCls'),cls=level==='rep'?[me.cls]:CLASSES,keep=sel.value;
@@ -2493,10 +3055,10 @@ function orgRow(n='',c=''){
 $('addo').onclick=()=>orgRow();
 $('orgs').addEventListener('click',e=>{const x=e.target.closest('.x');if(x)x.parentNode.remove()});
 function setMode(){$('fh').textContent=editId?'Edit event':'Create an event';$('save').textContent=editId?'Update event':'Save event';$('cancel').hidden=!editId;$('evDownload').hidden=!editId}
-function resetForm(){editId=null;$('en').value='';$('eb').value='';$('tc').value='';$('ed').value='';$('edl').value='';$('egr').value='';$('rows').innerHTML='';$('orgs').innerHTML='';row();row();setVis(null);setMode();upd()}
+function resetForm(){pmDefaults();drawPm();editId=null;$('en').value='';$('eb').value='';$('tc').value='';$('ed').value='';$('edl').value='';$('egr').value='';$('rows').innerHTML='';$('orgs').innerHTML='';row();row();setVis(null);setMode();upd()}
 function startEdit(id){
   const e=events.find(x=>x.id===id);if(!e)return;
-  resetForm();editId=id;$('rows').innerHTML='';
+  resetForm();editId=id;pmLoad(e);drawPm();$('rows').innerHTML='';
   $('en').value=e.name;$('eb').value=cm(e.budget);$('tc').value=e.contact||'';$('ed').value=e.date||'';$('edl').value=e.deadline||'';$('egr').value=e.graceH===null?'':String(e.graceH);
   setVis(e.vis);
   e.cats.forEach(c=>row(c.n,c.p));(e.orgs||[]).forEach(o=>orgRow(o.n,o.c));
@@ -2548,15 +3110,16 @@ $('save').onclick=async()=>{
     :cats.some(c=>!c.n||!(c.p>0))?'Each category needs a name and a percentage above 0.'
     :t!==100?'Percentages must total exactly 100% (currently '+t+'%).':'';
   if(m){msg.className='err';msg.textContent=m;return}
+  const pr=pmRead();if(pr.err){msg.className='err';msg.textContent=pr.err;return}
   const was=!!editId,b=$('save');b.disabled=true;b.textContent='Saving…';
   const dl=$('edl').value,vs=getVis();
-  const ok=await act({action:was?'update':'add',id:editId,event:{name,budget,cats,contact,orgs,date:$('ed').value,deadline:dl,grace:$('egr').value,vis:vs}},msg);
+  const ok=await act({action:was?'update':'add',id:editId,event:{name,budget,cats,contact,orgs,date:$('ed').value,deadline:dl,grace:$('egr').value,vis:vs,pricing:pr.legacy?null:pr}},msg);
   b.disabled=false;
   if(ok){
     const ev=events.find(e=>e.name.toLowerCase()===name.toLowerCase());drawDash(ev&&ev.id);resetForm();msg.className='err ok';
     // One truthful confirmation: what was saved and who can see it. No notifications are sent.
     const who=vs.student?' Students can see this event.':' Not shown to students.';
-    msg.textContent=was?'"'+name+'" updated.'+who:'Collection created: "'+name+'". '+(dl?'Collection open until '+dl+'.':'No payment deadline set, so nobody will be marked for follow-up.')+who;
+    msg.textContent=was?'"'+name+'" updated.'+who:(pr.stage==='draft'?'Draft saved: "'+name+'". Not shared with reps yet; open it in Contributions and press Start collecting when ready.':'Collection created: "'+name+'". '+(dl?'Collection open until '+dl+'.':'No payment deadline set, so nobody will be marked for follow-up.')+who);
   }
   else setMode();
 };
@@ -2751,7 +3314,9 @@ const SPL=CLASSES.filter(c=>c.startsWith('Year'));
 // For a section-scoped rep, filter a class's roster to their section only
 const repRoster=(c,all)=>(level==='rep'&&repSec()&&SPL_CLS(c))?all.filter(r=>r.s===repSec()):all;
 const CK=(c,x)=>c+'|'+String(x).toLowerCase(),nm=x=>String(x).replace(/[;|\r\n]+/g,',').trim();
-const curE=()=>{const v=events.filter(e=>!e.archived);return v.find(x=>x.id===$('ce').value)||v[0]};
+// Events shown in Contributions: active ones; reps do not see new-system events still in Draft.
+const conEvents=()=>events.filter(e=>!e.archived&&!(level==='rep'&&e.money==='v2'&&e.stage==='draft'));
+const curE=()=>{const v=conEvents();return v.find(x=>x.id===$('ce').value)||v[0]};
 let openK=new Set(),q=Promise.resolve(),pending=0,ver=0,failed=false;
 
 // Grace after the payment deadline before a balance needs follow-up (G1: 24 hours
@@ -2886,11 +3451,13 @@ function fillAllNames(){
   dl.innerHTML=[...seen.values()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(n=>`<option value="${esc(n)}">`).join('');
 }
 function drawCon(){
-  const ev=events.filter(e=>!e.archived),s=$('ce'),keep=s.value;
-  s.innerHTML=ev.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
+  const ev=conEvents(),s=$('ce'),keep=s.value;
+  s.innerHTML=ev.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}${e.money==='v2'?'':' (legacy)'}</option>`).join('');
   if(ev.some(e=>e.id===keep))s.value=keep;
-  const e=curE();$('conBody').hidden=!e||!e.classes;
-  const wb=$('saveWhitelist');if(wb)wb.hidden=!(level==='master'||level==='admin')||!e;
+  const e=curE(),v2=isV2(e);
+  $('conBody').hidden=!e||!e.classes||v2;$('v2Body').hidden=!v2;$('legacyNote').hidden=!e||v2;
+  const wb=$('saveWhitelist');if(wb){wb.hidden=!(level==='master'||level==='admin')||!e||v2;wb.closest('.event-export').hidden=!e||v2}
+  if(v2){drawV2(e);return}
   if(!e||!e.classes)return;
   drawDeadlineBar(e);
   if(document.activeElement!==$('tg'))$('tg').value=cm(e.target||e.budget||0);
@@ -3630,7 +4197,7 @@ function openStudentProfile(cls,name){
     return `<div class="pev-row"><div class="pev-main"><b>${esc(ev?ev.name:'Deleted event')}</b>${when?`<span class="pev-date">${esc(when)}</span>`:''}</div><div class="pev-side"><span class="badge">${status}</span>${r.a>0?`<span class="pev-amt">UGX ${fmt(r.a)}</span>`:''}</div>${r.note?`<div class="pev-note">${esc(r.note)}</div>`:''}</div>`;
   }).join(''):'<p class="mute" style="margin:6px 0">No event history yet.</p>';
   document.getElementById('sm')?.remove();
-  const m=document.createElement('div');m.id='sm';m.className='profile-modal';
+  const m=document.createElement('div');m.id='sm';m.className='profile-modal';m.dataset.cls=cls;m.dataset.name=name;
   m.innerHTML=`<div class="profile-card" role="dialog" aria-modal="true" aria-label="${esc(name)} profile">
     <button id="sx" class="profile-close" type="button" aria-label="Close">×</button>
     <div class="profile-identity">
@@ -3643,6 +4210,7 @@ function openStudentProfile(cls,name){
       <div><b>${paidCount}</b><small>Events paid</small></div>
       <div><b>${otherCount}</b><small>Waived / not participating</small></div>
     </div>
+    ${v2ProfileHtml(cls,name)}
     <div class="profile-events">
       <h3>Past events &amp; contributions <span class="badge">Legacy history</span></h3>
       ${evRows}
@@ -4186,7 +4754,8 @@ async function idsDoApply(o){
 }
 async function idsDoUndo(phrase){
   if(!idsIsMaster())return {ok:false,error:'Only the master admin can do this.'};
-  if(String(phrase||'').trim()!=='UNDO STUDENT IDS')return {ok:false,error:'The confirmation phrase is not exactly right. Nothing was changed.'};
+  // G2: Student IDs are permanent now that money records are linked to them. Undo is locked (the rules refuse it too).
+  return {ok:false,error:'Student IDs are permanent and can no longer be undone.'};
   try{await update(ref(db),{'treasury/students':null,'treasury/studentAliases':null,'treasury/meta/studentIdCounter':null,'treasury/migrations/studentIdBatches':null})}
   catch(e){return {ok:false,error:/PERMISSION_DENIED/i.test(String(e.message))?'The database refused this. Nothing was changed.':'Failed: '+e.message}}
   return {ok:true};
@@ -4240,7 +4809,7 @@ function idsPaint(){
     }else h+='<p><b>\u2713 Everyone in the roster already has an ID.</b></p>';
   }
   if(idsUI.msg)h+='<p class="'+(idsUI.kind==='err'?'err':'mute')+'" role="status">'+esc(idsUI.msg)+'</p>';
-  if(st&&st.ok&&st.verify.created)h+='<details style="margin-top:16px"'+(idsUI.undoVal?' open':'')+'><summary>Undo student IDs (only before the app starts using them)</summary><p class="mute">This deletes only the four new ID locations. Your roster, contributions and events are not touched. After the app begins using IDs, this must not be used.</p><label for="idsUndoPhrase">Type exactly: <b>UNDO STUDENT IDS</b></label><input id="idsUndoPhrase" autocomplete="off" placeholder="UNDO STUDENT IDS" value="'+esc(idsUI.undoVal)+'"><div class="acts" style="margin-top:10px"><button class="btn" id="idsUndo" type="button" disabled>Undo student IDs</button></div></details>';
+  if(st&&st.ok&&st.verify.created)h+='<p class="mute" style="margin-top:16px">Student IDs are permanent. Undo was locked when money records started using them.</p>';
   o.innerHTML=h;
   idsToggle();
 }
@@ -4682,7 +5251,7 @@ document.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>logout());
   requestAnimationFrame(()=>setTimeout(()=>banner.classList.add('show'),600));
   function dismiss(accepted){
     banner.querySelector('#cookieInner').style.transition='transform .28s cubic-bezier(.4,0,.2,1),opacity .22s';
-    banner.querySelector('#cookieInner').style.transform='translateY(120%)';
+    banner.querySelector('#cookieInner').style.transform=matchMedia('(max-width:899px)').matches?'translateY(-120%)':'translateY(120%)';
     banner.querySelector('#cookieInner').style.opacity='0';
     setTimeout(()=>{banner.remove()},320);
     try{localStorage.setItem(KEY,accepted?'accepted':'declined')}catch(e){}
