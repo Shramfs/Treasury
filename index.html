@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AKIBA · AKHS Student Council Treasury</title>
 <meta name="theme-color" content="#f7f6f3" id="themeColor">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%231a1814'/%3E%3Cpath%20d='M32%2013%20L47%2051%20H40.5%20L37%2042%20H27%20L23.5%2051%20H17%20Z%20M29%2036.5%20H35%20L32%2028.5%20Z'%20fill='%23d4b25e'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'14'%20fill%3D'%231a1814'%2F%3E%3Crect%20x%3D'4'%20y%3D'4'%20width%3D'56'%20height%3D'56'%20rx%3D'11'%20fill%3D'none'%20stroke%3D'%23d4b25e'%20stroke-opacity%3D'.45'%2F%3E%3Ctext%20x%3D'32'%20y%3D'46'%20text-anchor%3D'middle'%20font-family%3D'Georgia%2C%22Times%20New%20Roman%22%2Cserif'%20font-weight%3D'700'%20font-size%3D'40'%20fill%3D'%23d4b25e'%3EA%3C%2Ftext%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
@@ -530,7 +530,10 @@ body.boot-anim .badge,body.boot-anim .tag{animation:badgeIn .22s var(--ease-spri
 /* ── AKIBA identity (G1) ─────────────────────── */
 .wordmark{font-family:"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:700;letter-spacing:.16em}
 .wordmark.sm{font-size:13px;letter-spacing:.14em}
-.login .mono{width:56px;height:56px;margin:0 auto 10px}.login .mono svg{width:100%;height:100%;display:block}
+.mono{display:grid;place-items:center;width:56px;height:56px;border-radius:15px;background:#1a1814;box-shadow:inset 0 0 0 1px rgba(212,178,94,.45);flex:none}
+.mono span{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:38px;line-height:1;color:#d4b25e;transform:translateY(2px)}
+.mono.sm{width:36px;height:36px;border-radius:10px}.mono.sm span{font-size:24px}
+.login .mono{margin:0 auto 12px}
 .login h1.wordmark{font-size:34px;margin:0}
 .brand-sub{font-size:14px;color:var(--mute);margin:2px 0 14px;padding-bottom:14px;border-bottom:1px solid var(--gold)}
 .top h1{font-size:clamp(28px,4vw,32px)}
@@ -549,8 +552,19 @@ input,select{min-height:44px}
 @media(min-width:900px){
   body.shell .wrap{max-width:1180px;margin:0;padding:24px 32px 48px 280px}
   body.shell #side{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:248px;padding:24px 14px 16px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;z-index:15}
-  .side-brand{padding:0 12px 16px;border-bottom:1px solid var(--gold);margin-bottom:8px}
-  .side-brand .wordmark{display:block;font-size:26px}.side-brand small{color:var(--mute);font-size:13px}
+  .side-brand{display:flex;align-items:center;gap:10px;padding:0 4px 16px 8px;border-bottom:1px solid var(--gold);margin-bottom:8px}
+  .side-name{flex:1;min-width:0}.side-brand .wordmark{display:block;font-size:24px;line-height:1.1}.side-brand small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side-tog{width:44px;height:44px;flex:none;border:0;border-radius:10px;background:none;color:var(--mute);cursor:pointer;display:grid;place-items:center}
+  .side-tog:hover{background:var(--panel);color:var(--ink)}.side-tog svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  /* Collapsed: a slim icon rail; each link keeps its name as a hover tooltip */
+  body.shell.side-mini #side{width:76px;padding-left:10px;padding-right:10px}
+  body.shell.side-mini .wrap{padding-left:108px}
+  body.side-mini .side-brand{flex-direction:column;padding:0 0 12px}
+  body.side-mini .side-name,body.side-mini .nav-a span,body.side-mini .nav-grp,body.side-mini #sideWho{display:none}
+  body.side-mini .side-tog svg{transform:rotate(180deg)}
+  body.side-mini .nav-a{position:relative;justify-content:center;padding:10px 0}
+  body.side-mini .nav-a .nb{position:absolute;transform:translate(12px,-10px);min-width:18px;height:18px;font-size:11px}
+  body.side-mini .side-foot{padding:12px 0 0}body.side-mini .side-foot .btn{padding:8px 0;font-size:12px}
   .side-foot{margin-top:auto;padding:14px 12px 0;border-top:1px solid var(--line);display:grid;gap:10px}
   #sideWho{font-size:14px}#sideWho span{display:block;color:var(--mute);font-size:14px}
 }
@@ -573,11 +587,9 @@ input,select{min-height:44px}
 body.shell #chatFab,body.shell #chatBadge{display:none!important}
 body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:auto}
 #chatMsgs,#chatListView{overscroll-behavior:contain}
-@media(max-width:899px){
-  body.shell #chatWrap{inset:0;padding:0;align-items:stretch;justify-content:stretch;z-index:65}
-  body.shell #chatPanel{width:100%;height:100%;max-height:none;border-radius:0;padding-bottom:env(safe-area-inset-bottom,0px)}
-  body.shell:has(#chatPanel:not([hidden])){overflow:hidden}
-}
+#pgChat #chatPanel{position:relative;width:100%;max-width:none;height:calc(100dvh - 170px);min-height:420px;border-radius:16px;box-shadow:var(--sh);animation:none!important}
+#pgChat #chatClose{display:none}
+@media(max-width:899px){#pgChat #chatPanel{height:calc(100dvh - 200px - env(safe-area-inset-bottom,0px));min-height:360px}}
 /* ── Dashboard v1 and Students (G1) ── */
 .home-grid{display:grid;gap:16px}
 .now{display:flex;gap:10px;align-items:center;padding:14px 16px;border-radius:12px;background:var(--panel);font-weight:600}
@@ -609,7 +621,7 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 <body class="boot-anim">
   <!-- G1 shell: laptop sidebar, phone bottom tabs + More sheet. Links are drawn per role by buildNav(). -->
   <nav id="side" aria-label="Main">
-    <div class="side-brand"><span class="wordmark">AKIBA</span><small>AKHS Student Council</small></div>
+    <div class="side-brand"><span class="mono sm" aria-hidden="true"><span>A</span></span><span class="side-name"><span class="wordmark">AKIBA</span><small>AKHS Student Council</small></span><button type="button" id="sideToggle" class="side-tog" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
     <div id="sideLinks"></div>
     <div class="side-foot"><div id="sideWho"></div><button class="btn ghost" data-out type="button">Log out</button></div>
   </nav>
@@ -626,7 +638,7 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 
 <section id="login">
   <div class="card login">
-    <div class="mono" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#1a1814"/><path d="M32 13 L47 51 H40.5 L37 42 H27 L23.5 51 H17 Z M29 36.5 H35 L32 28.5 Z" fill="#d4b25e"/></svg></div>
+    <div class="mono" aria-hidden="true"><span>A</span></div>
     <h1 class="wordmark">AKIBA</h1>
     <p class="brand-sub">AKHS Student Council · Treasury</p>
     <p class="mute">Sign in with your username or email.</p>
@@ -687,6 +699,7 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
       <div id="stuList"></div>
     </div>
   </div>
+  <div data-page="chat" id="pgChat" hidden></div>
   <div data-page="vault" hidden>
     <div class="card empty"><h2>Vault</h2><p class="mute">The Vault ledger is not set up yet (it arrives in a later update). No balances are shown here until it exists, so nothing on this page is an estimate.</p></div>
   </div>
@@ -1848,6 +1861,7 @@ async function promptPushForStaffLogin(){
   }catch(e){console.warn('Automatic push permission prompt was not available:',e)}
 }
 function openChatWith(id){
+  if(document.body.classList.contains('shell')&&curPage!=='chat'){mountChat(true);location.hash='#/chat'}
   openChat();
   if([...$('chatTo').options].some(o=>o.value===id))openContact(id);
 }
@@ -2134,15 +2148,14 @@ const ICONS={
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
-const PAGES={home:'Dashboard',events:'Events',contributions:'Contributions',students:'Students',activity:'Activity',team:'Team',vault:'Vault',settings:'Settings'};
+const PAGES={chat:'Chat',home:'Dashboard',events:'Events',contributions:'Contributions',students:'Students',activity:'Activity',team:'Team',vault:'Vault',settings:'Settings'};
 const ROLE_LBL={master:'Master admin',admin:'Admin',rep:'Class rep'};
 const isStaffAdmin=()=>level==='master'||level==='admin';
 // Pages each role may open. Reps have no global activity feed and no Vault (G1 access matrix).
-const pagesFor=()=>isStaffAdmin()?['home','events','contributions','students','activity','team','vault','settings']:['home','contributions','students','team','settings'];
+const pagesFor=()=>isStaffAdmin()?['home','events','contributions','students','activity','team','chat','vault','settings']:['home','contributions','students','team','chat','settings'];
 let curPage='home';
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
-const navLink=(k,label)=>k==='chat'?`<button class="nav-a" type="button" data-nav-chat>${ico('chat')}<span>Chat</span><i class="nb" data-chat-badge hidden></i></button>`
-  :`<a class="nav-a" href="#/${k}" data-nav="${k}">${ico(k)}<span>${label||PAGES[k]}</span></a>`;
+const navLink=(k,label)=>`<a class="nav-a" href="#/${k}" data-nav="${k}" title="${label||PAGES[k]}">${ico(k)}<span>${label||PAGES[k]}</span>${k==='chat'?'<i class="nb" data-chat-badge hidden></i>':''}</a>`;
 function buildNav(){
   const a=isStaffAdmin();
   const groups=a?[['',['home']],['Money',['events','contributions','students']],['People',['activity','team','chat']],['Admin',['vault','settings']]]
@@ -2157,9 +2170,17 @@ function buildNav(){
   $('sideWho').innerHTML=who;$('moreWho').innerHTML=who.replace('<span>',' · <span>');
   syncChatBadge();markNav(curPage);
 }
+function setSideMini(on){
+  document.body.classList.toggle('side-mini',on);
+  const b=$('sideToggle'),t=on?'Expand sidebar':'Collapse sidebar';
+  b.setAttribute('aria-expanded',String(!on));b.setAttribute('aria-label',t);b.title=t;
+  try{localStorage.setItem('akiba.sideMini',on?'1':'')}catch(e){}
+}
+try{if(localStorage.getItem('akiba.sideMini')==='1')setSideMini(true)}catch(e){}
 function markNav(p){document.querySelectorAll('[data-nav]').forEach(x=>{if(x.dataset.nav===p)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')})}
 function syncChatBadge(){const b=$('chatBadge'),n=b&&!b.hidden?+b.textContent||0:0;document.querySelectorAll('[data-chat-badge]').forEach(x=>{x.hidden=!n;x.textContent=n>99?'99+':String(n)})}
 new MutationObserver(syncChatBadge).observe($('chatBadge'),{attributes:true,childList:true,characterData:true,subtree:true});
+function mountChat(inPage){const p=$('chatPanel'),host=inPage?$('pgChat'):$('chatWrap');if(p.parentNode!==host)host.prepend(p)}
 function openMore(){$('moreSheet').hidden=false;$('moreX').focus()}
 function closeMore(){$('moreSheet').hidden=true}
 function route(){
@@ -2169,6 +2190,9 @@ function route(){
   closeMore();
   if(p==='settings'){if(!document.querySelector('#sm .sbox'))openSet();markNav(p);document.title='Settings · AKIBA';return}
   if(document.querySelector('#sm .sbox')){document.getElementById('sm').remove();applyBg(ui.bg)}
+  // Chat is a page: the existing chat panel moves into it, and back out when you leave.
+  if(p==='chat'){mountChat(true);if(!chatOpen)openChat()}
+  else if(curPage==='chat'){chatOpen=false;$('chatPanel').hidden=true;mountChat(false)}
   curPage=p;
   document.querySelectorAll('#admin [data-page]').forEach(x=>x.hidden=x.dataset.page!==p);
   $('pTitle').textContent=PAGES[p];document.title=PAGES[p]+' · AKIBA';markNav(p);
@@ -2179,7 +2203,7 @@ function route(){
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-nav-more]')){openMore();return}
-  if(e.target.closest('[data-nav-chat]')){closeMore();if(!chatOpen)openChat();return}
+  if(e.target.closest('#sideToggle')){setSideMini(!document.body.classList.contains('side-mini'));return}
   if(e.target.id==='moreSheet'||e.target.closest('#moreX'))closeMore();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('moreSheet').hidden)closeMore()});
@@ -3157,8 +3181,8 @@ function reportDocHtml(opts){
   :root{color-scheme:light}
   *{box-sizing:border-box}
   body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:640px;margin:48px auto;padding:0 24px;color:#17252c;line-height:1.5}
-  header{border-bottom:3px solid #2a7570;padding-bottom:16px;margin-bottom:28px}
-  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#2a7570;margin:0 0 4px}
+  header{border-bottom:3px solid #a9822f;padding-bottom:16px;margin-bottom:28px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5c584f;margin:0 0 4px}
   h1{font-size:24px;margin:0 0 6px}
   .meta{font-size:13px;color:#53666b;margin:0}
   h2{font-size:15px;margin:28px 0 10px;color:#17252c}
@@ -4199,14 +4223,14 @@ function drawSet(){
   }
   if(sTab==='ids'){drawIds(B);}
   if(sTab==='ui'){
-    const c=ui.c||{},t=ui.t||[];
+    const c=ui.c||{},t=ui.t||[],D=UI_DEF;
     B.innerHTML=`<div id="uiBox"><p class="red"><b>Caution.</b> These changes show on every panel for everyone, including this page. Use Reset if something becomes unreadable.</p>
-    <div class="setup" style="grid-template-columns:repeat(2,1fr)">${[['accent','Main colour'],['bright','Highlight'],['bg','Page background'],['card','Card background'],['ink','Text colour'],['line','Borders']].map(k=>`<div><label>${k[1]}</label><input type="color" data-c="${k[0]}" value="${c[k[0]]||'#2a7570'}"></div>`).join('')}</div>
+    <div class="setup" style="grid-template-columns:repeat(2,1fr)">${[['accent','Main colour'],['bright','Highlight'],['bg','Page background'],['card','Card background'],['ink','Text colour'],['line','Borders']].map(k=>`<div><label>${k[1]}</label><input type="color" data-c="${k[0]}" value="${c[k[0]]||D[k[0]]}"></div>`).join('')}</div>
     <label>Background</label>
     <select id="bgt"><option value="none">None (plain colour)</option><option value="solid">Solid colour</option><option value="gradient">Gradient</option><option value="animated">Animated gradient</option><option value="preset">Animated preset</option></select>
     <div class="setup bgbox" style="grid-template-columns:repeat(2,1fr);margin-top:10px">
-      <div class="bgf"><label style="margin-top:0">Colour 1</label><input type="color" id="bg1" value="${(ui.bg&&ui.bg.c1)||'#eaf6f5'}"></div>
-      <div class="bgf"><label style="margin-top:0">Colour 2</label><input type="color" id="bg2" value="${(ui.bg&&ui.bg.c2)||'#bfe3df'}"></div>
+      <div class="bgf"><label style="margin-top:0">Colour 1</label><input type="color" id="bg1" value="${(ui.bg&&ui.bg.c1)||'#f7f6f3'}"></div>
+      <div class="bgf"><label style="margin-top:0">Colour 2</label><input type="color" id="bg2" value="${(ui.bg&&ui.bg.c2)||'#e8d9b0'}"></div>
       <div class="bgf"><label style="margin-top:0">Colour 3</label><input type="color" id="bg3" value="${(ui.bg&&ui.bg.c3)||'#ffffff'}"></div>
       <div class="bgf"><label style="margin-top:0">Angle (°)</label><input id="bga" inputmode="numeric" value="${(ui.bg&&ui.bg.angle)||135}"></div>
       <div class="bgf"><label style="margin-top:0">Animation speed (seconds per loop)</label><input id="bgs" inputmode="numeric" value="${(ui.bg&&ui.bg.speed)||18}"></div>
@@ -4437,15 +4461,17 @@ document.addEventListener('click',async e=>{
   if(t.id==='uprev'){
     // Preview: apply locally without saving
     const u={c:{},font:$('uf').value,size:num($('us').value)||'',css:$('ucss').value,bg:readBg(),t:[...$('ut').querySelectorAll('.orow')].map(r=>{const i=r.querySelectorAll('input');return {f:i[0].value,r:i[1].value}}).filter(x=>x.f)};
-    document.querySelectorAll('[data-c]').forEach(i=>{if(i.value!=='#2a7570'||(ui.c&&ui.c[i.dataset.c]))u.c[i.dataset.c]=i.value});
+    document.querySelectorAll('#uiBox input[data-c]').forEach(i=>{if(i.value.toLowerCase()!==UI_DEF[i.dataset.c]||(ui.c&&ui.c[i.dataset.c]))u.c[i.dataset.c]=i.value});
     applyUi(u);drawAll();
     $('um').className='err ok';$('um').textContent='Previewing — not saved yet. Press "Save for everyone" to apply permanently.';
     return;
   }
   if(t.id==='usv'||t.id==='ure'){const u=t.id==='ure'?{}:{c:{},font:$('uf').value,size:num($('us').value)||'',css:$('ucss').value,bg:readBg(),t:[...$('ut').querySelectorAll('.orow')].map(r=>{const i=r.querySelectorAll('input');return {f:i[0].value,r:i[1].value}}).filter(x=>x.f)};
-    if(t.id==='usv')document.querySelectorAll('[data-c]').forEach(i=>{if(i.value!=='#2a7570'||(ui.c&&ui.c[i.dataset.c]))u.c[i.dataset.c]=i.value});
+    if(t.id==='usv')document.querySelectorAll('#uiBox input[data-c]').forEach(i=>{if(i.value.toLowerCase()!==UI_DEF[i.dataset.c]||(ui.c&&ui.c[i.dataset.c]))u.c[i.dataset.c]=i.value});
     const r=await api({action:'uisave',ui:u});$('um').className='err'+(r.ok?' ok':'');$('um').textContent=r.ok?'Saved for everyone.':r.error;if(r.ok){applyUi(r.ui);drawAll();if(t.id==='ure')drawSet()}}
 });
+// AKIBA default colours (light theme). The Appearance editor starts from these; only real changes are saved.
+const UI_DEF={accent:'#1f1d19',bright:'#a9822f',bg:'#f7f6f3',card:'#ffffff',ink:'#1a1814',line:'#e3dfd6'};
 function applyUi(u){
   ui=u||{};applyBg(ui.bg);const R=document.documentElement.style,m={accent:'--accent',bright:'--bright',bg:'--bg',card:'--card',ink:'--ink',line:'--line'};
   Object.keys(m).forEach(k=>ui.c&&ui.c[k]?R.setProperty(m[k],ui.c[k]):R.removeProperty(m[k]));
