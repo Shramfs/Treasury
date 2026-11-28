@@ -640,6 +640,8 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 .stu-row:hover{background:var(--panel)}.stu-row b{display:block;overflow-wrap:anywhere}.stu-row small{color:var(--mute);font-size:14px}
 .stu-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;flex:none}
 @media(max-width:700px){#people.pgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Phones: every typing box at 16px or more, so iPhones never zoom in when it is tapped (G1) */
+@media(max-width:899px){input:not([type=checkbox]):not([type=radio]),textarea{font-size:16px!important}}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
