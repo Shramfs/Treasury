@@ -21,6 +21,8 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,::before,::after{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 [hidden]{display:none!important}
+/* No visible scrollbars anywhere (they still scroll by wheel, touch and keyboard) */
+*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 h1,h2,p,ul{margin:0}
 em{font-style:normal}
 .wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
@@ -564,14 +566,18 @@ input,select{min-height:44px}
   .side-tog:hover{color:var(--ink);border-color:var(--gold)}
   .side-tog svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
   .nav-a{overflow:hidden;white-space:nowrap}
-  .side-name,.nav-a span,.nav-grp,#sideWho,.side-out span{transition:opacity .16s ease}
+  .side-name,.nav-a span,#sideWho,.side-out span{transition:opacity .16s ease}
+  .nav-grp{max-height:40px;overflow:hidden;white-space:nowrap;transition:opacity .16s ease,max-height .24s cubic-bezier(.2,.8,.2,1),margin .24s cubic-bezier(.2,.8,.2,1)}
+  .side-foot{transition:opacity .16s ease}
   .side-foot{overflow:hidden;white-space:nowrap}
   .side-out{display:flex;align-items:center;gap:10px;padding:10px 12px;width:100%}
   .side-out svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   /* Collapsed: a slim icon rail. Icons keep their exact position; labels fade out. */
   body.shell.side-mini #side{width:76px}
   body.shell.side-mini .wrap{padding-left:108px}
-  body.side-mini .side-name,body.side-mini .nav-a span,body.side-mini .nav-grp,body.side-mini #sideWho,body.side-mini .side-out span{opacity:0;pointer-events:none}
+  body.side-mini .side-name,body.side-mini .nav-a span,body.side-mini .nav-grp,body.side-mini .side-foot{opacity:0;pointer-events:none}
+  body.side-mini .nav-grp{max-height:0;margin:6px 0}
+  body.side-mini .side-foot{visibility:hidden;transition:opacity .16s ease,visibility 0s .16s}
   body.side-mini .side-tog svg{transform:rotate(180deg)}
   body.side-mini .nav-a .nb{position:absolute;left:32px;top:4px;margin:0;min-width:18px;height:18px;font-size:11px}
   .nav-a{position:relative}
@@ -628,7 +634,7 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
-  #side,.wrap,.side-tog svg,.side-name,.nav-a span,.nav-grp,#sideWho,.side-out span{transition:none!important}
+  #side,.wrap,.side-tog svg,.side-name,.nav-a span,.nav-grp,#sideWho,.side-out span,.side-foot{transition:none!important}
   .card,section:not([hidden]),.cmsg,.cmsg.mine,#sm,.sbox,#sbody,.ev,.srow,.wrow,.person,.lg,.acccard,.leg li,.tile,.donut .pie-seg,.hole,.badge,.tag{animation:none!important}
   .skel::after{animation:none!important;display:none}
 }
