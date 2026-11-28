@@ -551,21 +551,32 @@ input,select{min-height:44px}
 .nav-grp{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:18px 12px 6px}
 @media(min-width:900px){
   body.shell .wrap{max-width:1180px;margin:0;padding:24px 32px 48px 280px}
-  body.shell #side{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:248px;padding:24px 14px 16px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;z-index:15}
-  .side-brand{display:flex;align-items:center;gap:10px;padding:0 4px 16px 8px;border-bottom:1px solid var(--gold);margin-bottom:8px}
+  body.shell #side{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:248px;padding:24px 14px 16px;background:var(--card);border-right:1px solid var(--line);z-index:15;transition:width .24s cubic-bezier(.2,.8,.2,1)}
+  body.shell .wrap{transition:padding-left .24s cubic-bezier(.2,.8,.2,1)}
+  /* Links scroll inside the sidebar without a visible scrollbar */
+  #sideLinks{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}
+  #sideLinks::-webkit-scrollbar{display:none}
+  .side-brand{display:flex;align-items:center;gap:10px;padding:0 4px 16px 8px;border-bottom:1px solid var(--gold);margin-bottom:8px;overflow:hidden;white-space:nowrap}
   .side-name{flex:1;min-width:0}.side-brand .wordmark{display:block;font-size:24px;line-height:1.1}.side-brand small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .side-tog{width:44px;height:44px;flex:none;border:0;border-radius:10px;background:none;color:var(--mute);cursor:pointer;display:grid;place-items:center}
-  .side-tog:hover{background:var(--panel);color:var(--ink)}.side-tog svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  /* Collapsed: a slim icon rail; each link keeps its name as a hover tooltip */
-  body.shell.side-mini #side{width:76px;padding-left:10px;padding-right:10px}
+  /* Collapse button sits on the sidebar's edge, so nothing inside jumps when it moves */
+  .side-tog{position:absolute;top:30px;right:-16px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mute);box-shadow:var(--sh);cursor:pointer;display:grid;place-items:center;padding:0;z-index:2}
+  .side-tog::before{content:'';position:absolute;inset:-6px}
+  .side-tog:hover{color:var(--ink);border-color:var(--gold)}
+  .side-tog svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+  .nav-a{overflow:hidden;white-space:nowrap}
+  .side-name,.nav-a span,.nav-grp,#sideWho,.side-out span{transition:opacity .16s ease}
+  .side-foot{overflow:hidden;white-space:nowrap}
+  .side-out{display:flex;align-items:center;gap:10px;padding:10px 12px;width:100%}
+  .side-out svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  /* Collapsed: a slim icon rail. Icons keep their exact position; labels fade out. */
+  body.shell.side-mini #side{width:76px}
   body.shell.side-mini .wrap{padding-left:108px}
-  body.side-mini .side-brand{flex-direction:column;padding:0 0 12px}
-  body.side-mini .side-name,body.side-mini .nav-a span,body.side-mini .nav-grp,body.side-mini #sideWho{display:none}
+  body.side-mini .side-name,body.side-mini .nav-a span,body.side-mini .nav-grp,body.side-mini #sideWho,body.side-mini .side-out span{opacity:0;pointer-events:none}
   body.side-mini .side-tog svg{transform:rotate(180deg)}
-  body.side-mini .nav-a{position:relative;justify-content:center;padding:10px 0}
-  body.side-mini .nav-a .nb{position:absolute;transform:translate(12px,-10px);min-width:18px;height:18px;font-size:11px}
-  body.side-mini .side-foot{padding:12px 0 0}body.side-mini .side-foot .btn{padding:8px 0;font-size:12px}
-  .side-foot{margin-top:auto;padding:14px 12px 0;border-top:1px solid var(--line);display:grid;gap:10px}
+  body.side-mini .nav-a .nb{position:absolute;left:32px;top:4px;margin:0;min-width:18px;height:18px;font-size:11px}
+  .nav-a{position:relative}
+  .side-foot{margin-top:auto;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:10px}
+  #sideWho{padding:0 12px}
   #sideWho{font-size:14px}#sideWho span{display:block;color:var(--mute);font-size:14px}
 }
 @media(max-width:899px){
@@ -605,6 +616,10 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 .evc .acts{margin-top:12px;flex-wrap:wrap}
 .recent li{list-style:none;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.recent ul{padding:0}
 .empty .btn{display:inline-flex;align-items:center;margin-top:12px;text-decoration:none}
+.arc-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.arc-main{min-width:0;flex:1 1 260px}.arc-main b{display:block;overflow-wrap:anywhere}.arc-main small{display:block;color:var(--mute);font-size:14px}
+.arc-row .acts{flex-wrap:wrap}
+.legacy-note{font-size:14px;color:var(--mute);margin:8px 0 4px}
 .stu-tools{display:flex;gap:8px;margin:12px 0 4px}.stu-tools input{flex:1 1 auto;min-width:0}.stu-tools select{flex:0 0 160px;width:160px}
 .stu-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 4px;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .stu-row:hover{background:var(--panel)}.stu-row b{display:block;overflow-wrap:anywhere}.stu-row small{color:var(--mute);font-size:14px}
@@ -613,6 +628,7 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
+  #side,.wrap,.side-tog svg,.side-name,.nav-a span,.nav-grp,#sideWho,.side-out span{transition:none!important}
   .card,section:not([hidden]),.cmsg,.cmsg.mine,#sm,.sbox,#sbody,.ev,.srow,.wrow,.person,.lg,.acccard,.leg li,.tile,.donut .pie-seg,.hole,.badge,.tag{animation:none!important}
   .skel::after{animation:none!important;display:none}
 }
@@ -621,9 +637,10 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 <body class="boot-anim">
   <!-- G1 shell: laptop sidebar, phone bottom tabs + More sheet. Links are drawn per role by buildNav(). -->
   <nav id="side" aria-label="Main">
-    <div class="side-brand"><span class="mono sm" aria-hidden="true"><span>A</span></span><span class="side-name"><span class="wordmark">AKIBA</span><small>AKHS Student Council</small></span><button type="button" id="sideToggle" class="side-tog" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+    <div class="side-brand"><span class="mono sm" aria-hidden="true"><span>A</span></span><span class="side-name"><span class="wordmark">AKIBA</span><small>AKHS Student Council</small></span></div>
+    <button type="button" id="sideToggle" class="side-tog" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div id="sideLinks"></div>
-    <div class="side-foot"><div id="sideWho"></div><button class="btn ghost" data-out type="button">Log out</button></div>
+    <div class="side-foot"><div id="sideWho"></div><button class="btn ghost side-out" data-out type="button" title="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg><span>Log out</span></button></div>
   </nav>
   <nav id="tabbar" aria-label="Main"></nav>
   <div id="moreSheet" hidden>
@@ -700,10 +717,21 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
     </div>
   </div>
   <div data-page="chat" id="pgChat" hidden></div>
+  <div data-page="archive" hidden>
+    <div class="card">
+      <h2>Archive</h2>
+      <p class="mute" id="arcSub"></p>
+      <div class="stu-tools"><input id="arcQ" type="search" placeholder="Search the archive" aria-label="Search the archive" autocomplete="off" enterkeyhint="search"><select id="arcType" aria-label="Show"><option value="">Everything</option><option value="ev">Events</option><option value="stu">Students</option></select></div>
+      <p class="mute" id="arcCount" role="status" aria-live="polite"></p>
+      <p class="err" id="arcMsg" role="status"></p>
+      <div id="arcList"></div>
+    </div>
+  </div>
   <div data-page="vault" hidden>
     <div class="card empty"><h2>Vault</h2><p class="mute">The Vault ledger is not set up yet (it arrives in a later update). No balances are shown here until it exists, so nothing on this page is an estimate.</p></div>
   </div>
-  <div data-page="team" hidden><div class="card" id="peopleC" style="margin-bottom:16px"><h2 id="pplH">People</h2><p class="mute" id="pplS"></p><div id="people"></div></div></div>
+  <div data-page="team" hidden><div class="card" id="peopleC" style="margin-bottom:16px"><h2 id="pplH">People</h2><p class="mute" id="pplS"></p><div id="people"></div></div>
+    <div class="card" id="histC"><h2>Sign-in history</h2><p class="mute" id="histSub"></p><select id="histWho" aria-label="Whose history" style="margin-top:10px"></select><div id="histList" style="margin-top:8px"></div></div></div>
   <div data-page="activity" hidden><div class="card" id="actC" style="margin-bottom:16px" hidden><h2>Activity</h2><p class="mute" id="actS"></p><div class="acts" id="actTabs" style="margin-top:8px" hidden><button class="btn ghost" data-lk="all">All</button><button class="btn ghost" data-lk="admin">Admins</button><button class="btn ghost" data-lk="rep">Class reps</button><button class="btn ghost" data-lk="file">Downloads &amp; copies</button></div><div id="logs"></div></div></div>
   <div data-page="events" hidden>
   <div class="grid adm" id="admGrid">
@@ -753,7 +781,8 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
   <div data-page="contributions" hidden>
   <div class="card">
     <h2>Student contributions</h2>
-    <p class="mute">Admin only. None of this appears on the student dashboard. Every change is saved to the database as soon as you make it.</p>
+    <p class="mute">Not shown on the student dashboard. Every change is saved as soon as you make it.</p>
+    <p class="legacy-note"><span class="badge">Legacy records</span> These are the original contribution records, kept exactly as entered. Separate charges and payments start with new events in the next stage.</p>
     <label for="ce">Event</label><select id="ce"></select>
     <div class="event-export"><p class="mute" style="font-size:12px;margin:0">Save a full, watermarked attendance &amp; contributions report for this event — every student, their class/section, and their payment status (paid, waived, not participating, or not yet paid).</p><button class="btn ghost" id="saveWhitelist" type="button">Download attendance &amp; contributions report</button></div>
     <div id="conBody">
@@ -989,7 +1018,7 @@ const teamSort=(a,b)=>((LV_RANK[a.level]??9)-(LV_RANK[b.level]??9))||(clsRank(a.
 
 let role='',level='',me={},team=[],accounts=[],ui={},presence={},doing='',events=[],contribs=[],roster=[];
 let chatMsgsData=[],chatOpen=false,chatPollT=0,lkind='all',logRaw={};
-let unsubs=[],chatPairs=new Set(),rosterByCls={},contribsByCls={},bootedAt=0,pendingMsg='',lastN=null;
+let unsubs=[],chatPairs=new Set(),rosterByCls={},archivedByCls={},archivedStu=[],contribsByCls={},bootedAt=0,pendingMsg='',lastN=null;
 
 const AUTH_ERR={
   'auth/invalid-credential':'Incorrect email or password.',
@@ -1050,7 +1079,8 @@ const wCon=(e,c,n)=>contribs.find(x=>x.e===e&&x.c===c&&String(x.n).toLowerCase()
 const wLbl=(c,n)=>{const r=wStu(c,n);return c+(r&&r.s?' Section '+r.s:'')};
 const wRecOf=ev=>({name:ev.name,budget_ugx:ev.budget,categories:ev.cats,treasurer_contact:ev.contact||'',organisers:ev.orgs,date:ev.date||'',deadline:ev.deadline||'',vis:ev.vis||{admin:true,rep:true,student:true},created:ev.created||Date.now(),updated:Date.now()});
 const wPub=r=>({name:r.name,budget_ugx:r.budget_ugx,categories:r.categories||[],treasurer_contact:r.treasurer_contact||'',organisers:r.organisers||[],date:r.date||'',deadline:r.deadline||'',created:r.created,updated:r.updated});
-function wEnsure(m,c,n){if(!wStu(c,n)){const p='treasury/roster/'+c+'/'+wKey(n);if(!(p in m))m[p]={student:n,section:''}}}
+const wArc=(c,n)=>archivedStu.find(x=>x.c===c&&String(x.n).toLowerCase()===String(n).toLowerCase());
+function wEnsure(m,c,n){if(!wStu(c,n)&&!wArc(c,n)){const p='treasury/roster/'+c+'/'+wKey(n);if(!(p in m))m[p]={student:n,section:''}}}
 function wCheck(ev,skipId){
   const name=wClean(ev.name,80),budget=Math.round(Number(ev.budget));
   const cats=(Array.isArray(ev.cats)?ev.cats:[]).slice(0,20).map(c=>({n:wClean(c.n,60),p:Number(c.p)}));
@@ -1069,22 +1099,25 @@ function wCheck(ev,skipId){
   else if(events.some(x=>x.id!==skipId&&x.name.toLowerCase()===name.toLowerCase()))err='An event with that name already exists.';
   return {err,name,budget,cats,orgs,date,deadline,grace,vis,contact:wClean(ev.contact,120)};
 }
-const W_STU=['roster','rename','remove','section','contrib','note'];
+// Money history for archive decisions: amounts, waivers and not-participating flags all count.
+function stuMoney(c,r){const recs=contribs.filter(x=>x.c===c&&(x.k===r.k||String(x.n).toLowerCase()===String(r.n).toLowerCase()));const live=recs.filter(x=>x.a>0||x.w||x.np);return {recs,live:live.length,amt:live.reduce((s,x)=>s+x.a,0)}}
+function evMoney(e){const recs=contribs.filter(x=>x.e===e.id);const live=recs.filter(x=>x.a>0||x.w||x.np);return {recs,live:live.length,amt:live.reduce((s,x)=>s+x.a,0),sp:(e.sponsors||[]).length}}
+const W_STU=['roster','rename','section','contrib','note','stuArchive'];
 function wPlan(d){
   const a=String(d.action||'');
   if(!auth.currentUser||!me.id||level==='student')return {error:'auth'};
   if(level==='rep'&&a!=='profile'){
     if(!W_STU.includes(a)||wCls(d.cls)!==me.cls)return {error:'You can only change '+me.cls+'.'};
     // Section-scoped reps: for student-level actions on splittable classes, gate by section
-    if(repSec()&&SPL_CLS(me.cls)&&['contrib','note','rename','remove','section'].includes(a)){
+    if(repSec()&&SPL_CLS(me.cls)&&['contrib','note','rename','section','stuArchive'].includes(a)){
       const n=wClean(d.student||d.from||'',60);
-      if(n){const r=wStu(me.cls,n);if(r&&r.s&&r.s!==repSec())return {error:'That student is in Section '+r.s+'. You can only change Section '+repSec()+'.'};}
+      if(n){const r=wStu(me.cls,n)||wArc(me.cls,n);if(r&&r.s&&r.s!==repSec())return {error:'That student is in Section '+r.s+'. You can only change Section '+repSec()+'.'};}
     }
     if(repSec()&&SPL_CLS(me.cls)&&a==='roster'){
       // allow adding only — they're adding into their section
     }
   }
-  if(level!=='master'&&['uisave','restrict','account','reverse','removeacc'].includes(a))return {error:'auth'};
+  if(level!=='master'&&['uisave','restrict','account','reverse','removeacc','remove','purgeStu','purgeEv'].includes(a))return {error:'auth'};
   if(level==='rep'&&a==='sponsor')return {error:'auth'};
   if(me.restricted&&a!=='profile')return {error:'restricted'};
   const m={};let log=null,out=null;
@@ -1117,7 +1150,7 @@ function wPlan(d){
     const secOverride=(level==='rep'&&repSec()&&SPL_CLS(c))?repSec():'';
     const sc=wSec(c,secOverride||d.section),names=(Array.isArray(d.names)?d.names:[]).slice(0,500).map(n=>wClean(n,60)).filter(Boolean);
     if(!names.length)return {error:'Enter at least one name.'};
-    const seen=new Set(roster.filter(r=>r.c===c).map(r=>String(r.n).toLowerCase())),add=[];
+    const seen=new Set(roster.concat(archivedStu).filter(r=>r.c===c).map(r=>String(r.n).toLowerCase())),add=[];
     names.forEach(n=>{if(!seen.has(n.toLowerCase())){seen.add(n.toLowerCase());add.push(n);m['treasury/roster/'+c+'/'+wKey(n)]={student:n,section:sc}}});
     if(add.length)log={act:'Students added',event:'',scope:c+(sc?' Section '+sc:''),summary:add.length+': '+add.slice(0,8).join(', ')+(add.length>8?'…':''),
       undo:add.map(n=>({action:'remove',cls:c,student:n})),text:'Remove the '+add.length+' added'};
@@ -1145,6 +1178,26 @@ function wPlan(d){
     const back=mine.filter(x=>x.a>0||x.w||x.np);
     log={act:'Removed',event:'',scope:n+' · '+wLbl(c,n),summary:back.length?'Removed with '+back.length+' contribution record'+(back.length===1?'':'s'):'Removed',
       undo:[{action:'roster',cls:c,section:r?r.s:'',names:[n]}].concat(back.map(x=>({action:'contrib',event:x.e,cls:c,student:n,amount:x.a,waived:!!x.w,notParticipating:!!x.np}))),text:'Bring '+n+' back with their records'};
+    break}
+  case 'stuArchive':{
+    const c=wCls(d.cls),n=wClean(d.student,60);if(!c||!n)return {error:'Student not found.'};
+    const r=d.archived?wStu(c,n):wArc(c,n);if(!r)return {error:'Student not found. Refresh and try again.'};
+    const why=wClean(d.reason,200);
+    m['treasury/roster/'+c+'/'+(r.k||wKey(n))+'/archived']=d.archived?{at:Date.now(),by:me.name,by_id:me.id,reason:why}:null;
+    log={act:d.archived?'Student archived':'Student restored',event:'',scope:n+' · '+c+(r.s?' Section '+r.s:''),summary:d.archived?(why||'No reason given'):'Back in the active list',
+      undo:[{action:'stuArchive',cls:c,student:n,archived:!d.archived}],text:'Undo'};
+    break}
+  case 'purgeStu':{
+    // Permanent delete: only for an archived student with no money history, so no account is falsified.
+    const c=wCls(d.cls),n=wClean(d.student,60),r=c&&n?wArc(c,n):null;
+    if(!r)return {error:'Only archived students can be permanently deleted. Archive them first.'};
+    const mo=stuMoney(c,r);if(mo.live)return {error:n+' has '+mo.live+' money record'+(mo.live===1?'':'s')+'. They stay in the Archive so the accounts remain reconcilable.'};
+    m['treasury/roster/'+c+'/'+r.k]=null;mo.recs.forEach(x=>{m['treasury/contribs/'+c+'/'+x.e+'/'+x.k]=null});
+    break}
+  case 'purgeEv':{
+    const ev=wEv(d.id);if(!ev||!ev.archived)return {error:'Only archived events can be permanently deleted. Archive it first.'};
+    const mo=evMoney(ev);if(mo.live||mo.sp)return {error:'"'+ev.name+'" has money history ('+mo.live+' payment record'+(mo.live===1?'':'s')+(mo.sp?', '+mo.sp+' sponsor'+(mo.sp===1?'':'s'):'')+'). It stays in the Archive so the accounts remain reconcilable.'};
+    m['treasury/events/'+ev.id]=null;m['public/events/'+ev.id]=null;mo.recs.forEach(x=>{m['treasury/contribs/'+x.c+'/'+ev.id+'/'+x.k]=null});
     break}
   case 'section':{
     const c=wCls(d.cls),n=wClean(d.student,60);if(!c||!n)return {error:'Student not found.'};
@@ -1181,8 +1234,9 @@ function wPlan(d){
     const ev=wEv(d.id);if(!ev)return {error:'Event not found. Refresh and try again.'};
     const b='treasury/events/'+ev.id+'/',now=Date.now();
     m[b+'archived']=!!d.archived;m[b+'updated']=now;
+    m[b+'archived_at']=d.archived?now:null;m[b+'archived_by']=d.archived?me.name:null;m[b+'archive_reason']=d.archived?(wClean(d.reason,200)||null):null;
     m['public/events/'+ev.id]=(d.archived||!ev.vis.student)?null:wPub({...wRecOf(ev),updated:now});
-    log={act:d.archived?'Archived':'Restored',event:ev.name,scope:'',summary:d.archived?'Hidden from students':'Visible to students again',undo:[{action:'archive',id:ev.id,archived:!d.archived}],text:'Undo'};
+    log={act:d.archived?'Archived':'Restored',event:ev.name,scope:'',summary:d.archived?'Moved to Archive'+(d.reason?' · '+wClean(d.reason,200):''):'Back in the active list',undo:[{action:'archive',id:ev.id,archived:!d.archived}],text:'Undo'};
     break}
   case 'setup':{
     const ev=wEv(d.id);if(!ev)return {error:'Event not found. Refresh and try again.'};
@@ -1325,6 +1379,7 @@ async function setOffline(){
 }
 async function logout(msg){
   pendingMsg=msg||'';
+  await Promise.race([recordSignIn('out'),new Promise(r=>setTimeout(r,1500))]);
   await setOffline();
   // Clear residual session data from this device. We deliberately KEEP the
   // tr.sk.* chat private key (SK_PREFIX) — that is a long-lived per-device
@@ -1344,7 +1399,7 @@ function showLogin(msg){
 const bind=(path,fn)=>unsubs.push(onValue(ref(db,path),s=>fn(s.val()),e=>console.warn(path,e.message)));
 function stopSession(){
   unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[];chatPairs.clear();chatMsgsData=[];typingData={};sendTyping(false);
-  rosterByCls={};contribsByCls={};logRaw={};presence={};team=[];accounts=[];
+  rosterByCls={};archivedByCls={};archivedStu=[];contribsByCls={};logRaw={};presence={};team=[];accounts=[];
   events=[];contribs=[];roster=[];me={};role='';level='';stopChat();
   myPriv=null;myPubJwk=null;keyOwner='';keySetupPromise=null;
   for(const k in pubKeyCache)delete pubKeyCache[k];for(const k in aesKeyCache)delete aesKeyCache[k];
@@ -1419,6 +1474,7 @@ function startSession(uid,p){
       s=>{logRaw=s.val()||{};loadLogs()},e=>console.warn('log',e.message)));
   }
   goOnline(uid);
+  recordSignIn('in');
   startChat();
   initChat();
   promptPushForStaffLogin();
@@ -1484,6 +1540,7 @@ function eventsFrom(T,isPublic){
     createdBy:e.created_by||'',createdById:e.created_by_id||'',updatedBy:e.updated_by||'',updatedById:e.updated_by_id||'',
     classes:isPublic?null:(arrOf(e.classes).length?clsSort(arrOf(e.classes)):CLASSES.slice()),target:Number(e.target_ugx)||0,
     sponsors:Object.entries(e.sponsors||{}).filter(([,s])=>s).map(([k,s])=>({id:k,name:String(s.name||''),amount:Number(s.amount_ugx)||0})),
+    archivedAt:Number(e.archived_at)||0,archivedBy:e.archived_by||'',archiveReason:e.archive_reason||'',
     sponsorTotal:Object.values(e.sponsors||{}).reduce((a,s)=>a+(Number(s&&s.amount_ugx)||0),0)
   })).sort((a,b)=>a.created-b.created);
 }
@@ -1494,9 +1551,11 @@ function setContribs(cls,v){
   }));
   contribsByCls[cls]=out;contribs=CLASSES.flatMap(c=>contribsByCls[c]||[]);refreshCollected();
 }
+// Archived students leave the active roster but keep their node, section and money records.
 function setRoster(cls,v){
-  rosterByCls[cls]=Object.entries(v||{}).filter(([,r])=>r&&r.student).map(([k,r])=>({c:cls,k,n:String(r.student),s:r.section||''}));
-  roster=CLASSES.flatMap(c=>rosterByCls[c]||[]);
+  const all=Object.entries(v||{}).filter(([,r])=>r&&r.student).map(([k,r])=>({c:cls,k,n:String(r.student),s:r.section||'',arc:r.archived&&typeof r.archived==='object'?r.archived:null}));
+  rosterByCls[cls]=all.filter(r=>!r.arc);archivedByCls[cls]=all.filter(r=>r.arc);
+  roster=CLASSES.flatMap(c=>rosterByCls[c]||[]);archivedStu=CLASSES.flatMap(c=>archivedByCls[c]||[]);
 }
 function refreshCollected(){events.forEach(e=>{e.collected=contribs.filter(c=>c.e===e.id).reduce((a,c)=>a+c.a,0)})}
 
@@ -2114,7 +2173,7 @@ function linkify(t){
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function drawAll(){drawList();drawDash();drawCon();drawShell();if(curPage==='home')drawHome();if(curPage==='students')drawStudents()}
+function drawAll(){drawList();drawDash();drawCon();drawShell();if(curPage==='home')drawHome();if(curPage==='students')drawStudents();if(curPage==='archive')drawArchive()}
 
 async function act(body,el,ok){
   doing=DO[body.action]||'Working';
@@ -2146,25 +2205,26 @@ const ICONS={
   chat:'<path d="M4 5h16v11H9l-5 4z"/>',
   vault:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V7M15.5 12H17"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
+  archive:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
-const PAGES={chat:'Chat',home:'Dashboard',events:'Events',contributions:'Contributions',students:'Students',activity:'Activity',team:'Team',vault:'Vault',settings:'Settings'};
+const PAGES={archive:'Archive',chat:'Chat',home:'Dashboard',events:'Events',contributions:'Contributions',students:'Students',activity:'Activity',team:'Team',vault:'Vault',settings:'Settings'};
 const ROLE_LBL={master:'Master admin',admin:'Admin',rep:'Class rep'};
 const isStaffAdmin=()=>level==='master'||level==='admin';
 // Pages each role may open. Reps have no global activity feed and no Vault (G1 access matrix).
-const pagesFor=()=>isStaffAdmin()?['home','events','contributions','students','activity','team','chat','vault','settings']:['home','contributions','students','team','chat','settings'];
+const pagesFor=()=>isStaffAdmin()?['home','events','contributions','students','activity','team','chat','archive','vault','settings']:['home','contributions','students','team','chat','archive','settings'];
 let curPage='home';
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 const navLink=(k,label)=>`<a class="nav-a" href="#/${k}" data-nav="${k}" title="${label||PAGES[k]}">${ico(k)}<span>${label||PAGES[k]}</span>${k==='chat'?'<i class="nb" data-chat-badge hidden></i>':''}</a>`;
 function buildNav(){
   const a=isStaffAdmin();
-  const groups=a?[['',['home']],['Money',['events','contributions','students']],['People',['activity','team','chat']],['Admin',['vault','settings']]]
-    :[['',['home']],['Money',['contributions','students']],['People',['team','chat']],['',['settings']]];
+  const groups=a?[['',['home']],['Money',['events','contributions','students']],['People',['activity','team','chat']],['Admin',['archive','vault','settings']]]
+    :[['',['home']],['Money',['contributions','students']],['People',['team','chat']],['',['archive','settings']]];
   $('sideLinks').innerHTML=groups.map(([g,ks])=>(g?`<p class="nav-grp">${g}</p>`:'')+ks.map(k=>navLink(k)).join('')).join('');
   // Phone: at most five bottom tabs; Team, Chat, Settings (and Vault) live in More.
   const tabs=a?['home','events','contributions','activity']:['home','contributions','students'];
   $('tabbar').innerHTML=tabs.map(k=>navLink(k,k==='contributions'?'Collect':null)).join('')+`<button class="nav-a" type="button" data-nav-more aria-haspopup="dialog">${ico('more')}<span>More</span><i class="nb" data-chat-badge hidden></i></button>`;
-  const more=a?['students','team','chat','vault','settings']:['team','chat','settings'];
+  const more=a?['students','team','chat','archive','vault','settings']:['team','chat','archive','settings'];
   $('moreLinks').innerHTML=more.map(k=>navLink(k)).join('');
   const who=`<b>${esc(me.name||'')}</b><span>${esc(ROLE_LBL[level]||'')}${level==='rep'?' · '+esc(me.cls)+(repSec()&&SPL_CLS(me.cls)?' · Section '+esc(repSec()):''):''}</span>`;
   $('sideWho').innerHTML=who;$('moreWho').innerHTML=who.replace('<span>',' · <span>');
@@ -2198,6 +2258,8 @@ function route(){
   $('pTitle').textContent=PAGES[p];document.title=PAGES[p]+' · AKIBA';markNav(p);
   if(p==='home')drawHome();
   if(p==='students')drawStudents();
+  if(p==='archive')drawArchive();
+  if(p==='team')drawHistory();
   scrollTo(0,0);
 }
 addEventListener('hashchange',route);
@@ -2248,6 +2310,78 @@ $('pgHome').addEventListener('click',e=>{
   const b=e.target.closest('[data-home-ev]');if(!b)return;
   $('ce').value=b.dataset.homeEv;drawCon();location.hash='#/contributions';
 });
+
+// ── Archive (G1): WhatsApp-style. Items leave the active lists but stay searchable and restorable.
+// Permanent delete is master-only, needs a typed confirmation, and is refused when money history exists.
+const dateTxt=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+function drawArchive(){
+  const a=isStaffAdmin(),master=level==='master',q=$('arcQ').value.trim().toLowerCase(),ty=$('arcType').value;
+  $('arcSub').textContent=a?'Archived events and students. Restoring puts an item back exactly where it was; its money records never change.'+(master?' Only you can delete permanently, and only items with no money history.':'')
+    :'Archived students from your class. Restoring puts them back in your class list; their money records never change.';
+  $('arcType').hidden=!a;
+  const items=[];
+  if(a)events.filter(e=>e.archived).forEach(e=>{const mo=evMoney(e);items.push({ty:'ev',id:e.id,name:e.name,t:e.archivedAt,
+    meta:'Event · Archived '+(e.archivedAt?dateTxt(e.archivedAt):'(date not recorded)')+(e.archivedBy?' by '+e.archivedBy:'')+(e.archiveReason?' · '+e.archiveReason:''),
+    money:mo.live?mo.live+' money record'+(mo.live===1?'':'s')+' · UGX '+fmt(mo.amt)+(mo.sp?' · '+mo.sp+' sponsor'+(mo.sp===1?'':'s'):''):mo.sp?mo.sp+' sponsor'+(mo.sp===1?'':'s'):'No money history'})});
+  (level==='rep'?repRoster(me.cls,archivedStu.filter(r=>r.c===me.cls)):archivedStu).forEach(r=>{const mo=stuMoney(r.c,r),x=r.arc||{};items.push({ty:'stu',c:r.c,name:r.n,t:Number(x.at)||0,
+    meta:r.c+(r.s?' · Section '+r.s:'')+' · Archived '+(x.at?dateTxt(x.at):'')+(x.by?' by '+x.by:'')+(x.reason?' · '+x.reason:''),
+    money:mo.live?mo.live+' money record'+(mo.live===1?'':'s')+' · UGX '+fmt(mo.amt):'No money history'})});
+  const list=items.filter(i=>(!ty||i.ty===ty)&&(!q||i.name.toLowerCase().includes(q)||i.meta.toLowerCase().includes(q))).sort((x,y)=>y.t-x.t||x.name.localeCompare(y.name));
+  $('arcCount').textContent=list.length+' archived item'+(list.length===1?'':'s')+(q||ty?' match':'');
+  $('arcList').innerHTML=list.length?list.map(i=>{
+    const k=i.ty==='ev'?`data-arc-ev="${esc(i.id)}"`:`data-arc-c="${esc(i.c)}" data-arc-n="${esc(i.name)}"`;
+    return `<div class="arc-row"><div class="arc-main"><b>${esc(i.name)}</b><small>${esc(i.meta)}</small><small>${esc(i.money)}</small></div><div class="acts">${i.ty==='stu'?`<button class="btn ghost" type="button" data-arc-view ${k}>Profile</button>`:''}<button class="btn ghost" type="button" data-arc-restore ${k}>Restore</button>${master?`<button class="btn ghost danger" type="button" data-arc-purge ${k}>Delete permanently</button>`:''}</div></div>`}).join('')
+    :`<p class="mute" style="margin-top:12px">${items.length?'Nothing in the archive matches.':'The archive is empty. Archived events and students will appear here.'}</p>`;
+}
+$('arcQ').addEventListener('input',()=>{clearTimeout(drawArchive._t);drawArchive._t=setTimeout(drawArchive,150)});
+$('arcType').onchange=drawArchive;
+$('arcList').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const evId=b.dataset.arcEv,c=b.dataset.arcC,n=b.dataset.arcN,msg=$('arcMsg');msg.className='err';msg.textContent='';
+  if(b.hasAttribute('data-arc-view')){openStudentProfile(c,n);return}
+  if(b.hasAttribute('data-arc-restore')){
+    const r=evId?await api({action:'archive',id:evId,archived:false}):await api({action:'stuArchive',cls:c,student:n,archived:false});
+    msg.className='err'+(r.ok?' ok':'');msg.textContent=r.ok?'Restored.':(r.error==='restricted'?'Your account is restricted by the master admin.':r.error);return;
+  }
+  if(b.hasAttribute('data-arc-purge')){
+    const ev=evId?events.find(x=>x.id===evId):null,r=c?wArc(c,n):null;if(!ev&&!r)return;
+    const mo=ev?evMoney(ev):stuMoney(c,r),name=ev?ev.name:n;
+    if(mo.live||mo.sp){msg.textContent='"'+name+'" has money history, so it cannot be permanently deleted. It stays in the Archive so the accounts remain reconcilable.';return}
+    const what=ev?['the event "'+name+'" and its settings','its copy on the public dashboard (if any)']:['the student "'+name+'" ('+c+') from the roster'];
+    if(mo.recs.length)what.push(mo.recs.length+' note-only record'+(mo.recs.length===1?'':'s')+' with no money');
+    const typed=prompt('Permanently delete "'+name+'"?\n\nThis removes:\n• '+what.join('\n• ')+'\n\nThis cannot be undone and is not shown in the activity feed.\n\nType DELETE to continue.','');
+    if(typed===null)return;if(typed.trim()!=='DELETE'){msg.textContent='Not deleted: the confirmation word did not match.';return}
+    if(!confirm('Last check: permanently delete "'+name+'"? This cannot be undone.'))return;
+    const res=await api(ev?{action:'purgeEv',id:evId}:{action:'purgeStu',cls:c,student:n});
+    msg.className='err'+(res.ok?' ok':'');msg.textContent=res.ok?'"'+name+'" was permanently deleted.':res.error;
+  }
+});
+
+// ── Sign-in history (G1): name, time and device type only (no IP or location) ──
+const deviceClass=()=>{const s=Math.min(screen.width,screen.height),touch=navigator.maxTouchPoints>0;return touch&&s<600?'phone':touch&&s<1000?'tablet':'laptop'};
+function recordSignIn(ev){
+  if(!auth.currentUser||!me.id||!['master','admin','rep'].includes(level))return Promise.resolve();
+  const k='akiba.in.'+me.id;
+  try{if(ev==='in'){if(sessionStorage.getItem(k))return Promise.resolve();sessionStorage.setItem(k,'1')}else sessionStorage.removeItem(k)}catch(e){}
+  return set(push(ref(db,'loginHistory/'+me.id)),{t:serverTimestamp(),ev,device:deviceClass(),name:String(me.name||'').slice(0,80)}).catch(e=>console.warn('sign-in history',e.message));
+}
+async function drawHistory(){
+  const sel=$('histWho');if(!sel||!me.id)return;
+  const people=level==='master'?team:level==='admin'?team.filter(x=>x.id===me.id||x.level!=='master'):team.filter(x=>x.id===me.id);
+  const keep=sel.value||me.id;
+  sel.innerHTML=people.map(p=>`<option value="${esc(p.id)}">${esc(p.name||'Unnamed')}${p.id===me.id?' (you)':''}</option>`).join('');
+  sel.value=people.some(p=>p.id===keep)?keep:me.id;sel.hidden=people.length<2;
+  $('histSub').textContent=level==='rep'?'Your recent sign-ins and sign-outs on this account.':'Recent sign-ins and sign-outs. Only the time and device type are kept.';
+  const uid=sel.value;$('histList').innerHTML='<p class="mute">Loading…</p>';
+  try{
+    const v=(await get(query(ref(db,'loginHistory/'+uid),limitToLast(20)))).val()||{};
+    const rows=Object.values(v).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0));
+    if(sel.value!==uid)return;
+    $('histList').innerHTML=rows.length?rows.map(r=>`<div class="prow"><b>${r.ev==='out'?'Signed out':'Signed in'} · ${esc(r.device||'')}</b><span class="num">${esc(r.t?when(r.t):'')}</span></div>`).join('')
+      :'<p class="mute">No sign-ins recorded yet. Recording started with this update.</p>';
+  }catch(e){$('histList').innerHTML='<p class="mute">Sign-in history is not available yet. It starts once the new database rules are published.</p>'}
+}
+$('histWho').onchange=drawHistory;
 
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
@@ -2460,15 +2594,16 @@ function evVisBadge(e){
   return ` <span class="badge" title="${title}" style="display:inline-flex;align-items:center;gap:4px">${EYE_OFF}${e.vis.student?'Restricted':'Private'}</span>`;
 }
 function drawList(){
-  $('list').innerHTML=events.length?events.map(e=>{
+  const act=events.filter(e=>!e.archived);
+  $('list').innerHTML=act.length?act.map(e=>{
     const dl=e.deadline?` · <span style="font-size:12px;color:var(--mute)">${e.deadline<today()?'Deadline passed':'Deadline'} ${e.deadline}</span>`:'';
-    return `<div class="ev"><div><b>${esc(e.name)}</b>${e.archived?' <span class="badge">Archived</span>':''}${evVisBadge(e)}${dl}<div class="mute">UGX ${fmt(e.budget)}${e.date?' · '+esc(e.date)+' · '+status(e):''}</div></div><div class="acts"><button class="btn ghost" data-edit="${esc(e.id)}">Edit</button><button class="btn ghost" data-arch="${esc(e.id)}">${e.archived?'Restore':'Archive'}</button></div></div>`;
-  }).join(''):'<p class="mute" style="margin-top:12px">No events yet.</p>';
+    return `<div class="ev"><div><b>${esc(e.name)}</b>${e.archived?' <span class="badge">Archived</span>':''}${evVisBadge(e)}${dl}<div class="mute">UGX ${fmt(e.budget)}${e.date?' · '+esc(e.date)+' · '+status(e):''}</div></div><div class="acts"><button class="btn ghost" data-edit="${esc(e.id)}">Edit</button><button class="btn ghost" data-arch="${esc(e.id)}">Archive</button></div></div>`;
+  }).join(''):'<p class="mute" style="margin-top:12px">No active events. Archived events are in Archive.</p>';
 }
 $('list').addEventListener('click',async e=>{
   const d=e.target.dataset||{};
   if(d.edit){startEdit(d.edit);return}
-  if(d.arch){const ev=events.find(x=>x.id===d.arch);if(ev)await act({action:'archive',id:ev.id,archived:!ev.archived},$('msg'),ev.archived?'Restored. Students can see it again.':'Archived. It is now hidden from students.')}
+  if(d.arch){const ev=events.find(x=>x.id===d.arch);if(!ev)return;const why=prompt('Archive "'+ev.name+'"?\n\nIt leaves the active lists and is hidden from students. Its records stay unchanged, and you can restore it from Archive.\n\nReason (optional):','');if(why===null)return;await act({action:'archive',id:ev.id,archived:true,reason:why},$('msg'),'Archived. Find it in Archive to restore it.')}
 });
 
 const li=(i,c,v)=>`<li><i class="sw" style="background:${COL[i%COL.length]}"></i><span>${esc(c.n)} <em class="p">${+c.p.toFixed(2)}%</em></span><b class="a">UGX ${fmt(v)}</b></li>`;
@@ -2684,6 +2819,7 @@ function sheetData(e,ov){
       else if(np[k]){b.ns.push({n:r.n,a,s:r.s||''});fixed+=a;npn++}
       else{b.st.push(r);act.push(a);b.got+=a;n++}
     });
+    repRoster(c,archivedByCls[c]||[]).forEach(r=>{const a=amt[CK(c,r.n)]||0;if(a){tot+=a;b.got+=a}});
     by[c]=b;
   });
   const own=tot;if(level==='rep'&&e.rest){act.push(...e.rest.amts);fixed+=e.rest.fixed;n+=e.rest.amts.length;tot+=e.rest.tot}
@@ -2778,7 +2914,7 @@ function drawGrid(){
       if(only&&s.k==='full')return '';
       const noteVal=getNote(e.id,c,r.n);
       const noteHtml=`<div class="note-row"><textarea class="snt" rows="1" placeholder="Add a note" aria-label="Student note">${esc(noteVal)}</textarea>${noteVal?`<div class="snote">${esc(noteVal)}</div>`:''}</div>`;
-      return `<div class="srow${s.k==='fu'?' fu':''}" data-c="${esc(c)}" data-n="${esc(r.n)}"><div><div class="snrow"><button type="button" class="savatar" data-view title="View ${esc(r.n)}'s profile" aria-label="View ${esc(r.n)}'s profile" style="background:${avatarColor(c+'|'+r.n)}">${esc(initials(r.n))}</button><input class="sn" value="${esc(r.n)}" aria-label="Student name"></div>${SPL.includes(c)?`<select class="sc" aria-label="Section"><option value="">No section</option><option value="N"${r.s==='N'?' selected':''}>Section N</option><option value="S"${r.s==='S'?' selected':''}>Section S</option></select>`:''}<span class="fl st-${s.k}"${s.t?'':' hidden'}>${esc(s.t)}</span>${noteHtml}</div><div class="mi"><span>UGX</span><input class="sa money" inputmode="numeric" autocomplete="off" value="${cm(a)}" placeholder="0" aria-label="Amount in UGX"></div><button class="btn ghost wv" data-wv type="button" title="Waive this student">Waive</button><button class="np" data-np type="button" title="Mark this student as not participating in this event">Not participating</button><button class="x" data-rm type="button" aria-label="Remove student">×</button></div>`;
+      return `<div class="srow${s.k==='fu'?' fu':''}" data-c="${esc(c)}" data-n="${esc(r.n)}"><div><div class="snrow"><button type="button" class="savatar" data-view title="View ${esc(r.n)}'s profile" aria-label="View ${esc(r.n)}'s profile" style="background:${avatarColor(c+'|'+r.n)}">${esc(initials(r.n))}</button><input class="sn" value="${esc(r.n)}" aria-label="Student name"></div>${SPL.includes(c)?`<select class="sc" aria-label="Section"><option value="">No section</option><option value="N"${r.s==='N'?' selected':''}>Section N</option><option value="S"${r.s==='S'?' selected':''}>Section S</option></select>`:''}<span class="fl st-${s.k}"${s.t?'':' hidden'}>${esc(s.t)}</span>${noteHtml}</div><div class="mi"><span>UGX</span><input class="sa money" inputmode="numeric" autocomplete="off" value="${cm(a)}" placeholder="0" aria-label="Amount in UGX"></div><button class="btn ghost wv" data-wv type="button" title="Waive this student">Waive</button><button class="np" data-np type="button" title="Mark this student as not participating in this event">Not participating</button><button class="x" data-rm type="button" aria-label="Archive student" title="Archive student">×</button></div>`;
     };
     const rows=(ctl.sort==='default'&&SPL.includes(c))?['N','S',''].map(g=>{const grp=list.filter(r=>(r.s||'')===g),h=grp.map(mk).join('');return h?`<p class="sech">${g?'Section '+g:'No section'}<span>${grp.length} student${grp.length===1?'':'s'}</span></p>${h}`:''}).join(''):list.map(mk).join('');
     const secLocked=level==='rep'&&repSec()&&SPL_CLS(c);
@@ -3287,8 +3423,9 @@ $('cls').addEventListener('click',ev=>{
     drawGrid();
   }else if(b.hasAttribute('data-rm')){
     const row=b.closest('.srow'),c=row.dataset.c,n=row.dataset.n;
-    if(!confirm('Remove '+n+' from '+c+'? This also deletes their contribution records for every event.'))return;
-    save({action:'remove',cls:c,student:n},n+' removed.',()=>{roster=roster.filter(r=>!(r.c===c&&same(r.n,n)));contribs=contribs.filter(x=>!(x.c===c&&same(x.n,n)));events.forEach(x=>touch(x.id))});
+    const why=prompt('Archive '+n+' ('+c+')?\n\nThey leave the active class list. Their payment records stay exactly as they are, and you can restore them from Archive.\n\nReason (optional):','');
+    if(why===null)return;
+    save({action:'stuArchive',cls:c,student:n,archived:true,reason:why},n+' archived. Restore from Archive if needed.',()=>{const r=roster.find(x=>x.c===c&&same(x.n,n));if(r){roster=roster.filter(x=>x!==r);archivedStu.push({...r,arc:{at:Date.now(),by:me.name,reason:why}})}});
     drawCon();
   }else if(b.hasAttribute('data-qadd')){
     const box=b.closest('.addr'),inp=box.querySelector('.qn'),n=canonicalName(inp.value);
@@ -3488,7 +3625,7 @@ function openStudentProfile(cls,name){
       <div><b>${otherCount}</b><small>Waived / not participating</small></div>
     </div>
     <div class="profile-events">
-      <h3>Past events &amp; contributions</h3>
+      <h3>Past events &amp; contributions <span class="badge">Legacy history</span></h3>
       ${evRows}
     </div>
     <div class="profile-actions">
