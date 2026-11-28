@@ -123,6 +123,13 @@ a{color:var(--accent);font-weight:600}
 .srow.miss{background:var(--warnbg);border-left-color:var(--bad);border-radius:6px}
 .srow.miss.overdue{background:#fff0e6;border-left-color:#c2410c}
 .srow .x{height:46px}.srow .warn{display:block;margin-top:3px}
+/* G1 payment status: neutral until a balance remains after deadline + grace (amber, never red) */
+:root{--fu:#8a4b00;--fubg:#fff8e6}:root[data-theme="dark"]{--fu:#f5c463;--fubg:#2a2212}
+.srow .fl{display:block;margin-top:3px;font-size:12px;font-weight:600}
+.st-none,.st-part,.st-wvd{color:var(--mute)}.st-full{color:var(--accent)}.st-fu{color:var(--fu)}
+.srow.fu{background:var(--fubg);border-left-color:var(--fu);border-radius:6px}
+.dl-bar.follow{background:var(--fubg);color:var(--fu)}
+.onboard{margin:10px 0;padding:12px 14px;border-radius:10px;background:var(--panel);font-size:14px}
 .srow .np{height:46px;width:100%;padding:0 7px;white-space:normal;font:inherit;font-size:12px;font-weight:600;line-height:1.1;color:#a63f46;border:1px solid #e4a4a9;background:#fff4f4;border-radius:10px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}.srow .np:hover{background:#fde8e9;border-color:#d77a82}.srow .np:active{transform:scale(.97)}
 .addr{display:grid;gap:8px;margin:12px 0 4px}.addr .btn{justify-self:start}
 
@@ -592,8 +599,10 @@ body.boot-anim .badge,body.boot-anim .tag{animation:badgeIn .22s var(--ease-spri
       <div class="mi"><span>UGX</span><input id="eb" class="money" inputmode="numeric" autocomplete="off" placeholder="e.g. 1,500,000"></div>
       <label for="ed">Event date (status updates automatically)</label>
       <input id="ed" type="date">
-      <label for="edl">Payment deadline (students flagged after this date)</label>
+      <label for="edl">Payment deadline (optional — with no deadline, nobody is ever marked for follow-up)</label>
       <input id="edl" type="date">
+      <label for="egr">Grace period after the deadline, in hours (blank = 24)</label>
+      <input id="egr" type="number" inputmode="numeric" min="0" max="720" step="1" placeholder="24">
       <label>Visibility <span class="mute" style="font-weight:400">(who besides you can see this event)</span></label>
       <div class="visrow" id="visRow">
         <span class="vischip me" title="You created it — you always see it"></span>
@@ -666,7 +675,7 @@ body.boot-anim .badge,body.boot-anim .tag{animation:badgeIn .22s var(--ease-spri
       <datalist id="dln"></datalist>
       <datalist id="allNames"></datalist>
       <p class="mute" style="margin:6px 0 0">Add, rename, waive, mark not participating, or remove a student directly in their class list below — open a class, edit their amount or name inline, and it saves straight away.</p>
-      <label class="show"><input type="checkbox" id="onlyMiss"> Show only flagged students</label>
+      <label class="show"><input type="checkbox" id="onlyMiss"> Show only students not fully recorded</label>
       <p class="err" id="cmsg" role="status"></p>
       <div id="cls"></div>
       <div class="wsec">
@@ -928,6 +937,7 @@ function wCheck(ev,skipId){
   const orgs=(Array.isArray(ev.orgs)?ev.orgs:[]).slice(0,20).map(o=>({n:wClean(o.n,60),c:wClean(o.c,80)})).filter(o=>o.n||o.c);
   const total=Math.round(cats.reduce((a,c)=>a+c.p,0)*1000)/1000,date=String(ev.date||''),deadline=String(ev.deadline||'');
   const vs=ev.vis||{},vis={admin:vs.admin!==false,rep:vs.rep!==false,student:vs.student!==false};
+  const gRaw=String(ev.grace==null?'':ev.grace).trim(),grace=gRaw===''?null:Number(gRaw);
   let err='';
   if(!name)err='Enter an event name.';
   else if(!(budget>0))err='Enter a total budget above 0.';
@@ -935,8 +945,9 @@ function wCheck(ev,skipId){
   else if(total!==100)err='Percentages must total exactly 100%.';
   else if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date))err='Enter a valid event date.';
   else if(deadline&&!/^\d{4}-\d{2}-\d{2}$/.test(deadline))err='Enter a valid payment deadline date.';
+  else if(grace!==null&&!(Number.isInteger(grace)&&grace>=0&&grace<=720))err='The grace period must be a whole number of hours from 0 to 720, or left blank for 24.';
   else if(events.some(x=>x.id!==skipId&&x.name.toLowerCase()===name.toLowerCase()))err='An event with that name already exists.';
-  return {err,name,budget,cats,orgs,date,deadline,vis,contact:wClean(ev.contact,120)};
+  return {err,name,budget,cats,orgs,date,deadline,grace,vis,contact:wClean(ev.contact,120)};
 }
 const W_STU=['roster','rename','remove','section','contrib','note'];
 function wPlan(d){
@@ -1024,7 +1035,7 @@ function wPlan(d){
   case 'add':{
     const v=wCheck(d.event||{},'');if(v.err)return {error:v.err};
     const id=Math.random().toString(36).slice(2,10),now=Date.now();
-    const rec={name:v.name,budget_ugx:v.budget,categories:v.cats,treasurer_contact:v.contact,organisers:v.orgs,date:v.date,deadline:v.deadline,vis:v.vis,archived:false,created:now,updated:now,classes:CLASSES.slice(),target_ugx:v.budget,created_by:me.name,created_by_id:me.id,updated_by:me.name,updated_by_id:me.id};
+    const rec={name:v.name,budget_ugx:v.budget,categories:v.cats,treasurer_contact:v.contact,organisers:v.orgs,date:v.date,deadline:v.deadline,grace_hours:v.grace,vis:v.vis,archived:false,created:now,updated:now,classes:CLASSES.slice(),target_ugx:v.budget,created_by:me.name,created_by_id:me.id,updated_by:me.name,updated_by_id:me.id};
     m['treasury/events/'+id]=rec;if(v.vis.student)m['public/events/'+id]=wPub(rec);
     log={act:'Event created',event:v.name,scope:'',summary:'Budget '+wFm(v.budget)+(wVisLbl(v.vis)?' · '+wVisLbl(v.vis):'')};
     break}
@@ -1032,17 +1043,19 @@ function wPlan(d){
     const ev=wEv(d.id);if(!ev)return {error:'Event not found. Refresh and try again.'};
     const v=wCheck(d.event||{},String(d.id));if(v.err)return {error:v.err};
     const b='treasury/events/'+ev.id+'/',now=Date.now();
-    m[b+'name']=v.name;m[b+'budget_ugx']=v.budget;m[b+'categories']=v.cats;m[b+'treasurer_contact']=v.contact;m[b+'organisers']=v.orgs;m[b+'date']=v.date;m[b+'deadline']=v.deadline;m[b+'vis']=v.vis;m[b+'updated']=now;m[b+'updated_by']=me.name;m[b+'updated_by_id']=me.id;
+    m[b+'name']=v.name;m[b+'budget_ugx']=v.budget;m[b+'categories']=v.cats;m[b+'treasurer_contact']=v.contact;m[b+'organisers']=v.orgs;m[b+'date']=v.date;m[b+'deadline']=v.deadline;m[b+'grace_hours']=v.grace;m[b+'vis']=v.vis;m[b+'updated']=now;m[b+'updated_by']=me.name;m[b+'updated_by_id']=me.id;
     m['public/events/'+ev.id]=(!ev.archived&&v.vis.student)?wPub({...wRecOf(ev),name:v.name,budget_ugx:v.budget,categories:v.cats,treasurer_contact:v.contact,organisers:v.orgs,date:v.date,deadline:v.deadline,created:ev.created||now,updated:now}):null;
     const p=[];
     if(ev.name!==v.name)p.push('Name: '+ev.name+' → '+v.name);
     if(Number(ev.budget)!==v.budget)p.push('Budget: '+wFm(ev.budget)+' → '+wFm(v.budget));
     if((ev.date||'')!==v.date)p.push('Date: '+(ev.date||'none')+' → '+(v.date||'none'));
+    if((ev.deadline||'')!==v.deadline)p.push('Deadline: '+(ev.deadline||'none')+' → '+(v.deadline||'none'));
+    if(ev.graceH!==v.grace)p.push('Grace: '+(ev.graceH===null?'24h (default)':ev.graceH+'h')+' → '+(v.grace===null?'24h (default)':v.grace+'h'));
     if(JSON.stringify(ev.cats)!==JSON.stringify(v.cats))p.push('Categories changed');
     if((ev.contact||'')!==v.contact||JSON.stringify(ev.orgs)!==JSON.stringify(v.orgs))p.push('Contacts changed');
     if(JSON.stringify(ev.vis)!==JSON.stringify(v.vis))p.push('Visibility: '+wVisLbl(v.vis));
     log={act:'Event edited',event:ev.name,scope:'',summary:p.join(' · ')||'No changes',
-      undo:[{action:'update',id:ev.id,event:{name:ev.name,budget:ev.budget,cats:ev.cats,orgs:ev.orgs,date:ev.date,deadline:ev.deadline,vis:ev.vis,contact:ev.contact}}],text:'Put "'+ev.name+'" back as before'};
+      undo:[{action:'update',id:ev.id,event:{name:ev.name,budget:ev.budget,cats:ev.cats,orgs:ev.orgs,date:ev.date,deadline:ev.deadline,grace:ev.graceH,vis:ev.vis,contact:ev.contact}}],text:'Put "'+ev.name+'" back as before'};
     break}
   case 'archive':{
     const ev=wEv(d.id);if(!ev)return {error:'Event not found. Refresh and try again.'};
@@ -1122,13 +1135,13 @@ function wPlan(d){
   }
   return {m,log,out};
 }
-// Logs a download or copy anywhere on the site. Unlike normal action logs
-// (which skip the master admin's own actions), this always writes an
-// entry — including for the master — but it is only ever shown back in
-// the Activity tab when the viewer is the master admin (see loadLogs).
+// Logs a download or copy anywhere on the site. Like normal action logs,
+// the master admin's own downloads are never written (G1: master actions
+// stay out of the activity log). Entries are only shown back in the
+// Activity tab when the viewer is the master admin (see loadLogs).
 let wSeq2=0;
 function logActivity(action,summary,event){
-  if(!me.id)return;
+  if(!me.id||level==='master')return;
   const id=String(Date.now()*1000+(wSeq2++%1000));
   const entry={time:new Date().toISOString(),who_id:me.id,who:me.name,role:'file',
     action:action,summary:summary||'',undo:'',undo_text:'',status:'',event:event||'',scope:''};
@@ -1344,7 +1357,7 @@ function eventsFrom(T,isPublic){
     id,name:e.name||'',budget:Number(e.budget_ugx)||0,
     cats:arrOf(e.categories).map(c=>({n:String(c.n||''),p:Number(c.p)||0})),
     contact:e.treasurer_contact||'',orgs:arrOf(e.organisers).map(o=>({n:o.n||'',c:o.c||''})),
-    date:e.date||'',deadline:e.deadline||'',archived:!!e.archived,
+    date:e.date||'',deadline:e.deadline||'',graceH:Number.isFinite(Number(e.grace_hours))&&e.grace_hours!==null&&e.grace_hours!==''?Number(e.grace_hours):null,archived:!!e.archived,
     vis:{admin:e.vis?e.vis.admin!==false:true,rep:e.vis?e.vis.rep!==false:true,student:e.vis?e.vis.student!==false:true},
     updated:Number(e.updated)||0,created:Number(e.created)||0,
     createdBy:e.created_by||'',createdById:e.created_by_id||'',updatedBy:e.updated_by||'',updatedById:e.updated_by_id||'',
@@ -2068,11 +2081,11 @@ function orgRow(n='',c=''){
 $('addo').onclick=()=>orgRow();
 $('orgs').addEventListener('click',e=>{const x=e.target.closest('.x');if(x)x.parentNode.remove()});
 function setMode(){$('fh').textContent=editId?'Edit event':'Create an event';$('save').textContent=editId?'Update event':'Save event';$('cancel').hidden=!editId;$('evDownload').hidden=!editId}
-function resetForm(){editId=null;$('en').value='';$('eb').value='';$('tc').value='';$('ed').value='';$('edl').value='';$('rows').innerHTML='';$('orgs').innerHTML='';row();row();setVis(null);setMode();upd()}
+function resetForm(){editId=null;$('en').value='';$('eb').value='';$('tc').value='';$('ed').value='';$('edl').value='';$('egr').value='';$('rows').innerHTML='';$('orgs').innerHTML='';row();row();setVis(null);setMode();upd()}
 function startEdit(id){
   const e=events.find(x=>x.id===id);if(!e)return;
   resetForm();editId=id;$('rows').innerHTML='';
-  $('en').value=e.name;$('eb').value=cm(e.budget);$('tc').value=e.contact||'';$('ed').value=e.date||'';$('edl').value=e.deadline||'';
+  $('en').value=e.name;$('eb').value=cm(e.budget);$('tc').value=e.contact||'';$('ed').value=e.date||'';$('edl').value=e.deadline||'';$('egr').value=e.graceH===null?'':String(e.graceH);
   setVis(e.vis);
   e.cats.forEach(c=>row(c.n,c.p));(e.orgs||[]).forEach(o=>orgRow(o.n,o.c));
   setMode();upd();$('msg').textContent='';$('en').scrollIntoView({behavior:'smooth',block:'center'});$('en').focus();
@@ -2124,9 +2137,15 @@ $('save').onclick=async()=>{
     :t!==100?'Percentages must total exactly 100% (currently '+t+'%).':'';
   if(m){msg.className='err';msg.textContent=m;return}
   const was=!!editId,b=$('save');b.disabled=true;b.textContent='Saving…';
-  const ok=await act({action:was?'update':'add',id:editId,event:{name,budget,cats,contact,orgs,date:$('ed').value,deadline:$('edl').value,vis:getVis()}},msg);
+  const dl=$('edl').value,vs=getVis();
+  const ok=await act({action:was?'update':'add',id:editId,event:{name,budget,cats,contact,orgs,date:$('ed').value,deadline:dl,grace:$('egr').value,vis:vs}},msg);
   b.disabled=false;
-  if(ok){const ev=events.find(e=>e.name.toLowerCase()===name.toLowerCase());drawDash(ev&&ev.id);resetForm();msg.className='err ok';msg.textContent='"'+name+'" '+(was?'updated':'saved')+' in the Google Sheet and live for students.'}
+  if(ok){
+    const ev=events.find(e=>e.name.toLowerCase()===name.toLowerCase());drawDash(ev&&ev.id);resetForm();msg.className='err ok';
+    // One truthful confirmation: what was saved and who can see it. No notifications are sent.
+    const who=vs.student?' Students can see this event.':' Not shown to students.';
+    msg.textContent=was?'"'+name+'" updated.'+who:'Collection created: "'+name+'". '+(dl?'Collection open until '+dl+'.':'No payment deadline set, so nobody will be marked for follow-up.')+who;
+  }
   else setMode();
 };
 
@@ -2183,7 +2202,7 @@ function evVisBadge(e){
 }
 function drawList(){
   $('list').innerHTML=events.length?events.map(e=>{
-    const dl=e.deadline?` · <span style="font-size:12px;color:${e.deadline<today()?'var(--bad)':'var(--mute)'}">Deadline ${e.deadline}</span>`:'';
+    const dl=e.deadline?` · <span style="font-size:12px;color:var(--mute)">${e.deadline<today()?'Deadline passed':'Deadline'} ${e.deadline}</span>`:'';
     return `<div class="ev"><div><b>${esc(e.name)}</b>${e.archived?' <span class="badge">Archived</span>':''}${evVisBadge(e)}${dl}<div class="mute">UGX ${fmt(e.budget)}${e.date?' · '+esc(e.date)+' · '+status(e):''}</div></div><div class="acts"><button class="btn ghost" data-edit="${esc(e.id)}">Edit</button><button class="btn ghost" data-arch="${esc(e.id)}">${e.archived?'Restore':'Archive'}</button></div></div>`;
   }).join(''):'<p class="mute" style="margin-top:12px">No events yet.</p>';
 }
@@ -2322,21 +2341,36 @@ const CK=(c,x)=>c+'|'+String(x).toLowerCase(),nm=x=>String(x).replace(/[;|\r\n]+
 const curE=()=>{const v=events.filter(e=>!e.archived);return v.find(x=>x.id===$('ce').value)||v[0]};
 let openK=new Set(),q=Promise.resolve(),pending=0,ver=0,failed=false;
 
+// Grace after the payment deadline before a balance needs follow-up (G1: 24 hours
+// by default, adjustable per event). No deadline means nothing ever needs follow-up.
+const GRACE_H_DEFAULT=24;
+const graceH=e=>{const g=e?e.graceH:null;return g!==null&&g!==undefined&&Number.isFinite(Number(g))&&Number(g)>=0?Number(g):GRACE_H_DEFAULT};
+function followUpAt(e){
+  if(!e||!e.deadline)return null;
+  const end=new Date(e.deadline+'T00:00:00');if(isNaN(end))return null;
+  return end.getTime()+864e5+graceH(e)*36e5; // end of the deadline day + grace
+}
+function isOverdue(e){const t=followUpAt(e);return t!==null&&Date.now()>=t}
 function dlCountdown(e){
   if(!e||!e.deadline)return null;
-  const now=today(),over=e.deadline<now;
-  const d1=new Date(e.deadline+'T00:00:00'),d2=new Date(now+'T00:00:00');
-  const days=Math.round(Math.abs(d1-d2)/864e5);
-  return {over,days,label:over?`Payment deadline passed ${days} day${days===1?'':'s'} ago`:`Payment deadline in ${days} day${days===1?'':'s'} (${e.deadline})`};
+  const now=today(),fu=followUpAt(e),g=graceH(e);
+  if(e.deadline>=now){
+    const days=Math.round((new Date(e.deadline+'T00:00:00')-new Date(now+'T00:00:00'))/864e5);
+    return {k:'open',label:days?`Collection open until ${e.deadline} · ${days} day${days===1?'':'s'} left`:`Collection open until the end of today (${e.deadline})`};
+  }
+  if(Date.now()<fu)return {k:'grace',label:`Deadline ${e.deadline} has passed · ${g}-hour grace period until ${new Date(fu).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · late payments can still be recorded`};
+  return {k:'follow',label:`Deadline ${e.deadline} and the ${g}-hour grace period have passed · late payments can still be recorded`};
 }
-function drawDeadlineBar(e){
+// One banner at most: the deadline state, plus the single follow-up summary once it applies.
+function drawDeadlineBar(e,d){
   const bar=$('dlBar');
   const info=dlCountdown(e);
   if(!info){bar.hidden=true;return;}
-  bar.hidden=false;bar.className='dl-bar '+(info.over?'over':'warn');
-  bar.textContent=info.label;
+  bar.hidden=false;
+  const fu=info.k==='follow'&&d&&d.fuN>0;
+  bar.className='dl-bar'+(fu?' follow':'');
+  bar.textContent=fu?`${d.fuN} student${d.fuN===1?' has a balance':'s have balances'} requiring follow-up · UGX ${fmt(d.fuAmt)} in total · ${info.label}`:info.label;
 }
-function isOverdue(e){return e&&e.deadline&&e.deadline<today();}
 
 function shareOf(target,amts,fixed){
   if(!target||!amts.length)return 0;
@@ -2350,18 +2384,21 @@ function shareOf(target,amts,fixed){
   }
   return s;
 }
-function rowState(a,w,avg,overdue){
+// Payment status for one student (G1 "284 red flags" model). Not yet recorded and
+// partial amounts stay neutral; only a balance left after deadline + grace becomes
+// Follow-up (amber). Processing, Needs review and Urgent have no source in the
+// legacy records, so they never appear here. Every state has a text label.
+function rowState(a,w,avg,followUp){
   if(w)return {k:'wvd',t:'Waived'};
-  if(!a&&overdue)return {k:'bad overdue',t:'Not paid — deadline passed'};
-  if(!a)return {k:'bad',t:'Not contributed yet'};
-  if(avg&&a<avg-0.5&&overdue)return {k:'bad overdue',t:'Below required amount — deadline passed · short by UGX '+fmt(Math.ceil(avg-a))};
-  if(avg&&a<avg-0.5)return {k:'bad',t:'Below required amount: short by UGX '+fmt(Math.ceil(avg-a))};
-  return {k:'ok',t:''};
+  const left=avg&&a<avg-0.5?Math.ceil(avg-a):0;
+  if(a>0&&!left)return {k:'full',t:'Fully recorded'};
+  if(left&&followUp)return {k:'fu',t:a>0?'Follow-up · UGX '+fmt(left)+' remaining':'Follow-up · nothing recorded yet',left};
+  if(a>0)return {k:'part',t:'Partially recorded · UGX '+fmt(left)+' to go',left};
+  return {k:'none',t:'Not yet recorded'};
 }
 function setRow(row,s){
-  row.classList.toggle('miss',s.k.includes('bad'));
-  row.classList.toggle('overdue',s.k.includes('overdue'));
-  const f=row.querySelector('.fl');f.textContent=s.t;f.className='fl warn';f.hidden=!s.t;
+  row.classList.toggle('fu',s.k==='fu');
+  const f=row.querySelector('.fl');f.textContent=s.t;f.className='fl st-'+s.k;f.hidden=!s.t;
 }
 function noteKey(evId,cls,n){return 'nt:'+evId+'|'+cls+'|'+n.toLowerCase();}
 const localNotes={};
@@ -2381,7 +2418,7 @@ function sheetData(e,ov){
   CL(e).forEach(c=>{
     const allCls=roster.filter(r=>r.c===c).sort((x,y)=>(x.s||'~').localeCompare(y.s||'~')||x.n.localeCompare(y.n,undefined,{numeric:true}));
     const all=repRoster(c,allCls);
-    const b={st:[],ws:[],ns:[],m:0,got:0};
+    const b={st:[],ws:[],ns:[],full:0,fu:0,got:0};
     all.forEach(r=>{
       const k=CK(c,r.n),a=amt[k]||0;tot+=a;
       if(wv[k]){b.ws.push({n:r.n,a,s:r.s||''});fixed+=a;wvn++}
@@ -2394,15 +2431,19 @@ function sheetData(e,ov){
   const sponsorTotal=e.sponsorTotal||0;
   const effectiveTarget=Math.max(0,(e.target||0)-sponsorTotal);
   const avg=shareOf(effectiveTarget,act,fixed),base=effectiveTarget&&n?Math.max(0,(effectiveTarget-fixed)/n):0;
-  let flag=0;
-  CL(e).forEach(c=>{by[c].st.forEach(r=>{if(rowState(amt[CK(c,r.n)]||0,false,avg,od).k.includes('bad')){by[c].m++;flag++}})});
-  return {amt,wv,np,by,n,flag,wvn,npn,avg,base,tot,fixed,own,od,sponsorTotal,effectiveTarget};
+  // Counts come straight from the same rowState used to draw each row, so summaries always reconcile with the filters.
+  let stN=0,full=0,part=0,none=0,fuN=0,fuAmt=0;
+  CL(e).forEach(c=>{by[c].st.forEach(r=>{
+    const s=rowState(amt[CK(c,r.n)]||0,false,avg,od);stN++;
+    if(s.k==='full'){full++;by[c].full++}else if(s.k==='fu'){fuN++;fuAmt+=s.left;by[c].fu++}else if(s.k==='part')part++;else none++;
+  })});
+  return {amt,wv,np,by,n,stN,full,part,none,fuN,fuAmt,wvn,npn,avg,base,tot,fixed,own,od,sponsorTotal,effectiveTarget};
 }
 function sumText(e,c,d){
   const b=d.by[c],ex=d.base?d.base*b.st.length:0;
   const secLabel=(level==='rep'&&repSec()&&SPL_CLS(c))?` · Section ${repSec()} only`
     :SPL.includes(c)?` (Section N ${b.st.filter(r=>r.s==='N').length} · Section S ${b.st.filter(r=>r.s==='S').length}${b.st.some(r=>!r.s)?` · No section ${b.st.filter(r=>!r.s).length}`:''})`:'' ;
-  return `<b>${esc(c)}</b>${secLabel} · ${b.st.length} student${b.st.length===1?'':'s'} · UGX ${fmt(b.got)}${ex?' of '+fmt(ex):''}${b.m?` · <span class="warn">${b.m} flagged</span>`:''}${b.ws.length?` · ${b.ws.length} waived`:''}${b.ns.length?` · ${b.ns.length} not participating`:''}`;
+  return `<b>${esc(c)}</b>${secLabel} · ${b.st.length} student${b.st.length===1?'':'s'} · UGX ${fmt(b.got)}${ex?' of '+fmt(ex):''} · ${b.full} fully recorded, ${b.st.length-b.full} remaining${b.fu?` · <span class="st-fu">${b.fu} need${b.fu===1?'s':''} follow-up</span>`:''}${b.ws.length?` · ${b.ws.length} waived`:''}${b.ns.length?` · ${b.ns.length} not participating`:''}`;
 }
 function drawStats(e,d){
   const manual=manStu.on&&manStu.n>0;
@@ -2412,9 +2453,10 @@ function drawStats(e,d){
   const left=d.effectiveTarget?Math.max(0,d.effectiveTarget-d.tot):0;
   const sponsTile=d.sponsorTotal>0?['Sponsored','UGX '+fmt(d.sponsorTotal),(e.budget?+(d.sponsorTotal/e.budget*100).toFixed(1)+'% of budget':'')]:null;
   const colTile=level==='rep'?['Class collected','UGX '+fmt(d.own),'']:['Collected','UGX '+fmt(d.tot)+(d.effectiveTarget?' of '+fmt(d.effectiveTarget):''),d.effectiveTarget&&left?'UGX '+fmt(left)+' still to raise':''];
-  const tiles=[['Students paying',N+(manual?' (manual)':''),manual?'Not saved — manual figure':(d.wvn?d.wvn+' waived':'')],['Cost per student',avg?'UGX '+fmt(Math.ceil(avg)):d.effectiveTarget?(N?'Target reached':'Add students'):'Set a target',low],colTile,['Flagged',d.flag,'',d.flag>0]];
+  const tiles=[['Students paying',N+(manual?' (manual)':''),manual?'Not saved — manual figure':(d.wvn?d.wvn+' waived':'')],['Cost per student',avg?'UGX '+fmt(Math.ceil(avg)):d.effectiveTarget?(N?'Target reached':'Add students'):'Set a target',low],colTile,['Fully recorded',d.full+' of '+d.stN,(d.stN-d.full)+' remaining']];
   if(sponsTile)tiles.splice(2,0,sponsTile);
-  $('stats').innerHTML=tiles.map(t=>`<div class="tile${t[3]?' bad':''}"><span class="mute">${t[0]}</span><b>${t[1]}</b>${t[2]?`<small>${t[2]}</small>`:''}</div>`).join('');
+  $('stats').innerHTML=tiles.map(t=>`<div class="tile"><span class="mute">${t[0]}</span><b>${t[1]}</b>${t[2]?`<small>${t[2]}</small>`:''}</div>`).join('');
+  drawDeadlineBar(e,d);
   $('cmeter').firstElementChild.style.width=Math.min(100,level==='rep'?d.own/((d.base*d.by[me.cls].st.length)||1)*100:d.tot/(e.target||e.budget)*100)+'%';
   if($('cps')&&document.activeElement!==$('cps'))$('cps').value=avg?cm(Math.ceil(avg)):'';
   updateManBadge();
@@ -2444,21 +2486,22 @@ function drawCon(){
   fillNames();drawGrid();if(level!=='rep')drawSponsors(e);
   upgradePageSelects();
 }
-const SORT_LABELS={'default':'Sort: Section/Name','name-asc':'Sort: Name A→Z','name-desc':'Sort: Name Z→A','amt-desc':'Sort: Amount high→low','amt-asc':'Sort: Amount low→high','flagged':'Sort: Flagged first'};
-const FILTER_LABELS={'all':'Show: Everyone','flagged':'Show: Flagged only','paid':'Show: Paid / OK only'};
+const SORT_LABELS={'default':'Sort: Section/Name','name-asc':'Sort: Name A→Z','name-desc':'Sort: Name Z→A','amt-desc':'Sort: Amount high→low','amt-asc':'Sort: Amount low→high','attn':'Sort: Needs attention first'};
+const FILTER_LABELS={'all':'Show: Everyone','none':'Show: Not yet recorded','part':'Show: Partially recorded','full':'Show: Fully recorded','fu':'Show: Follow-up'};
+const ATTN_RANK={fu:0,part:1,none:2,full:3};
 let tableCtl={};
 function getCtl(c){return tableCtl[c]||(tableCtl[c]={sort:'default',filter:'all'})}
 function applyCtl(c,b,d){
   const ctl=getCtl(c);
   let list=b.st.slice();
-  if(ctl.filter==='flagged')list=list.filter(r=>rowState(d.amt[CK(c,r.n)]||0,false,d.avg,d.od).k.includes('bad'));
-  else if(ctl.filter==='paid')list=list.filter(r=>!rowState(d.amt[CK(c,r.n)]||0,false,d.avg,d.od).k.includes('bad'));
+  const stK=r=>rowState(d.amt[CK(c,r.n)]||0,false,d.avg,d.od).k;
+  if(FILTER_LABELS[ctl.filter]&&ctl.filter!=='all')list=list.filter(r=>stK(r)===ctl.filter);
   const cmp={
     'name-asc':(x,y)=>x.n.localeCompare(y.n,undefined,{numeric:true}),
     'name-desc':(x,y)=>y.n.localeCompare(x.n,undefined,{numeric:true}),
     'amt-desc':(x,y)=>(d.amt[CK(c,y.n)]||0)-(d.amt[CK(c,x.n)]||0),
     'amt-asc':(x,y)=>(d.amt[CK(c,x.n)]||0)-(d.amt[CK(c,y.n)]||0),
-    'flagged':(x,y)=>{const fx=rowState(d.amt[CK(c,x.n)]||0,false,d.avg,d.od).k.includes('bad')?0:1,fy=rowState(d.amt[CK(c,y.n)]||0,false,d.avg,d.od).k.includes('bad')?0:1;return fx-fy||x.n.localeCompare(y.n,undefined,{numeric:true})}
+    'attn':(x,y)=>(ATTN_RANK[stK(x)]-ATTN_RANK[stK(y)])||x.n.localeCompare(y.n,undefined,{numeric:true})
   }[ctl.sort];
   if(cmp)list.sort(cmp);
   return list;
@@ -2473,10 +2516,10 @@ function drawGrid(){
   $('cls').innerHTML=CL(e).map(c=>{
     const b=d.by[c],ctl=getCtl(c),list=applyCtl(c,b,d),mk=r=>{
       const k=CK(c,r.n),a=d.amt[k]||0,s=rowState(a,false,d.avg,d.od);
-      if(only&&!s.k.includes('bad'))return '';
+      if(only&&s.k==='full')return '';
       const noteVal=getNote(e.id,c,r.n);
       const noteHtml=`<div class="note-row"><textarea class="snt" rows="1" placeholder="Add a note" aria-label="Student note">${esc(noteVal)}</textarea>${noteVal?`<div class="snote">${esc(noteVal)}</div>`:''}</div>`;
-      return `<div class="srow${s.k.includes('bad')?' miss':''}${s.k.includes('overdue')?' overdue':''}" data-c="${esc(c)}" data-n="${esc(r.n)}"><div><div class="snrow"><button type="button" class="savatar" data-view title="View ${esc(r.n)}'s profile" aria-label="View ${esc(r.n)}'s profile" style="background:${avatarColor(c+'|'+r.n)}">${esc(initials(r.n))}</button><input class="sn" value="${esc(r.n)}" aria-label="Student name"></div>${SPL.includes(c)?`<select class="sc" aria-label="Section"><option value="">No section</option><option value="N"${r.s==='N'?' selected':''}>Section N</option><option value="S"${r.s==='S'?' selected':''}>Section S</option></select>`:''}<span class="fl warn"${s.t?'':' hidden'}>${esc(s.t)}</span>${noteHtml}</div><div class="mi"><span>UGX</span><input class="sa money" inputmode="numeric" autocomplete="off" value="${cm(a)}" placeholder="0" aria-label="Amount in UGX"></div><button class="btn ghost wv" data-wv type="button" title="Waive this student">Waive</button><button class="np" data-np type="button" title="Mark this student as not participating in this event">Not participating</button><button class="x" data-rm type="button" aria-label="Remove student">×</button></div>`;
+      return `<div class="srow${s.k==='fu'?' fu':''}" data-c="${esc(c)}" data-n="${esc(r.n)}"><div><div class="snrow"><button type="button" class="savatar" data-view title="View ${esc(r.n)}'s profile" aria-label="View ${esc(r.n)}'s profile" style="background:${avatarColor(c+'|'+r.n)}">${esc(initials(r.n))}</button><input class="sn" value="${esc(r.n)}" aria-label="Student name"></div>${SPL.includes(c)?`<select class="sc" aria-label="Section"><option value="">No section</option><option value="N"${r.s==='N'?' selected':''}>Section N</option><option value="S"${r.s==='S'?' selected':''}>Section S</option></select>`:''}<span class="fl st-${s.k}"${s.t?'':' hidden'}>${esc(s.t)}</span>${noteHtml}</div><div class="mi"><span>UGX</span><input class="sa money" inputmode="numeric" autocomplete="off" value="${cm(a)}" placeholder="0" aria-label="Amount in UGX"></div><button class="btn ghost wv" data-wv type="button" title="Waive this student">Waive</button><button class="np" data-np type="button" title="Mark this student as not participating in this event">Not participating</button><button class="x" data-rm type="button" aria-label="Remove student">×</button></div>`;
     };
     const rows=(ctl.sort==='default'&&SPL.includes(c))?['N','S',''].map(g=>{const grp=list.filter(r=>(r.s||'')===g),h=grp.map(mk).join('');return h?`<p class="sech">${g?'Section '+g:'No section'}<span>${grp.length} student${grp.length===1?'':'s'}</span></p>${h}`:''}).join(''):list.map(mk).join('');
     const secLocked=level==='rep'&&repSec()&&SPL_CLS(c);
@@ -2485,8 +2528,10 @@ function drawGrid(){
     const sortOpts=Object.keys(SORT_LABELS).map(k=>`<option value="${k}"${ctl.sort===k?' selected':''}>${SORT_LABELS[k]}</option>`).join('');
     const filterOpts=Object.keys(FILTER_LABELS).map(k=>`<option value="${k}"${ctl.filter===k?' selected':''}>${FILTER_LABELS[k]}</option>`).join('');
     const toolbar=`<div class="sec-actions"><input class="srch" type="search" placeholder="Filter students in ${esc(c)}…" data-srch="${esc(c)}" aria-label="Filter students in class"><select class="srt" data-srt="${esc(c)}" aria-label="Sort students">${sortOpts}</select><select class="flt" data-flt="${esc(c)}" aria-label="Filter students by status">${filterOpts}</select><button class="tbtn" data-reset="${esc(c)}" type="button" title="Reset sort/filter">Reset</button><button class="cpylist btn ghost" data-cpylist="${esc(c)}" type="button" title="Copy class list to clipboard">Copy list</button></div>`;
-    return `<details data-k="${esc(c)}"${(only&&b.m)||openK.has(c)?' open':''}><summary>${sumText(e,c,d)}</summary>${toolbar}${rows||`<p class="mute" style="margin:8px 0">${only?'No flagged students here.':list.length===0&&b.st.length?'No students match this filter.':b.ws.length&&!b.ns.length?'Everyone here is waived.':b.ns.length&&!b.ws.length?'Everyone else here is marked not participating.':'No students yet. Add names below.'}</p>`}<div class="addr" data-c="${esc(c)}">${secPicker}<div class="qadd"><input class="qn" list="allNames" placeholder="Type or pick an existing name…" autocomplete="off" aria-label="Add one existing or new student"><button class="btn ghost" data-qadd type="button">+ Add</button></div><p class="mute" style="font-size:12px;margin:2px 0 8px">Suggestions are every name already on record — pick one instead of retyping it.</p><textarea class="an" rows="3" placeholder="Or paste several new names, one per line"></textarea><button class="btn" data-add type="button">Add names</button></div></details>`;
+    return `<details data-k="${esc(c)}"${(only&&b.st.length>b.full)||openK.has(c)?' open':''}><summary>${sumText(e,c,d)}</summary>${toolbar}${rows||`<p class="mute" style="margin:8px 0">${only?'Everyone here is fully recorded.':list.length===0&&b.st.length?'No students match this filter.':b.ws.length&&!b.ns.length?'Everyone here is waived.':b.ns.length&&!b.ws.length?'Everyone else here is marked not participating.':'No students yet. Add names below.'}</p>`}<div class="addr" data-c="${esc(c)}">${secPicker}<div class="qadd"><input class="qn" list="allNames" placeholder="Type or pick an existing name…" autocomplete="off" aria-label="Add one existing or new student"><button class="btn ghost" data-qadd type="button">+ Add</button></div><p class="mute" style="font-size:12px;margin:2px 0 8px">Suggestions are every name already on record — pick one instead of retyping it.</p><textarea class="an" rows="3" placeholder="Or paste several new names, one per line"></textarea><button class="btn" data-add type="button">Add names</button></div></details>`;
   }).join('');
+  // A fresh collection shows one calm summary instead of a wall of rows needing action.
+  if(!contribs.some(x=>x.e===e.id&&(x.a>0||x.w||x.np)))$('cls').insertAdjacentHTML('afterbegin',`<div class="onboard"><b>No payments recorded yet.</b> ${d.stN} student${d.stN===1?'':'s'} included · 0 fully recorded · UGX 0 recorded. Open a class below and enter an amount next to a student to record a payment.</div>`);
   drawWaived(e,d);
   drawNotParticipating(e,d);
 }
@@ -2558,13 +2603,13 @@ function csvField(v){let s=String(v==null?'':v);if(/^[=+@\-\t\r]/.test(s))s="'"+
 // other report on the site.
 function eventAttendanceReportHtml(e,d){
   const statusOf=(c,r)=>{
-    const k=CK(c,r.n);
-    if(d.wv[k])return {t:'Waived',a:d.amt[k]||0};
-    if(d.np[k])return {t:'Not participating',a:d.amt[k]||0};
-    const a=d.amt[k]||0;
-    return {t:a>0?'Paid':'Not paid yet',a};
+    const k=CK(c,r.n),a=d.amt[k]||0;
+    if(d.wv[k])return {t:'Waived',k:'wvd',a};
+    if(d.np[k])return {t:'Not participating',k:'np',a};
+    const s=rowState(a,false,d.avg,d.od);
+    return {t:s.t,k:s.k,a};
   };
-  let paidN=0,waivedN=0,npN=0,unpaidN=0;
+  const N={full:0,part:0,none:0,fu:0,wvd:0,np:0};
   const sections=[];
   CL(e).forEach(c=>{
     const all=[...d.by[c].st.map(r=>({n:r.n,s:r.s||''})),...d.by[c].ws.map(r=>({n:r.n,s:r.s||''})),...d.by[c].ns.map(r=>({n:r.n,s:r.s||''}))]
@@ -2572,17 +2617,19 @@ function eventAttendanceReportHtml(e,d){
     if(!all.length)return;
     const rows=all.map(r=>{
       const st=statusOf(c,r);
-      if(st.t==='Waived')waivedN++;else if(st.t==='Not participating')npN++;else if(st.t==='Paid')paidN++;else unpaidN++;
-      return {hl:st.t==='Not paid yet',cells:[r.n+(r.s?' · Section '+r.s:''),st.t+(st.a?' (UGX '+fmt(st.a)+')':'')]};
+      N[st.k]++;
+      return {hl:st.k==='fu',cells:[r.n+(r.s?' · Section '+r.s:''),st.t+(st.a?' · UGX '+fmt(st.a)+' recorded':'')]};
     });
     sections.push({heading:c+' — '+all.length+' student'+(all.length===1?'':'s'),rows});
   });
   const overview=[
-    {cells:['Total students',String(paidN+waivedN+npN+unpaidN)]},
-    {cells:['Paid',String(paidN)]},
-    {cells:['Waived',String(waivedN)]},
-    {cells:['Not participating',String(npN)]},
-    {hl:unpaidN>0,cells:['Not paid yet',String(unpaidN)]},
+    {cells:['Total students',String(Object.values(N).reduce((a,b)=>a+b,0))]},
+    {cells:['Fully recorded',String(N.full)]},
+    {cells:['Partially recorded',String(N.part)]},
+    {cells:['Not yet recorded',String(N.none)]},
+    ...(N.fu?[{hl:true,cells:['Follow-up (deadline + grace passed)',String(N.fu)]}]:[]),
+    {cells:['Waived',String(N.wvd)]},
+    {cells:['Not participating',String(N.np)]},
     {cells:['Total collected','UGX '+fmt(d.tot)]},
     {cells:['Target',d.effectiveTarget?'UGX '+fmt(d.effectiveTarget):'—']},
   ];
@@ -3163,7 +3210,7 @@ function openStudentProfile(cls,name){
   const otherCount=recs.filter(r=>r.w||r.np).length;
   const evRows=recs.length?recs.map(r=>{
     const ev=r.ev,when=ev&&ev.date?new Date(ev.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-    const status=r.w?'Waived':r.np?'Not participating':r.a>0?'Paid':'Unpaid';
+    const status=r.w?'Waived':r.np?'Not participating':r.a>0?'Paid':'Not yet recorded';
     return `<div class="pev-row"><div class="pev-main"><b>${esc(ev?ev.name:'Deleted event')}</b>${when?`<span class="pev-date">${esc(when)}</span>`:''}</div><div class="pev-side"><span class="badge">${status}</span>${r.a>0?`<span class="pev-amt">UGX ${fmt(r.a)}</span>`:''}</div>${r.note?`<div class="pev-note">${esc(r.note)}</div>`:''}</div>`;
   }).join(''):'<p class="mute" style="margin:6px 0">No event history yet.</p>';
   document.getElementById('sm')?.remove();
@@ -3200,7 +3247,7 @@ function openStudentProfile(cls,name){
 async function downloadStudentProfile(cls,name,section,recs,total){
   const rows=recs.length?recs.map(r=>{
     const ev=r.ev,when=ev&&ev.date?new Date(ev.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-    const status=r.w?'Waived':r.np?'Not participating':r.a>0?'Paid UGX '+fmt(r.a):'Unpaid';
+    const status=r.w?'Waived':r.np?'Not participating':r.a>0?'Paid UGX '+fmt(r.a):'Not yet recorded';
     return {cells:[(ev?ev.name:'Deleted event')+(when?' ('+when+')':'')+(r.note?' — Note: '+r.note:''),status]};
   }):[{cells:['No event history yet.','']}];
   const html=reportDocHtml({eyebrow:'Treasury · Student profile',title:name,meta:cls+(section?' · '+section:'')+' · '+genMeta(),
