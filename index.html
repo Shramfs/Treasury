@@ -1220,6 +1220,7 @@ function stopSession(){
   // to sign in on this device starts clean and never inherits them.
   document.getElementById('sm')?.remove();
   sTab='me';notifSub='prefs';chatView='list';chatSearchQ='';chatDrafts={};
+  idsUI.status=null;idsUI.preview=null;idsUI.msg='';idsUI.kind='';idsUI.result=null;idsUI.busy=false;idsUI.fpVal='';idsUI.phraseVal='';idsUI.undoVal='';
 }
 // ── Dark mode (per account, this device) ───────────────────────────
 // A personal preference, separate from the master admin's global
@@ -3556,12 +3557,243 @@ function syncBgUi(){
   if($('bgpvWrap'))$('bgpvWrap').style.display=t==='preset'?'':'none';
   if(t==='preset')paintPresetSwatch($('bgp').value);
 }
+// ===== Student IDs (master admin only) =====================================
+// Gives every student one permanent number (AKB-S-0001 ...). This only ADDS new records at
+//   treasury/students, treasury/studentAliases, treasury/meta/studentIdCounter and
+//   treasury/migrations/studentIdBatches.
+// It never edits, moves or deletes the existing roster, contributions, events or anything else.
+// It runs inside this app (free: no servers, no paid plan). The database Rules decide who may write.
+// <<IDS-PURE-START>>
+const IDS_PREFIX='AKB-S-';
+const idsIsObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const idsObj=v=>Array.isArray(v)?Object.fromEntries(v.map((x,i)=>[String(i),x]).filter(([,x])=>x!=null)):(idsIsObj(v)?v:{});
+const idsCmp=(a,b)=>a<b?-1:a>b?1:0;
+const idsNorm=s=>String(s==null?'':s).normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+function idsSha256(str){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const msg=new TextEncoder().encode(str),l=msg.length,bitLen=l*8;
+  const padLen=((l+9+63)>>6)<<6,buf=new Uint8Array(padLen);buf.set(msg);buf[l]=0x80;
+  const dv=new DataView(buf.buffer);dv.setUint32(padLen-8,Math.floor(bitLen/4294967296));dv.setUint32(padLen-4,bitLen>>>0);
+  const w=new Uint32Array(64),rotr=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let o=0;o<padLen;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const s0=rotr(w[i-15],7)^rotr(w[i-15],18)^(w[i-15]>>>3),s1=rotr(w[i-2],17)^rotr(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+    let [a,b,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){
+      const S1=rotr(e,6)^rotr(e,11)^rotr(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[i]+w[i])|0;
+      const S0=rotr(a,2)^rotr(a,13)^rotr(a,22),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+}
+// Same data always gives the same text: keys in alphabetical order, no spaces. Identical to the offline checker page.
+function idsCanon(v){
+  if(Array.isArray(v))return '['+v.map(idsCanon).join(',')+']';
+  if(idsIsObj(v))return '{'+Object.keys(v).sort(idsCmp).map(k=>JSON.stringify(k)+':'+idsCanon(v[k])).join(',')+'}';
+  return JSON.stringify(v===undefined?null:v);
+}
+// Works out who gets which ID. People who already have an alias keep their ID; only people without one get new numbers,
+// continuing after the counter, in a fixed order (class, then section N/S/none, then name, then old key).
+function idsPlan(rosterRaw,aliasesRaw,counterRaw){
+  const roster=idsObj(rosterRaw),aliases=idsObj(aliasesRaw);
+  const all=[...CLASSES,...Object.keys(roster).filter(c=>!CLASSES.includes(c)).sort(idsCmp)];
+  const nodes=[];
+  all.forEach(cls=>Object.entries(idsObj(roster[cls])).forEach(([key,r])=>{
+    const ok=idsIsObj(r);
+    nodes.push({cls,key,name:ok?String(r.student==null?'':r.student):'',sec:ok?String(r.section==null?'':r.section):'',hasName:ok&&!!r.student});
+  }));
+  const mapped=nodes.filter(n=>n.hasName&&CLASSES.includes(n.cls));
+  const unmapped=nodes.filter(n=>!(n.hasName&&CLASSES.includes(n.cls)));
+  const secRank=s=>s==='N'?0:s==='S'?1:2;
+  mapped.sort((a,b)=>CLASSES.indexOf(a.cls)-CLASSES.indexOf(b.cls)||secRank(a.sec)-secRank(b.sec)||idsCmp(idsNorm(a.name),idsNorm(b.name))||idsCmp(a.key,b.key));
+  let next=Number(counterRaw)||0;
+  mapped.forEach(m=>{const a=idsObj(aliases[m.cls])[m.key];if(typeof a==='string'&&a){m.id=a;m.isNew=false}else m.isNew=true});
+  mapped.filter(m=>m.isNew).forEach(m=>{next++;m.id=IDS_PREFIX+String(next).padStart(4,'0')});
+  const fresh=mapped.filter(m=>m.isNew);
+  // names are only a hint for "same name" notes; nothing is ever merged
+  const byNorm=new Map();mapped.forEach(m=>{const k=idsNorm(m.name);if(!byNorm.has(k))byNorm.set(k,[]);byNorm.get(k).push(m)});
+  let sameClass=0,crossClass=0;
+  byNorm.forEach(list=>{if(list.length<2)return;const byCls=new Map();list.forEach(m=>byCls.set(m.cls,(byCls.get(m.cls)||0)+1));byCls.forEach(n=>{if(n>1)sameClass++});if(byCls.size>1)crossClass++});
+  return {
+    mapped,fresh,unmapped,nextCounter:next,sameClassGroups:sameClass,crossClassGroups:crossClass,
+    classTable:CLASSES.map(c=>{const l=mapped.filter(m=>m.cls===c);return {cls:c,total:l.length,N:l.filter(m=>m.sec==='N').length,S:l.filter(m=>m.sec==='S').length,none:l.filter(m=>m.sec!=='N'&&m.sec!=='S').length,fresh:l.filter(m=>m.isNew).length}}),
+    fpRoster:idsSha256(idsCanon(rosterRaw==null?{}:rosterRaw)),
+    fpIds:idsSha256(mapped.map(m=>[m.id,m.cls,m.key,m.name,m.sec].join('|')).join('\n'))
+  };
+}
+// The exact set of database writes for one batch. Every path starts with one of the four new locations.
+function idsBuildUpdates(P,batchKey,uid,sv){
+  const u={};
+  P.fresh.forEach(m=>{
+    u['treasury/students/'+m.id]={name:m.name,cls:m.cls,sec:m.sec,status:'active',legacyCls:m.cls,legacyKey:m.key,source:'migration-students-v1',createdAt:sv};
+    u['treasury/studentAliases/'+m.cls+'/'+m.key]=m.id;
+  });
+  u['treasury/meta/studentIdCounter']=P.nextCounter;
+  u['treasury/migrations/studentIdBatches/'+batchKey]={count:P.fresh.length,firstId:P.fresh[0].id,lastId:P.fresh[P.fresh.length-1].id,rosterChecksum:P.fpRoster,idListChecksum:P.fpIds,unmapped:P.unmapped.length,createdAt:sv,createdBy:uid};
+  return u;
+}
+// Read-only health check of what exists now.
+function idsVerify(d){
+  const out=[],add=(state,title,detail)=>out.push({state,title,detail});
+  const students=idsObj(d.students),aliases=idsObj(d.aliases),batches=idsObj(d.batches);
+  const ids=Object.keys(students),counter=d.counter;
+  if(!ids.length&&counter==null&&!Object.keys(batches).length)return {created:false,checks:[],counts:{students:0,aliases:0,batches:0,counter:0}};
+  const nums=ids.map(k=>parseInt(k.slice(IDS_PREFIX.length),10)).sort((a,b)=>a-b);
+  const contiguous=nums.every((n,i)=>n===i+1);
+  add(counter===ids.length&&contiguous?'ok':'bad','Counter matches the students',counter===ids.length&&contiguous?ids.length+' students, numbered '+(ids.length?IDS_PREFIX+'0001 to '+ids[ids.length-1]:'-')+' with no gaps.':'Counter is '+counter+' but there are '+ids.length+' students'+(contiguous?'.':' and the numbers have gaps.'));
+  let aliasCount=0,missing=0,badPtr=0;const seen=new Map();
+  Object.entries(aliases).forEach(([cls,m])=>Object.entries(idsObj(m)).forEach(([key,id])=>{
+    aliasCount++;const s=students[id];
+    if(!s)missing++;else{if(s.legacyCls!==cls||s.legacyKey!==key)badPtr++;seen.set(id,(seen.get(id)||0)+1)}
+  }));
+  const dupPtr=[...seen.values()].filter(v=>v>1).length;
+  const aliasOk=aliasCount===ids.length&&!missing&&!badPtr&&!dupPtr&&seen.size===ids.length;
+  add(aliasOk?'ok':'bad','Every student has exactly one old-key alias, and each alias points to a real student',aliasOk?aliasCount+' aliases, one per student.':aliasCount+' aliases for '+ids.length+' students; '+missing+' point nowhere, '+badPtr+' point to the wrong student, '+dupPtr+' students have more than one.');
+  const sum=Object.values(batches).reduce((a,b)=>a+(Number(idsIsObj(b)?b.count:0)||0),0);
+  add(sum===ids.length?'ok':'bad','Batch records add up',Object.keys(batches).length+' batch record(s) account for '+sum+' of '+ids.length+' students.');
+  const P=idsPlan(d.roster,d.aliases,d.counter);
+  add(P.fresh.length===0?'ok':'warn','Everyone in the roster has an ID',P.fresh.length===0?P.mapped.length+' of '+P.mapped.length+' roster students have an ID.':P.fresh.length+' roster student(s) have no ID yet (added after the IDs were created). Press Preview to give them IDs.');
+  const rk=new Set(P.mapped.map(m=>m.cls+'\u0000'+m.key));let gone=0;
+  Object.entries(aliases).forEach(([cls,m])=>Object.keys(idsObj(m)).forEach(k=>{if(!rk.has(cls+'\u0000'+k))gone++}));
+  let drift=0;P.mapped.forEach(m=>{const s=students[m.id];if(s&&s.name!==m.name)drift++});
+  add('info','Changes since the IDs were created',gone+' student(s) removed from the roster (their IDs stay reserved forever); '+drift+' name(s) corrected in the roster (the ID keeps working).');
+  const lastKey=Object.keys(batches).sort(idsCmp).pop(),last=lastKey?batches[lastKey]:null;
+  if(last&&last.rosterChecksum)add(last.rosterChecksum===P.fpRoster?'ok':'info','Old roster compared with when IDs were last created',last.rosterChecksum===P.fpRoster?'Identical: the existing roster has not changed since the IDs were created.':'The roster has changed since the last batch (students added, renamed or removed in the app). That is normal.');
+  return {created:true,checks:out,counts:{students:ids.length,aliases:aliasCount,batches:Object.keys(batches).length,counter:counter==null?0:counter}};
+}
+// <<IDS-PURE-END>>
+
+// <<IDS-IO-START>>
+const IDS_PATHS=['treasury/roster','treasury/contribs','treasury/events','treasury/students','treasury/studentAliases','treasury/meta/studentIdCounter','treasury/migrations/studentIdBatches'];
+async function idsRead(){
+  const v=await Promise.all(IDS_PATHS.map(p=>get(ref(db,p)).then(s=>s.val())));
+  return {roster:v[0],contribs:v[1],events:v[2],students:v[3],aliases:v[4],counter:v[5],batches:v[6]};
+}
+const idsIsMaster=()=>level==='master'&&!(me&&me.restricted);
+async function idsDoStatus(){
+  if(!idsIsMaster())return {ok:false,error:'Only the master admin can use this.'};
+  try{const d=await idsRead();return {ok:true,verify:idsVerify(d),batches:Object.keys(idsObj(d.batches)).length}}
+  catch(e){return {ok:false,error:'Could not read the database: '+e.message}}
+}
+async function idsDoPreview(){
+  if(!idsIsMaster())return {ok:false,error:'Only the master admin can use this.'};
+  try{const d=await idsRead();const P=idsPlan(d.roster,d.aliases,d.counter);return {ok:true,plan:P,firstRun:Object.keys(idsObj(d.batches)).length===0,hasData:d.students!=null||d.aliases!=null||d.counter!=null}}
+  catch(e){return {ok:false,error:'Could not read the database: '+e.message}}
+}
+async function idsDoApply(o){
+  if(!idsIsMaster())return {ok:false,error:'Only the master admin can do this.'};
+  let d;try{d=await idsRead()}catch(e){return {ok:false,error:'Could not read the database: '+e.message}}
+  const batches=idsObj(d.batches),firstRun=Object.keys(batches).length===0;
+  const hasStu=d.students!=null,hasAl=d.aliases!=null,hasCnt=d.counter!=null;
+  if(firstRun&&(hasStu||hasAl||hasCnt))return {ok:false,error:'Some student-ID records already exist without a batch record. Nothing was changed. Please screenshot this message and send it to your developer.'};
+  if(!firstRun&&!(hasStu&&hasAl&&hasCnt))return {ok:false,error:'The student-ID records are incomplete. Nothing was changed. Please screenshot this message and send it to your developer.'};
+  const P=idsPlan(d.roster,d.aliases,d.counter);
+  if(!P.fresh.length)return {ok:true,nothing:true,verify:idsVerify(d)};
+  if(o.previewFp&&o.previewFp!==P.fpRoster)return {ok:false,error:'The roster changed after you pressed Preview (someone added or changed a student). Press Preview again. Nothing was changed.'};
+  if(String(o.phrase||'').trim()!=='CREATE '+P.fresh.length+' STUDENT IDS')return {ok:false,error:'The confirmation phrase is not exactly right. Nothing was changed.'};
+  if(firstRun&&String(o.fp8||'').trim().toLowerCase()!==P.fpRoster.slice(0,8))return {ok:false,error:'The fingerprint you typed does not match the live roster ('+P.fpRoster.slice(0,8)+'). The roster may have changed since your backup. Take a fresh backup, check it again, then try again. Nothing was changed.'};
+  const batchKey='b'+String(Object.keys(batches).length+1).padStart(4,'0');
+  const upd=idsBuildUpdates(P,batchKey,me.id,serverTimestamp());
+  try{await update(ref(db),upd)}
+  catch(e){return {ok:false,error:/PERMISSION_DENIED/i.test(String(e.message))?'The database refused the write because the new Rules are not published yet (or do not allow it). Nothing was changed.':'The write failed: '+e.message+'. Nothing was changed.'}}
+  const st=await idsDoStatus();
+  return {ok:true,created:P.fresh.length,first:P.fresh[0].id,last:P.fresh[P.fresh.length-1].id,verify:st.ok?st.verify:null};
+}
+async function idsDoUndo(phrase){
+  if(!idsIsMaster())return {ok:false,error:'Only the master admin can do this.'};
+  if(String(phrase||'').trim()!=='UNDO STUDENT IDS')return {ok:false,error:'The confirmation phrase is not exactly right. Nothing was changed.'};
+  try{await update(ref(db),{'treasury/students':null,'treasury/studentAliases':null,'treasury/meta/studentIdCounter':null,'treasury/migrations/studentIdBatches':null})}
+  catch(e){return {ok:false,error:/PERMISSION_DENIED/i.test(String(e.message))?'The database refused this. Nothing was changed.':'Failed: '+e.message}}
+  return {ok:true};
+}
+// <<IDS-IO-END>>
+
+// ---- screen for Settings > Student IDs ----
+const idsUI={status:null,preview:null,msg:'',kind:'',busy:false,result:null,fpVal:'',phraseVal:'',undoVal:''};
+function drawIds(B){
+  B.innerHTML=`
+    <p class="mute">Student IDs give every student one permanent number (AKB-S-0001 and so on) that never changes, even if a name is corrected. This step only <b>adds</b> new records next to your existing ones. Nothing existing is edited, moved or deleted, and the app keeps working exactly as before. It is free and runs inside this app.</p>
+    <div class="acts" style="margin:12px 0;flex-wrap:wrap">
+      <button class="btn" id="idsPrev" type="button">Preview (changes nothing)</button>
+      <button class="btn" id="idsStat" type="button">Check current state</button>
+    </div>
+    <div id="idsOut"></div>`;
+  idsPaint();
+  if(!idsUI.status&&!idsUI.busy)idsRefresh();
+}
+async function idsRefresh(){
+  const r=await idsDoStatus();if(!$('idsOut'))return;
+  idsUI.status=r;idsPaint();
+}
+function idsChecksHtml(v){
+  if(!v||!v.created)return '';
+  return '<div class="card" style="margin:8px 0">'+v.checks.map(c=>'<p style="margin:6px 0"><b>'+({ok:'\u2713 Pass',warn:'! Check',bad:'\u2715 Problem',info:'i Note'}[c.state])+'</b> \u00B7 '+esc(c.title)+'<br><span class="mute">'+esc(c.detail)+'</span></p>').join('')+'</div>';
+}
+function idsPaint(){
+  const o=$('idsOut');if(!o)return;
+  let h='';
+  const st=idsUI.status;
+  if(st&&!st.ok)h+='<p class="err">'+esc(st.error)+'</p>';
+  else if(st&&st.ok){
+    h+=st.verify.created?'<p><b>Student IDs exist:</b> '+st.verify.counts.students+' students in '+st.verify.counts.batches+' batch'+(st.verify.counts.batches===1?'':'es')+'.</p>'+idsChecksHtml(st.verify):'<p><b>Student IDs have not been created yet.</b></p>';
+  }
+  if(idsUI.result&&idsUI.result.ok&&idsUI.result.created)h+='<p><b>\u2713 Done.</b> Created '+idsUI.result.created+' IDs ('+esc(idsUI.result.first)+' to '+esc(idsUI.result.last)+'). Nothing else was changed.</p>';
+  const p=idsUI.preview;
+  if(p&&p.ok){
+    const P=p.plan;
+    h+='<h3 style="margin:16px 0 6px;font-size:17px">Preview</h3>';
+    h+='<p>Students found in the roster: <b>'+P.mapped.length+'</b>. Will receive new IDs: <b>'+P.fresh.length+'</b>. Already have IDs: <b>'+(P.mapped.length-P.fresh.length)+'</b>. Cannot be given an ID: <b>'+P.unmapped.length+'</b>'+(P.unmapped.length?' (no name stored, or a class the app does not use; they stay exactly as they are)':'')+'.</p>';
+    h+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th align="left">Class</th><th align="right">Students</th><th align="right">New IDs</th><th align="right">N</th><th align="right">S</th><th align="right">None</th></tr></thead><tbody>'+
+      P.classTable.map(c=>'<tr><td>'+esc(c.cls)+'</td><td align="right">'+c.total+'</td><td align="right">'+c.fresh+'</td><td align="right">'+c.N+'</td><td align="right">'+c.S+'</td><td align="right">'+c.none+'</td></tr>').join('')+'</tbody></table></div>';
+    if(P.sameClassGroups||P.crossClassGroups)h+='<p class="mute">Same name appears more than once ('+P.crossClassGroups+' across classes, '+P.sameClassGroups+' inside one class). As you decided, they are treated as different people: each gets their own ID and nothing is merged.</p>';
+    h+='<p class="mute">Roster fingerprint: <code style="word-break:break-all;user-select:all">'+esc(P.fpRoster)+'</code></p>';
+    if(P.fresh.length){
+      h+='<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px">';
+      if(p.firstRun)h+='<label for="idsFp">Type the first 8 characters of the roster fingerprint shown in section 6 of your offline checker</label><input id="idsFp" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="8 characters" value="'+esc(idsUI.fpVal)+'">';
+      h+='<label for="idsPhrase">To confirm, type exactly: <b>CREATE '+P.fresh.length+' STUDENT IDS</b></label><input id="idsPhrase" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="CREATE '+P.fresh.length+' STUDENT IDS" value="'+esc(idsUI.phraseVal)+'">'+
+        '<div class="acts" style="margin-top:10px"><button class="btn" id="idsApply" type="button" disabled>Create student IDs</button></div></div>';
+    }else h+='<p><b>\u2713 Everyone in the roster already has an ID.</b></p>';
+  }
+  if(idsUI.msg)h+='<p class="'+(idsUI.kind==='err'?'err':'mute')+'" role="status">'+esc(idsUI.msg)+'</p>';
+  if(st&&st.ok&&st.verify.created)h+='<details style="margin-top:16px"'+(idsUI.undoVal?' open':'')+'><summary>Undo student IDs (only before the app starts using them)</summary><p class="mute">This deletes only the four new ID locations. Your roster, contributions and events are not touched. After the app begins using IDs, this must not be used.</p><label for="idsUndoPhrase">Type exactly: <b>UNDO STUDENT IDS</b></label><input id="idsUndoPhrase" autocomplete="off" placeholder="UNDO STUDENT IDS" value="'+esc(idsUI.undoVal)+'"><div class="acts" style="margin-top:10px"><button class="btn" id="idsUndo" type="button" disabled>Undo student IDs</button></div></details>';
+  o.innerHTML=h;
+  idsToggle();
+}
+function idsToggle(){
+  const a=$('idsApply');
+  if(a){const p=idsUI.preview&&idsUI.preview.ok?idsUI.preview.plan:null;if(p){const okPhrase=($('idsPhrase').value||'').trim()==='CREATE '+p.fresh.length+' STUDENT IDS';const okFp=!$('idsFp')||($('idsFp').value||'').trim().length===8;a.disabled=idsUI.busy||!(okPhrase&&okFp)}}
+  const u=$('idsUndo');if(u)u.disabled=idsUI.busy||($('idsUndoPhrase').value||'').trim()!=='UNDO STUDENT IDS';
+}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.id||!t.id.startsWith('ids'))return;if(t.id==='idsFp')idsUI.fpVal=t.value;if(t.id==='idsPhrase')idsUI.phraseVal=t.value;if(t.id==='idsUndoPhrase')idsUI.undoVal=t.value;idsToggle()});
+document.addEventListener('click',async e=>{
+  const t=e.target;if(!t||!t.id||!t.id.startsWith('ids')||!$('idsOut'))return;
+  if(idsUI.busy)return;
+  const go=async(fn)=>{idsUI.busy=true;idsUI.msg='Working\u2026';idsUI.kind='';idsPaint();try{await fn()}finally{idsUI.busy=false;idsPaint()}};
+  if(t.id==='idsPrev')await go(async()=>{idsUI.result=null;idsUI.fpVal='';idsUI.phraseVal='';idsUI.undoVal='';idsUI.preview=await idsDoPreview();idsUI.msg=idsUI.preview.ok?'':idsUI.preview.error;idsUI.kind=idsUI.preview.ok?'':'err'});
+  if(t.id==='idsStat')await go(async()=>{idsUI.status=await idsDoStatus();idsUI.msg=''});
+  if(t.id==='idsApply')await go(async()=>{
+    const p=idsUI.preview&&idsUI.preview.ok?idsUI.preview.plan:null;
+    const r=await idsDoApply({phrase:idsUI.phraseVal,fp8:idsUI.fpVal,previewFp:p?p.fpRoster:''});
+    idsUI.result=r;idsUI.msg=r.ok?(r.nothing?'Nothing to do.':''):r.error;idsUI.kind=r.ok?'':'err';
+    if(r.ok){idsUI.preview=null;idsUI.fpVal='';idsUI.phraseVal='';if(r.verify)idsUI.status={ok:true,verify:r.verify}}
+  });
+  if(t.id==='idsUndo')await go(async()=>{
+    const r=await idsDoUndo(idsUI.undoVal);
+    idsUI.msg=r.ok?'Student IDs were removed. Nothing else was touched.':r.error;idsUI.kind=r.ok?'':'err';
+    if(r.ok){idsUI.preview=null;idsUI.result=null;idsUI.undoVal='';idsUI.status=await idsDoStatus()}
+  });
+});
+// ===== end Student IDs ======================================================
+
 let sTab='me',notifSub='prefs';
 function openSet(){document.getElementById('sm')?.remove();const m=document.createElement('div');m.id='sm';m.innerHTML='<div class="sbox"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px"><h2 style="font-size:20px;font-weight:700">Settings</h2><button id="sx" style="background:var(--panel);border:0;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;display:grid;place-items:center;color:var(--mute);flex:none" aria-label="Close">×</button></div><div class="tabs" id="stabs"></div><div id="sbody"></div></div>';document.body.append(m);
   m.onclick=e=>{if(e.target===m||e.target.id==='sx'){m.remove();applyBg(ui.bg)}};drawSet()}
 $('bSet').onclick=openSet;
 function drawSet(){
-  const T=[['me','My profile'],['notif','Notifications']].concat(level==='master'?[['acc','Accounts'],['labels','Labels & Text'],['bak','Backup'],['ui','Appearance (caution)']]:[]);
+  const T=[['me','My profile'],['notif','Notifications']].concat(level==='master'?[['acc','Accounts'],['labels','Labels & Text'],['bak','Backup'],['ids','Student IDs'],['ui','Appearance (caution)']]:[]);
   if(!T.some(t=>t[0]===sTab))sTab='me';           // a leftover master-only tab falls back to My profile
   if(level!=='master'&&notifSub!=='prefs')notifSub='prefs';
   $('stabs').innerHTML=T.map(t=>`<button class="btn${sTab===t[0]?' on':''}${t[0]==='ui'?' danger':''}" data-t="${t[0]}">${t[1]}</button>`).join('');
@@ -3682,6 +3914,7 @@ function drawSet(){
       <p class="mute">Download a copy regularly and store it somewhere safe. To restore from a backup, import the JSON file directly into Firebase Realtime Database.</p>
       <p class="err" id="bm"></p>`;
   }
+  if(sTab==='ids'){drawIds(B);}
   if(sTab==='ui'){
     const c=ui.c||{},t=ui.t||[];
     B.innerHTML=`<div id="uiBox"><p class="red"><b>Caution.</b> These changes show on every panel for everyone, including this page. Use Reset if something becomes unreadable.</p>
