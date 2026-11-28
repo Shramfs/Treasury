@@ -685,6 +685,16 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 .mycharge{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:6px 0}.mycharge input{width:auto;min-height:0;margin-top:4px}.mycharge.off{color:var(--mute)}
 .bal-amt{flex:none;font-variant-numeric:tabular-nums}
 .sech span{float:right;font-weight:500;color:var(--mute)}
+/* ── G2 extras ── */
+.pmrow.tier{grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,.9fr) 44px}
+@media(max-width:620px){.pmrow.tier{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.pmrow.tier>input{grid-column:1/3;grid-row:1}.pmrow.tier>.x{grid-column:3;grid-row:1}.pmrow.tier>.mi{grid-row:2}}
+.pmrow .mi span{white-space:nowrap}
+#tplBox{margin-bottom:4px}
+.v2bulk{margin:10px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.v2bulk-list{columns:2;column-gap:20px;font-size:14px;padding-left:18px;margin:8px 0 0}
+@media(max-width:620px){.v2bulk-list{columns:1}}
+.cmp-box{margin:10px 0}.cmp{padding:8px 0}.cmp-row{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;margin:6px 0}
+.cmp-row small{grid-column:2/-1;color:var(--mute)}.cmp-row .pbar{margin:0}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -807,11 +817,13 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
   <div class="grid adm" id="admGrid">
     <div class="card">
       <h2 id="fh">Create an event</h2>
+      <div id="tplBox"><label for="tplSel">Start from</label><select id="tplSel"></select></div>
       <p class="mute">Students see an event only when “Students” is switched on under Visibility. Saving never sends notifications.</p>
       <label for="en">Event Name</label>
       <input id="en" placeholder="e.g. Animal Shelter Initiative">
       <label for="eb">Total Budget (UGX)</label>
       <div class="mi"><span>UGX</span><input id="eb" class="money" inputmode="numeric" autocomplete="off" placeholder="e.g. 1,500,000"></div>
+      <label class="show" id="ebOpenRow"><input type="checkbox" id="ebOpen"> Budget not known yet (for example a casual day). It is set to the total collected when the event is marked done.</label>
       <label for="ed">Event date (status updates automatically)</label>
       <input id="ed" type="date">
       <label for="edl">Payment deadline (optional — with no deadline, nobody is ever marked for follow-up)</label>
@@ -847,6 +859,7 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
       <div id="orgs"></div>
       <button class="btn ghost" id="addo" type="button">+ Add organiser</button>
       <p class="err" id="msg" role="status"></p>
+      <label class="show" id="tplSaveRow"><input type="checkbox" id="tplSave"> Also save these prices as a reusable template (saving again under the same name makes a new version)</label>
       <button class="btn" id="save" style="width:100%">Save event</button>
       <button class="btn ghost" id="cancel" type="button" hidden style="width:100%;margin-top:8px">Cancel editing</button>
       <button class="btn ghost" id="evDownload" type="button" hidden style="width:100%;margin-top:8px">Download event details</button>
@@ -1167,14 +1180,14 @@ function wCheck(ev,skipId){
   const gRaw=String(ev.grace==null?'':ev.grace).trim(),grace=gRaw===''?null:Number(gRaw);
   let err='';
   if(!name)err='Enter an event name.';
-  else if(!(budget>0))err='Enter a total budget above 0.';
+  else if(!(budget>0)&&!ev.budgetOpen)err='Enter a total budget above 0, or tick “Budget not known yet”.';
   else if(!cats.length||cats.some(c=>!c.n||!(c.p>0)))err='Each category needs a name and a percentage above 0.';
   else if(total!==100)err='Percentages must total exactly 100%.';
   else if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date))err='Enter a valid event date.';
   else if(deadline&&!/^\d{4}-\d{2}-\d{2}$/.test(deadline))err='Enter a valid payment deadline date.';
   else if(grace!==null&&!(Number.isInteger(grace)&&grace>=0&&grace<=720))err='The grace period must be a whole number of hours from 0 to 720, or left blank for 24.';
   else if(events.some(x=>x.id!==skipId&&x.name.toLowerCase()===name.toLowerCase()))err='An event with that name already exists.';
-  return {err,name,budget,cats,orgs,date,deadline,grace,vis,contact:wClean(ev.contact,120),pricing:ev.pricing||null};
+  return {err,name,budget,cats,orgs,date,deadline,grace,vis,contact:wClean(ev.contact,120),pricing:ev.pricing||null,budgetOpen:!!ev.budgetOpen,saveTpl:!!ev.saveTpl};
 }
 // Money history for archive decisions: amounts, waivers and not-participating flags all count.
 function stuMoney(c,r){const recs=contribs.filter(x=>x.c===c&&(x.k===r.k||String(x.n).toLowerCase()===String(r.n).toLowerCase()));const live=recs.filter(x=>x.a>0||x.w||x.np);return {recs,live:live.length,amt:live.reduce((s,x)=>s+x.a,0)}}
@@ -1286,6 +1299,8 @@ function wPlan(d){
     const v=wCheck(d.event||{},'');if(v.err)return {error:v.err};
     const id=Math.random().toString(36).slice(2,10),now=Date.now();
     const rec={name:v.name,budget_ugx:v.budget,categories:v.cats,treasurer_contact:v.contact,organisers:v.orgs,date:v.date,deadline:v.deadline,grace_hours:v.grace,vis:v.vis,archived:false,created:now,updated:now,classes:CLASSES.slice(),target_ugx:v.budget,created_by:me.name,created_by_id:me.id,updated_by:me.name,updated_by_id:me.id};
+    if(v.budgetOpen){rec.budget_ugx=0;rec.target_ugx=0;rec.budget_open=true}
+    if(v.saveTpl&&v.pricing&&!v.pricing.existing)tplWrites(m,v.name,v.pricing,v.cats);
     if(v.pricing){rec.money='v2';rec.stage=v.pricing.stage==='draft'?'draft':'open';m['ledger/pricing/'+id]=pricingRec(v.pricing);if(v.pricing.model==='tiers')v.pricing.tiers.forEach((x,i)=>{m['ledger/tiers/'+id+'/t'+(i+1)]=0})}
     m['treasury/events/'+id]=rec;if(v.vis.student&&rec.stage!=='draft')m['public/events/'+id]=wPub(rec);
     log={act:'Event created',event:v.name,scope:'',summary:'Budget '+wFm(v.budget)+(wVisLbl(v.vis)?' · '+wVisLbl(v.vis):'')};
@@ -1295,13 +1310,10 @@ function wPlan(d){
     const v=wCheck(d.event||{},String(d.id));if(v.err)return {error:v.err};
     const b='treasury/events/'+ev.id+'/',now=Date.now();
     m[b+'name']=v.name;m[b+'budget_ugx']=v.budget;m[b+'categories']=v.cats;m[b+'treasurer_contact']=v.contact;m[b+'organisers']=v.orgs;m[b+'date']=v.date;m[b+'deadline']=v.deadline;m[b+'grace_hours']=v.grace;m[b+'vis']=v.vis;m[b+'updated']=now;m[b+'updated_by']=me.name;m[b+'updated_by_id']=me.id;
+    if(ev.money==='v2'&&ev.stage!=='done'){m[b+'budget_open']=v.budgetOpen||null;if(v.budgetOpen){m[b+'budget_ugx']=0}}
     if(v.pricing&&ev.money==='v2'&&ev.stage!=='done'){
       if(v.pricing.stage!==ev.stage)m[b+'stage']=v.pricing.stage;
-      const lp=LG.pricing[ev.id]||{},sold=Object.values(LG.tiers[ev.id]||{}).some(n=>Number(n)>0);
-      if(!lp.locked&&!(sold&&(lp.model==='tiers'||v.pricing.model==='tiers'))){
-        m['ledger/pricing/'+ev.id]=pricingRec(v.pricing);
-        if(v.pricing.model==='tiers')v.pricing.tiers.forEach((x,i)=>{const k='t'+(i+1);if((LG.tiers[ev.id]||{})[k]==null)m['ledger/tiers/'+ev.id+'/'+k]=0});
-      }
+      // prices themselves are never rewritten after creation (the rules refuse it too)
     }
     const nowDraft=ev.money==='v2'&&((v.pricing&&v.pricing.stage)||ev.stage)==='draft';
     m['public/events/'+ev.id]=(!ev.archived&&v.vis.student&&!nowDraft)?wPub({...wRecOf(ev),name:v.name,budget_ugx:v.budget,categories:v.cats,treasurer_contact:v.contact,organisers:v.orgs,date:v.date,deadline:v.deadline,created:ev.created||now,updated:now}):null;
@@ -1619,7 +1631,7 @@ onValue(ref(db,'.info/connected'),s=>{if(s.val())flushOutbox()});
 const arrOf=v=>Array.isArray(v)?v.filter(Boolean):(v&&typeof v==='object'?Object.values(v).filter(Boolean):[]);
 function eventsFrom(T,isPublic){
   return Object.entries(T||{}).filter(([,e])=>e).map(([id,e])=>({
-    id,name:e.name||'',budget:Number(e.budget_ugx)||0,
+    id,name:e.name||'',budget:Number(e.budget_ugx)||0,budgetOpen:!!e.budget_open,
     cats:arrOf(e.categories).map(c=>({n:String(c.n||''),p:Number(c.p)||0})),
     contact:e.treasurer_contact||'',orgs:arrOf(e.organisers).map(o=>({n:o.n||'',c:o.c||''})),
     money:e.money||'',stage:e.stage||(e.money==='v2'?'open':''),
@@ -2484,13 +2496,14 @@ async function drawHistory(){
 // ── G2 Money Core: charges, payments, reversals, participation (new-system events only) ──
 // Balances are never stored: they are worked out here from the ledger records. The database rules
 // check every save (scope, whole UGX, write-once, open events only, tier limits, reversal matching).
-const LG={pricing:{},tiers:{},charges:{},payments:{},adjust:{},reversed:{},participation:{},aliases:{}};
+const LG={templates:{},pricing:{},tiers:{},charges:{},payments:{},adjust:{},reversed:{},participation:{},aliases:{}};
 const LG_KEYS=['charges','payments','adjust','reversed','participation'];
 let _drawSoonT=0;
 const drawSoon=()=>{clearTimeout(_drawSoonT);_drawSoonT=setTimeout(drawAll,40)};
 function bindLedger(){
   bind('ledger/pricing',v=>{LG.pricing=v||{};drawSoon()});
   bind('ledger/tiers',v=>{LG.tiers=v||{};drawSoon()});
+  if(isStaffAdmin())bind('ledger/templates',v=>{LG.templates=v||{};drawTpl()});
   (level==='rep'?[me.cls]:CLASSES).forEach(c=>{
     LG_KEYS.forEach(k=>bind('ledger/'+k+'/'+c,v=>{LG[k][c]=v||{};drawSoon()}));
     bind('treasury/studentAliases/'+c,v=>{LG.aliases[c]=v||{};drawSoon()});
@@ -2574,7 +2587,8 @@ function drawV2(e,force){
     (dl?`<p class="mute" style="margin:6px 0 0">${esc(dl.label)}</p>`:'<p class="mute" style="margin:6px 0 0">No payment deadline set, so nobody is marked for follow-up.</p>')+
     `<div class="cards4" style="margin:12px 0"><div class="mcard"><span>Recorded</span><b>UGX ${fmt(tot)}</b><small>${e.target?'of UGX '+fmt(e.target)+' target':'no target set'}</small></div><div class="mcard"><span>Fully recorded</span><b>${full} of ${counted.length}</b><small>${counted.length-full} remaining</small></div></div>`+
     (fu.length?`<div class="now fu" role="status">${fu.length} student${fu.length===1?' has a balance':'s have balances'} requiring follow-up · UGX ${fmt(fu.reduce((t,x)=>t+x.s.owed,0))}</div>`:'')+
-    (a?`<div class="acts" style="margin:10px 0;flex-wrap:wrap">${e.stage==='draft'?'<button class="btn" type="button" data-v2stage="open">Start collecting</button>':''}${e.stage==='open'?'<button class="btn ghost" type="button" data-v2stage="done">Mark as done</button>':''}${e.stage==='done'&&level==='master'?'<button class="btn ghost" type="button" data-v2stage="open">Reopen</button>':''}</div>`:'');
+    (a?`<div class="acts" style="margin:10px 0;flex-wrap:wrap">${e.stage==='draft'?'<button class="btn" type="button" data-v2stage="open">Start collecting</button>':''}${e.stage==='open'?'<button class="btn ghost" type="button" data-v2stage="done">Mark as done</button>':''}${e.stage==='done'&&level==='master'?'<button class="btn ghost" type="button" data-v2stage="open">Reopen</button>':''}</div>`:'')+
+    (e.stage!=='done'&&e.stage!=='draft'&&v2DefaultAmt(e)&&!v2Bulk?'<div class="acts" style="margin:6px 0"><button class="btn ghost" type="button" data-v2bulk="open">Pay later for everyone not yet recorded…</button></div>':'')+v2BulkHtml(e)+v2SectionsHtml(e);
   if(!p){box.innerHTML=head+'<p class="mute">This event has no prices yet. An admin can add them in Events.</p>';return}
   if(!rows.length){box.innerHTML=head+'<p class="mute">No students in this event’s classes yet.</p>';return}
   const q=v2Q.trim().toLowerCase();
@@ -2682,12 +2696,13 @@ async function v2SetPart(e,c,sid,state){
 }
 async function v2SetStage(e,stage){
   let a={open:'Start collecting? Reps will see this event and can record payments.',done:'Mark "'+e.name+'" as done?\n\nPrices are frozen and no new charges or event payments can be added. Balances still owed stay on each student’s record and can be paid later.'}[stage];
-  if(stage==='done'){const k=v2Closeout(e);a='Mark "'+e.name+'" as done?\n\nCloseout check:\n• '+k.full+' fully recorded\n• '+k.owing+' still owe UGX '+fmt(k.owedAmt)+' in total (it stays on their record and in Balances, and can be paid later)\n• '+k.notYet+' with nothing recorded (no balance is created for them)\n• '+k.part+' marked absent, waived, not participating or cancelled\n\nPrices are then frozen and no new event charges can be added.'}
+  if(stage==='done'){const k=v2Closeout(e);a='Mark "'+e.name+'" as done?\n\nCloseout check:\n• '+k.full+' fully recorded\n• '+k.owing+' still owe UGX '+fmt(k.owedAmt)+' in total (it stays on their record and in Balances, and can be paid later)\n• '+k.notYet+' with nothing recorded (no balance is created for them)\n• '+k.part+' marked absent, waived, not participating or cancelled'+(e.budgetOpen?'\n• The open budget becomes UGX '+fmt(v2Summary(e).tot)+' (the total recorded)':'')+'\n\nPrices are then frozen and no new event charges can be added.'}
   if(stage==='open'&&e.stage==='done'&&!confirm('Reopen "'+e.name+'"? Prices stay frozen.'))return;
   if(stage!=='open'||e.stage!=='done')if(!confirm(a))return;
   const m={['treasury/events/'+e.id+'/stage']:stage};
   if(stage==='open'&&e.vis.student&&!e.archived)m['public/events/'+e.id]=wPub({...wRecOf(e),updated:Date.now()});
   if(stage==='done'&&LG.pricing[e.id]&&!LG.pricing[e.id].locked)m['ledger/pricing/'+e.id+'/locked']=true;
+  if(stage==='done'&&e.budgetOpen){const tot=v2Summary(e).tot;m['treasury/events/'+e.id+'/budget_ugx']=tot;m['treasury/events/'+e.id+'/target_ugx']=tot;if(e.vis.student&&!e.archived)m['public/events/'+e.id+'/budget_ugx']=tot}
   v2Log(m,stage==='done'?'Event marked done':stage==='open'?'Collection started':'Stage changed',e,'',stage);
   try{await update(ref(db),m)}catch(err){v2Say('','Could not change the stage: '+err.message)}
 }
@@ -2703,6 +2718,7 @@ $('v2Body').addEventListener('click',e=>{
   const row=t.closest('.v2row'),sid=row&&row.dataset.sid,c=row&&row.dataset.c;
   if(t.dataset.v2f&&t.classList.contains('chip')){v2Filter=t.dataset.v2f;drawV2(ev,true);return}
   if(t.dataset.v2stage){v2SetStage(ev,t.dataset.v2stage);return}
+  if(t.dataset.v2bulk){if(t.dataset.v2bulk==='open')v2Bulk={ev:ev.id};else if(t.dataset.v2bulk==='cancel')v2Bulk=null;else{v2BulkGo(ev);return}drawV2(ev,true);return}
   if(t.dataset.v2open){v2Open=v2Open===t.dataset.v2open?null:t.dataset.v2open;v2ResetDraft(v2Open||'');drawV2(ev,true);return}
   if(!sid)return;
   if(t.dataset.v2pick){v2Draft.pick=t.dataset.v2pick;drawV2(ev,true);const f=document.querySelector(v2Draft.pick==='custom'?'#v2list .v2row.open [data-v2f="custom"]':'#v2rec');if(f)f.focus();return}
@@ -2721,11 +2737,11 @@ $('v2Body').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='v2
 $('v2Body').addEventListener('focusout',()=>setTimeout(()=>{if(v2Pending&&!$('v2Body').contains(document.activeElement)){const ev=curE();if(isV2(ev))drawV2(ev)}},0));
 
 // ---- Event editor: how students pay (new-system events) ----
-const pm={model:'presets',presets:[],tiers:[],unit:'',stage:'open',locked:false,tiersSold:false,legacy:false};
-function pmDefaults(){Object.assign(pm,{model:'presets',presets:[{label:'Non-uniform',amt:'2000',def:true},{label:'Uniform',amt:'3000',def:false}],tiers:[{label:'Early bird',price:'',cap:'50'},{label:'Regular',price:'',cap:'300'}],unit:'',stage:'open',locked:false,tiersSold:false,legacy:false})}
+const pm={model:'presets',presets:[],tiers:[],unit:'',stage:'open',locked:false,tiersSold:false,legacy:false,existing:false};
+function pmDefaults(){Object.assign(pm,{model:'presets',presets:[{label:'Non-uniform',amt:'2000',def:true},{label:'Uniform',amt:'3000',def:false}],tiers:[{label:'Early bird',price:'',cap:'50'},{label:'Regular',price:'',cap:'300'}],unit:'',stage:'open',locked:false,tiersSold:false,legacy:false,existing:false})}
 function pmLoad(e){
   if(!isV2(e)){pmDefaults();pm.legacy=true;return}
-  const p=LG.pricing[e.id]||{};pmDefaults();
+  const p=LG.pricing[e.id]||{};pmDefaults();pm.existing=true;
   pm.model=p.model||'presets';pm.stage=e.stage||'open';pm.locked=!!p.locked||e.stage==='done';
   if(p.presets)pm.presets=Object.entries(p.presets).map(([k,x])=>({label:x.label,amt:String(x.amt),def:p.default===k}));
   if(p.tiers)pm.tiers=Object.values(p.tiers).sort((a,b)=>(a.order||0)-(b.order||0)).map(x=>({label:x.label,price:String(x.price),cap:String(x.cap)}));
@@ -2733,20 +2749,21 @@ function pmLoad(e){
   pm.tiersSold=Object.values(LG.tiers[e.id]||{}).some(n=>Number(n)>0);
 }
 function drawPm(){
-  $('priceBox').hidden=pm.legacy;$('pmLegacy').hidden=!pm.legacy;if(pm.legacy)return;
-  const off=pm.locked||(pm.model==='tiers'&&pm.tiersSold);
-  document.querySelectorAll('#pmModel [data-m]').forEach(b=>{const on=b.dataset.m===pm.model;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=pm.locked||pm.tiersSold});
+  $('priceBox').hidden=pm.legacy;$('pmLegacy').hidden=!pm.legacy;$('ebOpenRow').hidden=pm.legacy;if(pm.legacy)return;
+  const off=pm.locked||pm.existing;
+  document.querySelectorAll('#pmModel [data-m]').forEach(b=>{const on=b.dataset.m===pm.model;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=pm.locked||pm.existing});
   document.querySelectorAll('#pmStage [data-s]').forEach(b=>{const on=b.dataset.s===pm.stage;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=pm.locked});
-  $('pmHelp').textContent=pm.locked?'Prices are frozen because this event is done.':pm.model==='presets'?'Each student pays for one choice. The default is what everyone is expected to pay unless a rep picks another.'
+  $('pmHelp').textContent=pm.locked?'Prices are frozen because this event is done.':pm.existing?'Prices are fixed once an event is created, so nobody is charged differently for the same thing. To use different prices, archive this event and create a new one (or start from a template).':pm.model==='presets'?'Each student pays for one choice. The default is what everyone is expected to pay unless a rep picks another.'
     :pm.model==='tiers'?(pm.tiersSold?'Tickets have been sold, so the tiers are fixed.':'Tickets are sold cheapest tier first; each tier closes when its limit is reached.'):'Students pay the unit price times how many they take.';
   const dis=off?' disabled':'';
   $('pmRows').innerHTML=pm.model==='presets'?pm.presets.map((x,i)=>`<div class="pmrow"><input data-pm="label" data-i="${i}" placeholder="e.g. Non-uniform" maxlength="40" value="${esc(x.label)}"${dis}><div class="mi"><span>UGX</span><input data-pm="amt" data-i="${i}" inputmode="numeric" placeholder="2000" value="${esc(x.amt)}"${dis}></div><label class="pmdef"><input type="radio" name="pmdef" data-pm="def" data-i="${i}"${x.def?' checked':''}${dis}> Default</label><button type="button" class="x" data-pmdel="${i}" aria-label="Remove"${dis}>×</button></div>`).join('')
-    :pm.model==='tiers'?pm.tiers.map((x,i)=>`<div class="pmrow"><input data-pm="label" data-i="${i}" placeholder="e.g. Early bird" maxlength="40" value="${esc(x.label)}"${dis}><div class="mi"><span>UGX</span><input data-pm="price" data-i="${i}" inputmode="numeric" placeholder="60000" value="${esc(x.price)}"${dis}></div><div class="mi"><span>Limit</span><input data-pm="cap" data-i="${i}" inputmode="numeric" placeholder="50" value="${esc(x.cap)}"${dis}></div><button type="button" class="x" data-pmdel="${i}" aria-label="Remove"${dis}>×</button></div>`).join('')
+    :pm.model==='tiers'?pm.tiers.map((x,i)=>`<div class="pmrow tier"><input data-pm="label" data-i="${i}" placeholder="e.g. Early bird" maxlength="40" value="${esc(x.label)}"${dis}><div class="mi"><span>UGX</span><input data-pm="price" data-i="${i}" inputmode="numeric" placeholder="60000" value="${esc(x.price)}"${dis}></div><div class="mi"><span>Limit</span><input data-pm="cap" data-i="${i}" inputmode="numeric" placeholder="50" value="${esc(x.cap)}"${dis}></div><button type="button" class="x" data-pmdel="${i}" aria-label="Remove"${dis}>×</button></div>`).join('')
     :`<div class="mi"><span>UGX each</span><input data-pm="unit" inputmode="numeric" placeholder="e.g. 500" value="${esc(pm.unit)}"${dis}></div>`;
   $('pmAdd').hidden=pm.model==='qty'||off;$('pmAdd').textContent=pm.model==='tiers'?'+ Add tier':'+ Add choice';
 }
 function pmRead(){
   if(pm.legacy)return {legacy:true};
+  if(pm.existing)return {existing:true,stage:pm.stage};
   const num2=s=>v2Ugx(s);
   if(pm.model==='presets'){
     const rows=pm.presets.filter(x=>x.label.trim()||x.amt);if(!rows.length)return {err:'Add at least one choice with a price.'};
@@ -2964,6 +2981,86 @@ function v2Closeout(e){
   return {full,owing,owedAmt,notYet,part};
 }
 
+// ── G2 extras: event templates (versioned), bulk "pay later", Section N vs S comparison ──
+// Templates only pre-fill the event form. Each event keeps its own frozen copy of its prices, so a newer
+// template version never changes an existing event.
+const TPL_BUILTIN={
+  casual:{name:'Casual day',model:'presets',presets:[{label:'Non-uniform',amt:'2000',def:true},{label:'Uniform',amt:'3000',def:false}]},
+  raffle:{name:'Raffle',model:'qty',unit:'1000'},
+  custom:{name:'Custom',model:'presets',presets:[{label:'',amt:'',def:true}]}
+};
+function tplList(){
+  const saved=Object.entries(LG.templates||{}).filter(([,t])=>t&&t.versions).map(([k,t])=>{const v=Number(t.latest)||Math.max(...Object.keys(t.versions).map(Number));return {k,v,t:t.versions[v]||{}}}).filter(x=>x.t.name);
+  return saved.sort((a,b)=>String(a.t.name).localeCompare(String(b.t.name)));
+}
+function drawTpl(){
+  const sel=$('tplSel');if(!sel)return;
+  $('tplBox').hidden=!!editId;$('tplSaveRow').hidden=!!editId;
+  const keep=sel.value;
+  sel.innerHTML='<option value="b:casual">Casual day</option><option value="b:raffle">Raffle</option><option value="b:custom">Custom</option>'+tplList().map(x=>`<option value="s:${esc(x.k)}">${esc(x.t.name)} (saved, version ${x.v})</option>`).join('');
+  if([...sel.options].some(o=>o.value===keep))sel.value=keep;
+}
+function tplApply(val){
+  let t;
+  if(val.startsWith('b:'))t=TPL_BUILTIN[val.slice(2)];
+  else{const x=tplList().find(y=>'s:'+y.k===val);if(!x)return;const s=x.t;
+    t={model:s.model,presets:s.presets?Object.entries(s.presets).map(([k,p])=>({label:p.label,amt:String(p.amt),def:s.default===k})):null,tiers:s.tiers?Object.values(s.tiers).sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>({label:p.label,price:String(p.price),cap:String(p.cap)})):null,unit:s.unit!=null?String(s.unit):'',cats:s.cats||null};}
+  if(!t)return;
+  pm.model=t.model;
+  if(t.presets)pm.presets=t.presets.map(p=>({...p}));
+  if(t.tiers)pm.tiers=t.tiers.map(p=>({...p}));
+  if(t.unit!=null)pm.unit=t.unit;
+  if(t.cats&&t.cats.length){$('rows').innerHTML='';t.cats.forEach(c=>row(c.n,c.p));upd()}
+  drawPm();
+}
+$('tplSel').addEventListener('change',e=>tplApply(e.target.value));
+// The saved template record: a new version every time a template with the same name is saved again.
+function tplWrites(m,name,p,cats){
+  const k=wKey(name),cur=(LG.templates||{})[k],v=cur?(Number(cur.latest)||0)+1:1,rec=pricingRec(p);
+  delete rec.at;delete rec.by;
+  m['ledger/templates/'+k+'/versions/'+v]={...rec,name:wClean(name,80),cats:(cats||[]).map(c=>({n:wClean(c.n,60),p:Number(c.p)||0})),by:me.id,at:serverTimestamp()};
+  m['ledger/templates/'+k+'/latest']=v;
+  return v;
+}
+
+// ---- Bulk "pay later": every student with nothing recorded gets the default charge, after a preview ----
+let v2Bulk=null;
+function v2BulkList(e){
+  return v2Roster(e).filter(x=>x.sid).map(x=>({...x,s:v2Stu(e,x.c,x.sid)})).filter(x=>!x.s.ch.length&&!x.s.paid&&!x.s.part);
+}
+function v2BulkHtml(e){
+  if(!v2Bulk||v2Bulk.ev!==e.id)return '';
+  const amt=v2DefaultAmt(e),p=v2Pricing(e),label=p&&p.presets&&p.presets[p.default]?p.presets[p.default].label:'',list=v2BulkList(e);
+  if(!list.length)return `<div class="v2bulk"><p>Everyone already has something recorded, so there is nothing to add.</p><button class="btn ghost" type="button" data-v2bulk="cancel">Close</button></div>`;
+  return `<div class="v2bulk"><p><b>Add “${esc(label)}” (UGX ${fmt(amt)}) to the balance of ${list.length} student${list.length===1?'':'s'} — UGX ${fmt(amt*list.length)} in total.</b> Only students with nothing recorded and no Absent / Waived / Not participating / Cancelled mark are included. No money is recorded; they will show as owing.</p>
+    <details><summary>See the ${list.length} students</summary><ul class="v2bulk-list">${list.map(x=>`<li>${esc(x.r.n)} · ${esc(x.c)}${x.r.s?' '+esc(x.r.s):''}</li>`).join('')}</ul></details>
+    <div class="acts" style="flex-wrap:wrap;margin-top:10px"><button class="btn" type="button" data-v2bulk="go">Add UGX ${fmt(amt)} to ${list.length} balance${list.length===1?'':'s'}</button><button class="btn ghost" type="button" data-v2bulk="cancel">Cancel</button></div></div>`;
+}
+async function v2BulkGo(e){
+  const amt=v2DefaultAmt(e),p=v2Pricing(e),label=p&&p.presets&&p.presets[p.default]?p.presets[p.default].label:'',list=v2BulkList(e);
+  if(!amt||!list.length)return;
+  const m={},now=serverTimestamp();
+  list.forEach(x=>{const cid=push(ref(db,'ledger/charges/'+x.c+'/'+x.sid)).key;m['ledger/charges/'+x.c+'/'+x.sid+'/'+cid]={ev:e.id,amt,label,kind:'preset',by:me.id,at:now}});
+  v2Log(m,'Pay later added for many',e,list.length+' students','UGX '+fmt(amt)+' each · UGX '+fmt(amt*list.length)+' in total');
+  v2Say('ok','Saving…');
+  try{await update(ref(db),m)}catch(err){return v2Say('',/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}
+  v2Bulk=null;drawV2(e,true);v2Say('ok','Added UGX '+fmt(amt)+' to '+list.length+' balances.');
+}
+
+// ---- Section N vs S: a friendly side-by-side for Year classes (aggregates only, no names) ----
+function v2SectionsHtml(e){
+  const cards=CL(e).filter(c=>SPL_CLS(c)).map(c=>{
+    const rows=CL(e).includes(c)?(rosterByCls[c]||[]).map(r=>({r,sid:(LG.aliases[c]||{})[r.k]||''})).filter(x=>x.sid):[];
+    const sec=s=>{const L=rows.filter(x=>(x.r.s||'')===s).map(x=>({...x,st:v2Stu(e,c,x.sid)})).filter(x=>!x.st.part);
+      const got=L.reduce((t,x)=>t+x.st.paid,0),full=L.filter(x=>(x.st.ch.length||x.st.paid)&&Math.max(0,x.st.expected-x.st.paid-x.st.adjAmt)===0).length,payers=L.filter(x=>x.st.paid>0).length;
+      return {n:L.length,got,full,payers,per:L.length?Math.round(got/L.length):0}};
+    const N=sec('N'),S=sec('S');if(!N.n||!S.n)return '';
+    const max=Math.max(N.per,S.per,1),bar=(lbl,x)=>`<div class="cmp-row"><span>Section ${lbl}</span><div class="pbar"><i style="width:${x.per/max*100}%"></i></div><b>UGX ${fmt(x.per)}</b><small>per student · ${x.full} of ${x.n} fully recorded · UGX ${fmt(x.got)}</small></div>`;
+    return `<div class="cmp"><p class="v2lbl">${esc(c)} together: UGX ${fmt(N.got+S.got)} from ${N.payers+S.payers} students</p>${bar('N',N)}${bar('S',S)}</div>`;
+  }).join('');
+  return cards?`<details class="cmp-box"><summary>Section N and S side by side</summary>${cards}</details>`:'';
+}
+
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
   const sel=$('stuCls'),cls=level==='rep'?[me.cls]:CLASSES,keep=sel.value;
@@ -3055,10 +3152,10 @@ function orgRow(n='',c=''){
 $('addo').onclick=()=>orgRow();
 $('orgs').addEventListener('click',e=>{const x=e.target.closest('.x');if(x)x.parentNode.remove()});
 function setMode(){$('fh').textContent=editId?'Edit event':'Create an event';$('save').textContent=editId?'Update event':'Save event';$('cancel').hidden=!editId;$('evDownload').hidden=!editId}
-function resetForm(){pmDefaults();drawPm();editId=null;$('en').value='';$('eb').value='';$('tc').value='';$('ed').value='';$('edl').value='';$('egr').value='';$('rows').innerHTML='';$('orgs').innerHTML='';row();row();setVis(null);setMode();upd()}
+function resetForm(){pmDefaults();drawPm();editId=null;$('ebOpen').checked=false;$('eb').disabled=false;$('tplSave').checked=false;setTimeout(drawTpl,0);$('en').value='';$('eb').value='';$('tc').value='';$('ed').value='';$('edl').value='';$('egr').value='';$('rows').innerHTML='';$('orgs').innerHTML='';row();row();setVis(null);setMode();upd()}
 function startEdit(id){
   const e=events.find(x=>x.id===id);if(!e)return;
-  resetForm();editId=id;pmLoad(e);drawPm();$('rows').innerHTML='';
+  resetForm();editId=id;pmLoad(e);drawPm();$('rows').innerHTML='';$('ebOpen').checked=!!e.budgetOpen;$('eb').disabled=!!e.budgetOpen;setTimeout(drawTpl,0);
   $('en').value=e.name;$('eb').value=cm(e.budget);$('tc').value=e.contact||'';$('ed').value=e.date||'';$('edl').value=e.deadline||'';$('egr').value=e.graceH===null?'':String(e.graceH);
   setVis(e.vis);
   e.cats.forEach(c=>row(c.n,c.p));(e.orgs||[]).forEach(o=>orgRow(o.n,o.c));
@@ -3087,6 +3184,7 @@ function upd(){
 }
 $('rows').addEventListener('input',upd);
 $('eb').addEventListener('input',upd);
+$('ebOpen').addEventListener('change',e=>{$('eb').disabled=e.target.checked;if(e.target.checked)$('eb').value='';upd()});
 $('rows').addEventListener('click',e=>{
   const m=e.target.closest('.cmode');if(m){toggleCatMode(m);return}
   const x=e.target.closest('.x');if(!x)return;
@@ -3106,14 +3204,15 @@ $('save').onclick=async()=>{
     t=Math.round(cats.reduce((a,c)=>a+c.p,0)*1000)/1000,msg=$('msg');
   const m=!name?'Enter an event name.'
     :events.some(e=>e.id!==editId&&e.name.toLowerCase()===name.toLowerCase())?'An event with that name already exists.'
-    :!(budget>0)?'Enter a total budget above 0.'
+    :!(budget>0)&&!$('ebOpen').checked?'Enter a total budget above 0, or tick “Budget not known yet”.'
+    :$('ebOpen').checked&&[...document.querySelectorAll('.crow')].some(r=>catMode(r)==='amt')?'With an open budget, give each category as a percentage.'
     :cats.some(c=>!c.n||!(c.p>0))?'Each category needs a name and a percentage above 0.'
     :t!==100?'Percentages must total exactly 100% (currently '+t+'%).':'';
   if(m){msg.className='err';msg.textContent=m;return}
   const pr=pmRead();if(pr.err){msg.className='err';msg.textContent=pr.err;return}
   const was=!!editId,b=$('save');b.disabled=true;b.textContent='Saving…';
   const dl=$('edl').value,vs=getVis();
-  const ok=await act({action:was?'update':'add',id:editId,event:{name,budget,cats,contact,orgs,date:$('ed').value,deadline:dl,grace:$('egr').value,vis:vs,pricing:pr.legacy?null:pr}},msg);
+  const ok=await act({action:was?'update':'add',id:editId,event:{name,budget:$('ebOpen').checked?0:budget,budgetOpen:$('ebOpen').checked,saveTpl:!was&&$('tplSave').checked,cats,contact,orgs,date:$('ed').value,deadline:dl,grace:$('egr').value,vis:vs,pricing:pr.legacy?null:pr}},msg);
   b.disabled=false;
   if(ok){
     const ev=events.find(e=>e.name.toLowerCase()===name.toLowerCase());drawDash(ev&&ev.id);resetForm();msg.className='err ok';
@@ -3179,7 +3278,7 @@ function drawList(){
   const act=events.filter(e=>!e.archived);
   $('list').innerHTML=act.length?act.map(e=>{
     const dl=e.deadline?` · <span style="font-size:12px;color:var(--mute)">${e.deadline<today()?'Deadline passed':'Deadline'} ${e.deadline}</span>`:'';
-    return `<div class="ev"><div><b>${esc(e.name)}</b>${e.archived?' <span class="badge">Archived</span>':''}${evVisBadge(e)}${dl}<div class="mute">UGX ${fmt(e.budget)}${e.date?' · '+esc(e.date)+' · '+status(e):''}</div></div><div class="acts"><button class="btn ghost" data-edit="${esc(e.id)}">Edit</button><button class="btn ghost" data-arch="${esc(e.id)}">Archive</button></div></div>`;
+    return `<div class="ev"><div><b>${esc(e.name)}</b>${e.archived?' <span class="badge">Archived</span>':''}${evVisBadge(e)}${dl}<div class="mute">${e.budgetOpen&&!e.budget?'Budget open':'UGX '+fmt(e.budget)}${e.date?' · '+esc(e.date)+' · '+status(e):''}</div></div><div class="acts"><button class="btn ghost" data-edit="${esc(e.id)}">Edit</button><button class="btn ghost" data-arch="${esc(e.id)}">Archive</button></div></div>`;
   }).join(''):'<p class="mute" style="margin-top:12px">No active events. Archived events are in Archive.</p>';
 }
 $('list').addEventListener('click',async e=>{
@@ -3256,13 +3355,13 @@ function drawPieSvg(container,cats,amts,S,budget){
 
 function drawEv(){
   const e=cur(),a=split(e.budget,e.cats),S=e.cats.reduce((x,c)=>x+c.p,0);let acc=0;
-  $('tb').textContent='UGX '+fmt(e.budget);
+  $('tb').textContent=e.budget?'UGX '+fmt(e.budget):'To be confirmed';
   $('meta').innerHTML=e.date?'<span class="badge">'+status(e)+'</span> '+new Date(e.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'Date to be announced';
-  const pc=Math.round((e.collected||0)/e.budget*100);
+  const pc=e.budget?Math.round((e.collected||0)/e.budget*100):0;
   // Animated progress ring
   const arc=$('progArc'),pn=$('progPct');
   if(arc){const circ=314.159;arc.style.strokeDashoffset=circ-Math.min(1,pc/100)*circ;if(pn)pn.textContent=pc+'%'}
-  $('pt').textContent='Collected UGX '+fmt(e.collected||0)+' of UGX '+fmt(e.budget)+' ('+pc+'%)';
+  $('pt').textContent=e.budget?'Collected UGX '+fmt(e.collected||0)+' of UGX '+fmt(e.budget)+' ('+pc+'%)':'The budget is set from what is collected when the event is done.';
   $('lu').textContent=e.updated?'Last updated '+when(e.updated):'';
   // Sponsors band
   const sc=$('sponsCard'),sl=$('sponsList');
