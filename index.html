@@ -695,6 +695,31 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 @media(max-width:620px){.v2bulk-list{columns:1}}
 .cmp-box{margin:10px 0}.cmp{padding:8px 0}.cmp-row{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;margin:6px 0}
 .cmp-row small{grid-column:2/-1;color:var(--mute)}.cmp-row .pbar{margin:0}
+/* ── G3 Vault ── */
+.vdoor-wrap{display:grid;place-items:center;padding:18px 0 8px;perspective:900px}
+.vdoor{position:relative;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4438,#1f1d19 70%);border:10px solid #2e2a22;box-shadow:inset 0 0 0 3px rgba(212,178,94,.55),0 14px 34px rgba(0,0,0,.3);transform-origin:left center;transition:transform .75s cubic-bezier(.4,0,.2,1),opacity .55s}
+.vdoor .wheel{position:absolute;inset:58px;border-radius:50%;border:6px solid #d4b25e;transition:transform .45s cubic-bezier(.4,0,.2,1)}
+.vdoor .wheel i{position:absolute;left:50%;top:50%;width:62px;height:6px;margin:-3px 0 0 -31px;background:#d4b25e;border-radius:3px}
+.vdoor .wheel i:nth-child(2){transform:rotate(60deg)}.vdoor .wheel i:nth-child(3){transform:rotate(120deg)}
+.vdoor .bolt{position:absolute;width:30px;height:12px;background:#d4b25e;border-radius:6px;transition:transform .35s cubic-bezier(.4,0,.2,1)}
+.vdoor .b1{left:-24px;top:50%;margin-top:-6px}.vdoor .b2{right:-24px;top:50%;margin-top:-6px}.vdoor .b3{top:-18px;left:50%;margin-left:-15px;transform:rotate(90deg)}.vdoor .b4{bottom:-18px;left:50%;margin-left:-15px;transform:rotate(90deg)}
+.vdoor.unlock .wheel{transform:rotate(200deg)}
+.vdoor.unlock .b1{transform:translateX(20px)}.vdoor.unlock .b2{transform:translateX(-20px)}.vdoor.unlock .b3{transform:rotate(90deg) translateX(14px)}.vdoor.unlock .b4{transform:rotate(90deg) translateX(-14px)}
+.vdoor.open{transform:rotateY(-105deg);opacity:0}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin:10px 0 4px}.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);transition:background .12s}.pin-dots i.on{background:var(--ink)}
+.pin-dots.shake{animation:pinShake .35s}@keyframes pinShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pinpad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center;margin:8px auto 12px}
+.pinpad button{height:64px;border-radius:50%;border:1px solid var(--line);background:var(--card);font:inherit;font-size:24px;font-weight:600;color:var(--ink);cursor:pointer}
+.pinpad button:active{background:var(--accentsoft)}
+.vt-hero .vt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.vt-top>div{display:grid}
+.vt-coins{display:block;width:100%;height:150px;margin-top:10px}
+.vt-map{display:flex;height:14px;border-radius:99px;overflow:hidden;margin-top:12px;gap:2px}.vt-map i{display:block;min-width:4px}
+.m-cash{background:#a9822f}.m-mtn{background:#d9bb6e}.m-airtel{background:#6b6558}.m-bank{background:#1f1d19}
+:root[data-theme="dark"] .m-bank{background:#f3f0e8}
+.vt-form{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.vt-form h3{margin:0 0 4px}
+.vt-req,.vt-ent{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
+.vt-req>div:first-child,.vt-ent>div:first-child{min-width:0;flex:1 1 260px;display:grid;gap:2px}.vt-req small,.vt-ent small{color:var(--mute);font-size:14px}.vt-req .badge{justify-self:start;margin-top:4px}
+@media(prefers-reduced-motion:reduce){.vdoor,.vdoor .wheel,.vdoor .bolt{transition:none}.pin-dots.shake{animation:none}}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -808,7 +833,7 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
     </div>
   </div>
   <div data-page="vault" hidden>
-    <div class="card empty"><h2>Vault</h2><p class="mute">The Vault ledger is not set up yet (it arrives in a later update). No balances are shown here until it exists, so nothing on this page is an estimate.</p></div>
+    <div id="vaultBox"></div>
   </div>
   <div data-page="team" hidden><div class="card" id="peopleC" style="margin-bottom:16px"><h2 id="pplH">People</h2><p class="mute" id="pplS"></p><div id="people"></div></div>
     <div class="card" id="histC"><h2>Sign-in history</h2><p class="mute" id="histSub"></p><div id="histList" style="margin-top:8px"></div></div></div>
@@ -1505,7 +1530,7 @@ function stopSession(){
   // Screen memory belongs to the account that was using it: close Settings and forget
   // the tab, sub-tab, chat view, search and unsent chat drafts so the next account
   // to sign in on this device starts clean and never inherits them.
-  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();v2Open=null;
+  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();resetVault();v2Open=null;
   sTab='me';notifSub='prefs';chatView='list';chatSearchQ='';chatDrafts={};
   idsUI.status=null;idsUI.preview=null;idsUI.msg='';idsUI.kind='';idsUI.result=null;idsUI.busy=false;idsUI.fpVal='';idsUI.phraseVal='';idsUI.undoVal='';
 }
@@ -1567,7 +1592,7 @@ function startSession(uid,p){
     bind('treasury/roster/'+c,v=>{setRoster(c,v);drawAll()});
     bind('treasury/contribs/'+c,v=>{setContribs(c,v);drawAll()});
   });
-  bindLedger();
+  bindLedger();bindVault();
   if(level==='master'||level==='admin'){
     bind('presence',v=>{presence=v||{};drawPeople()});
     unsubs.push(onValue(query(ref(db,'treasury/log'),limitToLast(500)),
@@ -2362,6 +2387,7 @@ function route(){
   if(p==='students')drawStudents();
   if(p==='archive')drawArchive();
   if(p==='balances')drawBalances();
+  if(p==='vault')drawVault();
   if(p==='students')drawMy();
   if(p==='team')drawHistory();
   scrollTo(0,0);
@@ -2391,7 +2417,7 @@ function drawHome(){
   const cards=[['Recorded','UGX '+fmt(rec),act.length?'Across '+act.length+' active collection'+(act.length===1?'':'s'):'No active collections'],
     ['Fully recorded',full+' of '+inc,inc?(inc-full)+' remaining':'No students included yet'],
     ['Needs follow-up',String(fu),fu?'After deadline + grace':'None']];
-  if(a)cards.push(['Available funds','Not available yet','Shown once the Vault ledger exists',1]);
+  if(a){const VB=vaultReady()?vtBalances():null;cards.push(VB?['Available funds','UGX '+fmt(VB.spendable),'Spendable now, from the Vault'+(VB.committed?' · UGX '+fmt(VB.committed)+' set aside':'')]:['Available funds','Not available yet','Shown once the Vault has entries',1])}
   const evHtml=D.map(({e,d,dl})=>{
     const tgt=d.effectiveTarget,fresh=isV2(e)?!v2HasActivity(e):!contribs.some(x=>x.e===e.id&&(x.a>0||x.w||x.np));
     const classes=CL(e).map(c=>{const b=d.by[c];if(!b)return '';const n=b.st.length;
@@ -3060,6 +3086,247 @@ function v2SectionsHtml(e){
   }).join('');
   return cards?`<details class="cmp-box"><summary>Section N and S side by side</summary>${cards}</details>`:'';
 }
+
+// ── G3 Vault: where the treasury's money actually sits ──
+// Every movement is one write-once entry moving an amount FROM one account TO another, so the journal always
+// balances. Balances are worked out here and never stored. The database rules decide who may post what.
+const VT={entries:{},requests:{},loans:{},reversed:{},pin:null,loaded:false};
+const ACCT={cash:'Cash on hand',mtn:'MTN MoMo',airtel:'Airtel Money',bank:'Bank',receivable:'Owed to us (loans)',payable:'We owe (loans)',prepaid:'Prepaid deposits',income:'Money in',expense:'Money out',opening:'Opening balances'};
+const LIQ=['cash','mtn','airtel','bank'];
+const VKIND={opening:'Opening balance',deposit:'Deposit',transfer:'Transfer',withdrawal:'Withdrawal',loan_out:'Loan paid out',repay_in:'Loan repayment received',loan_in:'Loan received',repay_out:'Loan repaid',reversal:'Reversal'};
+const OPENING=[
+  {id:'opening-cash',to:'cash',amt:175000,purpose:'Opening cash on hand'},
+  {id:'opening-prepaid',to:'prepaid',amt:300000,purpose:'Producer deposit already paid (prepaid, not spendable)',ref:'Signed producer contract — evidence pending'},
+  {id:'opening-loan',to:'receivable',amt:50000,purpose:'National Student Council owes AKHS Student Council (interest-free loan)',loanId:'L-national'}
+];
+function bindVault(){
+  if(!isStaffAdmin())return;
+  ['entries','requests','loans','reversed'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
+  bind('vault/pin',v=>{VT.pin=v||null;if(curPage==='vault')drawVault()});
+}
+function resetVault(){Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},pin:null,loaded:false});vtForm=null;vtUnlockedAt=0}
+function vtBalances(){
+  const b={};Object.keys(ACCT).forEach(a=>b[a]=0);
+  Object.values(VT.entries).forEach(e=>{if(!e)return;const a=Number(e.amt)||0;b[e.to]=(b[e.to]||0)+a;b[e.from]=(b[e.from]||0)-a});
+  const liquid=LIQ.reduce((t,a)=>t+b[a],0);
+  const committed=Object.values(VT.requests).filter(r=>r&&r.status==='approved').reduce((t,r)=>t+(Number(r.amt)||0),0);
+  return {b,liquid,committed,spendable:liquid-committed,owedToUs:b.receivable,weOwe:b.payable?-b.payable:0,prepaid:b.prepaid};
+}
+const vaultReady=()=>VT.loaded&&Object.keys(VT.entries).length>0;
+function vtLoanStatus(id){
+  const l=VT.loans[id];if(!l)return null;
+  const repaid=Object.values(VT.entries).filter(e=>e&&e.loanId===id&&(e.kind==='repay_in'||e.kind==='repay_out')).reduce((t,e)=>t+(Number(e.amt)||0),0);
+  const reversedRepay=Object.entries(VT.entries).filter(([,e])=>e&&e.kind==='reversal'&&VT.entries[e.reverses]&&VT.entries[e.reverses].loanId===id&&/repay/.test(VT.entries[e.reverses].kind)).reduce((t,[,e])=>t+(Number(e.amt)||0),0);
+  return {...l,repaid:repaid-reversedRepay,left:Math.max(0,(Number(l.principal)||0)-repaid+reversedRepay)};
+}
+
+// ---- Lock, PIN and the door (the PIN is an unlock moment only; real security is login + rules) ----
+let vtUnlockedAt=0,vtPin='',vtTries=0,vtWaitUntil=0,vtAnim=false;
+const vtUnlocked=()=>{if(vtUnlockedAt&&Date.now()-vtUnlockedAt<30*60e3)return true;try{const t=Number(sessionStorage.getItem('akiba.vault.'+me.id));if(t&&Date.now()-t<30*60e3){vtUnlockedAt=t;return true}}catch(e){}return false};
+const vtSkip=()=>{try{return localStorage.getItem('akiba.vault.skip')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+async function vtHash(salt,pin){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function vtDoor(state){return `<div class="vdoor-wrap" aria-hidden="true"><div class="vdoor ${state||''}"><i class="bolt b1"></i><i class="bolt b2"></i><i class="bolt b3"></i><i class="bolt b4"></i><div class="wheel"><i></i><i></i><i></i></div></div></div>`}
+function vtLockHtml(){
+  if(!VT.pin)return vtDoor()+(level==='master'?`<p class="mute" style="text-align:center">No Vault PIN is set yet. Set a 4-digit PIN below, or open the Vault now.</p>${vtPinSetHtml()}`:`<p class="mute" style="text-align:center">The master has not set a Vault PIN yet.</p>`)+`<div class="acts" style="justify-content:center;margin-top:12px"><button class="btn" type="button" data-vt="open">Open the Vault</button></div>`;
+  const wait=vtWaitUntil>Date.now();
+  return vtDoor()+`<p style="text-align:center;font-weight:600">Enter the 4-digit Vault PIN</p>
+    <div class="pin-dots" aria-label="${vtPin.length} of 4 digits entered">${[0,1,2,3].map(i=>`<i class="${i<vtPin.length?'on':''}"></i>`).join('')}</div>
+    <p class="err" id="vtPinMsg" role="status" style="text-align:center">${wait?'Too many tries. Wait a moment, then try again.':''}</p>
+    <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button type="button" data-pin="${k}"${wait?' disabled':''} aria-label="${k==='⌫'?'Delete':k}">${k}</button>`).join('')}</div>
+    <p class="mute" style="text-align:center;font-size:14px">The PIN is a quick unlock for this device. Your login is what really protects the Vault.</p>`;
+}
+function vtPinSetHtml(){return `<div class="vt-form" style="max-width:360px;margin:12px auto"><label class="v2lbl" for="vtNewPin">New 4-digit PIN</label><input id="vtNewPin" inputmode="numeric" maxlength="4" autocomplete="off" type="password"><label class="v2lbl" for="vtNewPin2">Type it again</label><input id="vtNewPin2" inputmode="numeric" maxlength="4" autocomplete="off" type="password"><div class="acts" style="margin-top:10px"><button class="btn" type="button" data-vt="setpin">Save Vault PIN</button></div><p class="err" id="vtSetMsg" role="status"></p></div>`}
+async function vtTryPin(){
+  if(vtPin.length<4||!VT.pin)return;
+  const ok=(await vtHash(VT.pin.salt,vtPin))===VT.pin.hash;vtPin='';
+  if(ok){vtTries=0;vtOpen();return}
+  vtTries++;if(vtTries>=5){vtWaitUntil=Date.now()+30e3;vtTries=0;setTimeout(drawVault,30e3)}
+  drawVault();const m=$('vtPinMsg');if(m&&!m.textContent)m.textContent='That PIN is not right.';
+  const d=document.querySelector('.pin-dots');if(d){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}
+}
+function vtOpen(){
+  vtUnlockedAt=Date.now();try{sessionStorage.setItem('akiba.vault.'+me.id,String(vtUnlockedAt))}catch(e){}
+  if(vtSkip()){drawVault();return}
+  // Unlock → bolts retract → door swings → coins fall and the total counts up from the last amount seen.
+  vtAnim=true;const box=$('vaultBox');box.innerHTML=vtDoor('unlock')+'<div class="acts" style="justify-content:center"><button class="btn ghost" type="button" data-vt="skip">Skip</button></div>';
+  setTimeout(()=>{const d=box.querySelector('.vdoor');if(d)d.classList.add('open')},450);
+  setTimeout(()=>{if(vtAnim){vtAnim=false;drawVault('open')}},1250);
+}
+function vtCoins(canvas,amount,animate){
+  const ctx=canvas.getContext('2d');if(!ctx)return;
+  const w=canvas.width=canvas.clientWidth,h=canvas.height=150;
+  const nice=x=>{if(x<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p};
+  const D=nice(Math.max(amount,1)/50),n=Math.min(60,Math.floor(Math.max(amount,0)/D));
+  const cols=Math.max(6,Math.floor(w/34)),coins=[];
+  for(let i=0;i<n;i++){const c=(i*7)%cols,row=coins.filter(x=>x.c===c).length;coins.push({c,row,x:18+c*(w-36)/(cols-1),ty:h-14-row*7,y:-20-(i%12)*18,v:0})}
+  const draw=()=>{ctx.clearRect(0,0,w,h);coins.forEach(k=>{ctx.beginPath();ctx.ellipse(k.x,k.y+3,15,6,0,0,Math.PI*2);ctx.fillStyle='#8a6a22';ctx.fill();ctx.beginPath();ctx.ellipse(k.x,k.y,15,6,0,0,Math.PI*2);ctx.fillStyle='#d4b25e';ctx.fill();ctx.strokeStyle='rgba(122,90,18,.6)';ctx.stroke()})};
+  if(!animate){coins.forEach(k=>k.y=k.ty);draw();return D}
+  const step=()=>{let moving=false;coins.forEach(k=>{if(k.y<k.ty){k.v+=0.9;k.y=Math.min(k.ty,k.y+k.v);moving=true}});draw();if(moving)requestAnimationFrame(step)};
+  requestAnimationFrame(step);return D;
+}
+function vtCountUp(el,from,to){
+  if(!el)return;if(from===to||vtSkip()){el.textContent='UGX '+fmt(to);return}
+  const t0=performance.now(),dur=800;const f=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent='UGX '+fmt(Math.round(from+(to-from)*e));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f);
+}
+
+// ---- The Vault page ----
+let vtForm=null,vtPage=0;
+function drawVault(mode){
+  const justOpened=mode==='open';
+  const box=$('vaultBox');if(!box||!me.id)return;
+  if(!isStaffAdmin()){box.innerHTML='';return}
+  if(vtAnim)return;
+  if(!vtUnlocked()){box.innerHTML=`<div class="card">${vtLockHtml()}</div>`;return}
+  // background updates wait while someone is typing in a Vault form; their own actions always redraw
+  if(!mode&&vtForm&&box.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  const B=vtBalances(),master=level==='master';
+  const last=(()=>{try{return Number(localStorage.getItem('akiba.vault.last.'+me.id))||0}catch(e){return 0}})();
+  const map=LIQ.filter(a=>B.b[a]>0);
+  const opened=Object.keys(VT.entries).some(k=>k.startsWith('opening-'));
+  const pending=Object.entries(VT.requests).filter(([,r])=>r&&(r.status==='pending'||r.status==='approved')).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+  const loans=Object.keys(VT.loans).map(vtLoanStatus).filter(Boolean);
+  const ent=Object.entries(VT.entries).filter(([,e])=>e).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),pg=ent.slice(vtPage*25,vtPage*25+25);
+  const who=id=>{const t=team.find(x=>x.id===id);return t?t.name:'Someone'};
+  box.innerHTML=`<div class="card vt-hero">
+      <div class="vt-top"><div><span class="mute">Spendable now</span><b class="v2hero" id="vtTotal">UGX ${fmt(justOpened?last:B.spendable)}</b><small class="mute">UGX ${fmt(B.liquid)} in money accounts${B.committed?' · UGX '+fmt(B.committed)+' set aside for approved withdrawals':''}</small></div>
+      <button class="btn ghost" type="button" data-vt="lock">Lock Vault</button></div>
+      <canvas class="vt-coins" id="vtCoins" aria-hidden="true"></canvas><p class="mute" id="vtCoinNote" style="font-size:14px;margin:0"></p>
+      ${map.length?`<div class="vt-map" aria-label="Where the money is">${map.map(a=>`<i class="m-${a}" style="flex:${B.b[a]}"></i>`).join('')}</div>`:''}
+      <div class="cards4" style="margin-top:12px">${LIQ.map(a=>`<div class="mcard"><span>${ACCT[a]}</span><b>UGX ${fmt(B.b[a])}</b></div>`).join('')}</div>
+      <div class="cards4" style="margin-top:12px"><div class="mcard"><span>Owed to us (loans)</span><b>UGX ${fmt(B.owedToUs)}</b><small>not spendable</small></div><div class="mcard"><span>We owe (loans)</span><b>UGX ${fmt(B.weOwe)}</b></div><div class="mcard"><span>Prepaid deposits</span><b>UGX ${fmt(B.prepaid)}</b><small>already paid out</small></div></div>
+      <div class="acts" style="margin-top:14px;flex-wrap:wrap"><button class="btn" type="button" data-vtf="deposit">Record deposit</button><button class="btn ghost" type="button" data-vtf="transfer">Move between accounts</button><button class="btn ghost" type="button" data-vtf="withdraw">${master?'Withdraw':'Request a withdrawal'}</button>${master?'<button class="btn ghost" type="button" data-vtf="loan">Record a loan</button>':''}${loans.some(l=>l.status==='open'&&l.left>0&&(l.dir==='out'||master))?'<button class="btn ghost" type="button" data-vtf="repay">Record a loan repayment</button>':''}</div>
+      ${vtForm?vtFormHtml():''}<p class="err" id="vtMsg" role="status"></p></div>
+    ${master&&!opened?vtOpeningHtml():''}
+    ${pending.length?`<div class="card"><h2>Withdrawal requests</h2>${pending.map(([k,r])=>`<div class="vt-req"><div><b>UGX ${fmt(r.amt)} from ${esc(ACCT[r.from])} to ${esc(r.party)}</b><small>${esc(r.purpose)}${r.ref?' · '+esc(r.ref):''} · asked by ${esc(who(r.by))} · ${esc(when(r.at))}</small><span class="badge">${r.status==='pending'?'Waiting for the master':'Approved — not paid yet'}</span></div><div class="acts" style="flex-wrap:wrap">${r.status==='pending'&&master?`<button class="btn" type="button" data-vtreq="approve" data-id="${esc(k)}">Approve</button><button class="btn ghost danger" type="button" data-vtreq="reject" data-id="${esc(k)}">Reject</button>`:''}${r.status==='pending'&&r.by===me.id?`<button class="btn ghost" type="button" data-vtreq="cancel" data-id="${esc(k)}">Cancel</button>`:''}${r.status==='approved'&&(master||r.by===me.id)?`<button class="btn" type="button" data-vtreq="paid" data-id="${esc(k)}">Mark as paid out</button>`:''}</div></div>`).join('')}</div>`:''}
+    ${loans.length?`<div class="card"><h2>Loans</h2>${loans.map(l=>`<div class="prow"><b>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'}</b><span class="num">UGX ${fmt(l.left)} left of ${fmt(l.principal)}${l.status==='closed'?' · closed':''}</span></div>`).join('')}</div>`:''}
+    <div class="card"><h2>Ledger</h2><p class="mute">Every movement, newest first. Entries are never edited; mistakes are fixed with a linked reversal.</p>
+      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${e.ref?' · '+esc(e.ref):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}</small></div>${master&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
+      ${ent.length>25?`<div class="acts" style="margin-top:10px">${vtPage?'<button class="btn ghost" type="button" data-vtpg="-1">Newer</button>':''}${(vtPage+1)*25<ent.length?'<button class="btn ghost" type="button" data-vtpg="1">Older</button>':''}</div>`:''}</div>
+    ${master?`<details class="card"><summary><b>Change the Vault PIN</b></summary>${vtPinSetHtml()}</details>`:''}`;
+  const D=vtCoins($('vtCoins'),Math.max(0,B.liquid),!!justOpened&&!vtSkip());
+  $('vtCoinNote').textContent=B.liquid>0?'Each coin stands for UGX '+fmt(D)+'. Exact amounts are shown below.':'The money accounts are empty.';
+  if(justOpened)vtCountUp($('vtTotal'),last,B.spendable);
+  try{localStorage.setItem('akiba.vault.last.'+me.id,String(B.spendable))}catch(e){}
+}
+function vtOpeningHtml(){
+  return `<div class="card"><h2>Opening balances (record once)</h2><p class="mute">These are the Vault's starting figures. They are recorded once; trying again cannot duplicate them.</p>
+    ${OPENING.map(o=>`<div class="prow"><b>${esc(o.purpose)}</b><span class="num">UGX ${fmt(o.amt)} → ${esc(ACCT[o.to])}</span></div>`).join('')}
+    <p class="v2owe">Spendable cash becomes UGX 175,000. The producer deposit (UGX 300,000) is money already paid out, and the UGX 50,000 loan is owed to us; neither is spendable.</p>
+    <label class="v2lbl" for="vtOpenPhrase">Type exactly: <b>RECORD OPENING BALANCES</b></label><input id="vtOpenPhrase" autocomplete="off">
+    <div class="acts" style="margin-top:10px"><button class="btn" type="button" data-vt="opening">Record the opening balances</button></div><p class="err" id="vtOpenMsg" role="status"></p></div>`;
+}
+const today2=()=>new Date().toISOString().slice(0,10);
+function vtFormHtml(){
+  const f=vtForm,master=level==='master',seg=(k,opts)=>`<div class="seg small" role="group">${opts.map(([v,t])=>`<button type="button" data-vtset="${k}" data-v="${v}"${f[k]===v?' class="on"':''} aria-pressed="${f[k]===v}">${t}</button>`).join('')}</div>`;
+  const liq=LIQ.map(a=>[a,ACCT[a]]),inp=(k,lbl,ph,extra)=>`<label class="v2lbl" for="vt_${k}">${lbl}</label><input id="vt_${k}" data-vtf-in="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph||'')}" autocomplete="off"${extra||''}>`;
+  const amt=`<label class="v2lbl" for="vt_amt">Amount</label><div class="mi"><span>UGX</span><input id="vt_amt" data-vtf-in="amt" inputmode="numeric" autocomplete="off" value="${esc(f.amt||'')}"></div>`;
+  let body='',title='';
+  if(f.type==='deposit'){title='Record a deposit';body=amt+'<p class="v2lbl">Into</p>'+seg('to',liq)+inp('party','From whom','e.g. Year 7 casual day collection')+inp('purpose','What it is for','e.g. Casual day money handed in')+inp('ref','Receipt or reference (optional)','');}
+  if(f.type==='transfer'){title='Move money between accounts';body=amt+'<p class="v2lbl">From</p>'+seg('from',liq)+'<p class="v2lbl">To</p>'+seg('to',liq)+inp('purpose','Why','e.g. Cash banked')+inp('ref','Reference (optional)','');}
+  if(f.type==='withdraw'){title=master?'Withdraw money':'Request a withdrawal (the master approves)';body=amt+'<p class="v2lbl">From</p>'+seg('from',liq)+inp('party','Paid to','e.g. DJ Mike')+inp('contact','Their contact (optional)','')+inp('purpose','What it is for','e.g. Sound system hire')+inp('ref','Receipt or reference (optional)','');}
+  if(f.type==='loan'){title='Record a loan';body=seg('dir',[['out','We lend money'],['in','We borrow money']])+amt+'<p class="v2lbl">'+(f.dir==='in'?'Into':'From')+'</p>'+seg('acct',liq)+inp('party',f.dir==='in'?'Lender':'Borrower','e.g. Debate club')+inp('purpose','Reason','e.g. Trip deposit')+inp('resolution','Council decision or note (optional)','')+inp('due','Repayment due date (optional)','','type="date"');}
+  if(f.type==='repay'){title='Record a loan repayment';const ls=Object.keys(VT.loans).map(k=>[k,vtLoanStatus(k)]).filter(([,l])=>l&&l.status==='open'&&l.left>0&&(l.dir==='out'||master));
+    body=`<label class="v2lbl" for="vt_loan">Which loan</label><select id="vt_loan" data-vtf-in="loan">${ls.map(([k,l])=>`<option value="${esc(k)}"${f.loan===k?' selected':''}>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'} UGX ${fmt(l.left)}</option>`).join('')}</select>`+amt+'<p class="v2lbl">Account</p>'+seg('acct',liq)+inp('ref','Reference (optional)','');}
+  const v=v2Ugx(f.amt),n=v.err?0:v.n,verb=vtVerb(f,n);
+  return `<div class="vt-form"><h3>${esc(title)}</h3>${body}<label class="v2lbl" for="vt_date">Date</label><input id="vt_date" type="date" data-vtf-in="date" value="${esc(f.date||today2())}">
+    <div class="acts" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" data-vt="save">${esc(n?verb:'Enter an amount')}</button><button class="btn ghost" type="button" data-vt="cancel">Cancel</button></div><p class="err" id="vtFormMsg" role="status"></p></div>`;
+}
+function vtVerb(f,n){
+  const master=level==='master';
+  return {deposit:`Record deposit of UGX ${fmt(n)} into ${ACCT[f.to]||''}`,transfer:`Move UGX ${fmt(n)} from ${ACCT[f.from]||''} to ${ACCT[f.to]||''}`,withdraw:master?`Withdraw UGX ${fmt(n)} from ${ACCT[f.from]||''}`:`Ask the master to approve UGX ${fmt(n)}`,loan:f.dir==='in'?`Record UGX ${fmt(n)} borrowed into ${ACCT[f.acct]||''}`:`Lend UGX ${fmt(n)} from ${ACCT[f.acct]||''}`,repay:`Record repayment of UGX ${fmt(n)}`}[f.type];
+}
+function vtLog(m,act,summary,scope){
+  if(level==='master')return;
+  const id=String(Date.now()*1000+(wSeq++%1000));
+  m['treasury/log/'+id]={time:new Date().toISOString(),who_id:me.id,who:me.name,role:level,action:act,summary:summary||'',undo:'',undo_text:'',status:'',event:'Vault',scope:scope||''};
+}
+async function vtSave(){
+  const f=vtForm,say=t=>{const n=$('vtFormMsg');if(n)n.textContent=t},master=level==='master',B=vtBalances();
+  const v=v2Ugx(f.amt);if(v.err||!v.n)return say(v.err||'Enter an amount above 0.');
+  const amt=v.n,date=f.date||today2(),now=serverTimestamp(),m={},key=()=>push(ref(db,'vault/entries')).key;
+  const base={amt,date,by:me.id,at:now,...(wClean(f.ref,60)?{ref:wClean(f.ref,60)}:{})};
+  const need=(k,msg)=>{if(!wClean(f[k],200)||wClean(f[k],200).length<2){say(msg);return false}return true};
+  if(f.type==='deposit'){if(!need('purpose','Say what the deposit is for.'))return;
+    m['vault/entries/'+key()]={...base,kind:'deposit',from:'income',to:f.to,purpose:wClean(f.purpose,200),...(wClean(f.party,80)?{party:wClean(f.party,80)}:{})};
+    vtLog(m,'Vault deposit','UGX '+fmt(amt)+' into '+ACCT[f.to],wClean(f.party,80));}
+  else if(f.type==='transfer'){if(f.from===f.to)return say('Choose two different accounts.');if(amt>B.b[f.from])return say(ACCT[f.from]+' only has UGX '+fmt(B.b[f.from])+'.');
+    m['vault/entries/'+key()]={...base,kind:'transfer',from:f.from,to:f.to,purpose:wClean(f.purpose,200)||'Transfer'};
+    vtLog(m,'Vault transfer','UGX '+fmt(amt)+' '+ACCT[f.from]+' → '+ACCT[f.to]);}
+  else if(f.type==='withdraw'){if(!need('party','Say who the money is paid to.')||!need('purpose','Say what it is for.'))return;
+    if(master){if(amt>B.b[f.from])return say(ACCT[f.from]+' only has UGX '+fmt(B.b[f.from])+'.');
+      m['vault/entries/'+key()]={...base,kind:'withdrawal',from:f.from,to:'expense',party:wClean(f.party,80),purpose:wClean(f.purpose,200)};}
+    else{const rid=push(ref(db,'vault/requests')).key;
+      m['vault/requests/'+rid]={amt,from:f.from,purpose:wClean(f.purpose,200),party:wClean(f.party,80),...(wClean(f.contact,80)?{contact:wClean(f.contact,80)}:{}),...(wClean(f.ref,60)?{ref:wClean(f.ref,60)}:{}),status:'pending',by:me.id,at:now};
+      vtLog(m,'Vault withdrawal requested','UGX '+fmt(amt)+' from '+ACCT[f.from]+' to '+wClean(f.party,80),wClean(f.purpose,120));}}
+  else if(f.type==='loan'){if(!need('party','Name the '+(f.dir==='in'?'lender':'borrower')+'.')||!need('purpose','Give the reason.'))return;
+    if(f.dir==='out'&&amt>B.b[f.acct])return say(ACCT[f.acct]+' only has UGX '+fmt(B.b[f.acct])+'.');
+    const lid=push(ref(db,'vault/loans')).key;
+    m['vault/loans/'+lid]={dir:f.dir,party:wClean(f.party,80),principal:amt,reason:wClean(f.purpose,200),...(wClean(f.resolution,120)?{resolution:wClean(f.resolution,120)}:{}),date,...(/^\d{4}-\d{2}-\d{2}$/.test(f.due||'')?{due:f.due}:{}),rate:0,status:'open',by:me.id,at:now};
+    m['vault/entries/'+key()]=f.dir==='in'?{...base,kind:'loan_in',from:'payable',to:f.acct,loanId:lid,party:wClean(f.party,80),purpose:'Loan received: '+wClean(f.purpose,180)}:{...base,kind:'loan_out',from:f.acct,to:'receivable',loanId:lid,party:wClean(f.party,80),purpose:'Loan paid out: '+wClean(f.purpose,180)};}
+  else if(f.type==='repay'){const l=vtLoanStatus(f.loan);if(!l)return say('Choose a loan.');if(amt>l.left)return say('Only UGX '+fmt(l.left)+' is left on this loan.');
+    if(l.dir==='in'&&amt>B.b[f.acct])return say(ACCT[f.acct]+' only has UGX '+fmt(B.b[f.acct])+'.');
+    m['vault/entries/'+key()]=l.dir==='out'?{...base,kind:'repay_in',from:'receivable',to:f.acct,loanId:f.loan,party:l.party,purpose:'Loan repayment from '+l.party}:{...base,kind:'repay_out',from:f.acct,to:'payable',loanId:f.loan,party:l.party,purpose:'Loan repaid to '+l.party};
+    vtLog(m,'Vault loan repayment','UGX '+fmt(amt)+' · '+l.party);}
+  say('Saving…');
+  try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}
+  vtForm=null;drawVault('force');const n=$('vtMsg');if(n){n.className='err ok';n.textContent=master||f.type!=='withdraw'?'Saved.':'Request sent. The master will see it in the Vault.'}
+}
+async function vtReq(action,id){
+  const r=VT.requests[id];if(!r)return;const m={},now=serverTimestamp(),say=t=>{const n=$('vtMsg');if(n){n.className='err'+(t.startsWith('Saved')||t.startsWith('Approved')||t.startsWith('Rejected')||t.startsWith('Paid')||t.startsWith('Cancelled')?' ok':'');n.textContent=t}};
+  const base='vault/requests/'+id+'/';
+  if(action==='approve'){if(!confirm('Approve UGX '+fmt(r.amt)+' from '+ACCT[r.from]+' to '+r.party+' for "'+r.purpose+'"?\n\nApproval is not payment. Mark it as paid out once the money has actually been handed over.'))return;m[base+'status']='approved';m[base+'decidedBy']=me.id;m[base+'decidedAt']=now}
+  else if(action==='reject'){const why=prompt('Why is this request rejected? (required)','');if(why===null)return;if(wClean(why,200).length<3)return say('A reason is needed to reject.');m[base+'status']='rejected';m[base+'decidedBy']=me.id;m[base+'decidedAt']=now;m[base+'reason']=wClean(why,200)}
+  else if(action==='cancel'){if(!confirm('Cancel this request?'))return;m[base+'status']='cancelled';vtLog(m,'Vault request cancelled','UGX '+fmt(r.amt)+' to '+r.party)}
+  else if(action==='paid'){const B=vtBalances();if(r.amt>B.b[r.from])return say(ACCT[r.from]+' only has UGX '+fmt(B.b[r.from])+', so this cannot be paid out yet.');
+    if(!confirm('Mark UGX '+fmt(r.amt)+' to '+r.party+' as paid out from '+ACCT[r.from]+'?\n\nThis records the withdrawal in the ledger.'))return;
+    const eid=push(ref(db,'vault/entries')).key;
+    m['vault/entries/'+eid]={kind:'withdrawal',from:r.from,to:'expense',amt:r.amt,date:today2(),purpose:r.purpose,party:r.party,...(r.ref?{ref:r.ref}:{}),req:id,by:me.id,at:now};
+    m[base+'status']='paid';m[base+'entryId']=eid;m[base+'paidAt']=now;vtLog(m,'Vault withdrawal paid out','UGX '+fmt(r.amt)+' to '+r.party,r.purpose)}
+  try{await update(ref(db),m);drawVault('force');say({approve:'Approved.',reject:'Rejected.',cancel:'Cancelled.',paid:'Paid out and recorded.'}[action])}catch(err){say('Could not save: '+err.message)}
+}
+async function vtReverse(id){
+  const e=VT.entries[id];if(!e)return;
+  if(!confirm('Reverse this '+(VKIND[e.kind]||'entry').toLowerCase()+' of UGX '+fmt(e.amt)+'?\n\nA mirror entry is added and the original stays in the ledger. This cannot be undone.'))return;
+  const rid=push(ref(db,'vault/entries')).key,m={};
+  m['vault/entries/'+rid]={kind:'reversal',from:e.to,to:e.from,amt:e.amt,date:today2(),purpose:'Reversal of: '+String(e.purpose||'').slice(0,180),reverses:id,by:me.id,at:serverTimestamp()};
+  m['vault/reversed/'+id]=rid;
+  try{await update(ref(db),m);drawVault('force');const n=$('vtMsg');if(n){n.className='err ok';n.textContent='Reversed. The original stays in the ledger.'}}catch(err){const n=$('vtMsg');if(n){n.className='err';n.textContent='Could not reverse: '+err.message}}
+}
+async function vtOpening(){
+  const say=t=>{const n=$('vtOpenMsg');if(n)n.textContent=t};
+  if(($('vtOpenPhrase').value||'').trim()!=='RECORD OPENING BALANCES')return say('Type the phrase exactly to confirm.');
+  const m={},now=serverTimestamp(),date=today2();
+  m['vault/loans/L-national']={dir:'out',party:'National Student Council',principal:50000,reason:'Interest-free loan owed to AKHS Student Council (opening balance)',date,rate:0,status:'open',opening:true,by:me.id,at:now};
+  OPENING.forEach(o=>{m['vault/entries/'+o.id]={kind:'opening',from:'opening',to:o.to,amt:o.amt,date,purpose:o.purpose,...(o.ref?{ref:o.ref}:{}),...(o.loanId?{loanId:o.loanId}:{}),by:me.id,at:now}});
+  say('Saving…');
+  try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'Refused: the opening balances may already be recorded. Nothing was duplicated.':'Could not save: '+err.message)}
+}
+async function vtSetPin(){
+  const a=($('vtNewPin').value||'').trim(),b=($('vtNewPin2').value||'').trim(),say=t=>{const n=$('vtSetMsg');if(n)n.textContent=t};
+  if(!/^\d{4}$/.test(a))return say('The PIN must be exactly 4 digits.');if(a!==b)return say('The two PINs do not match.');
+  const salt=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  try{await set(ref(db,'vault/pin'),{hash:await vtHash(salt,a),salt,by:me.id,at:serverTimestamp()});say('Vault PIN saved.');$('vtNewPin').value='';$('vtNewPin2').value=''}catch(err){say('Could not save the PIN: '+err.message)}
+}
+$('vaultBox').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const d=b.dataset;
+  if(d.pin!=null){if(d.pin==='⌫')vtPin=vtPin.slice(0,-1);else if(vtPin.length<4)vtPin+=d.pin;const dots=document.querySelectorAll('.pin-dots i');dots.forEach((x,i)=>x.classList.toggle('on',i<vtPin.length));if(vtPin.length===4)vtTryPin();return}
+  if(d.vt==='open'){vtOpen();return}
+  if(d.vt==='skip'){try{localStorage.setItem('akiba.vault.skip','1')}catch(x){}vtAnim=false;drawVault();return}
+  if(d.vt==='lock'){vtUnlockedAt=0;try{sessionStorage.removeItem('akiba.vault.'+me.id)}catch(x){}drawVault();return}
+  if(d.vt==='setpin'){vtSetPin();return}
+  if(d.vt==='opening'){vtOpening();return}
+  if(d.vt==='cancel'){vtForm=null;drawVault('force');return}
+  if(d.vt==='save'){vtSave();return}
+  if(d.vtf){const first=Object.keys(VT.loans).find(k=>{const l=vtLoanStatus(k);return l&&l.status==='open'&&l.left>0&&(l.dir==='out'||level==='master')});vtForm={type:d.vtf,to:'cash',from:'cash',acct:'cash',dir:'out',loan:first||'',date:today2()};drawVault('force');const a=$('vt_amt');if(a)a.focus();return}
+  if(d.vtset){vtForm[d.vtset]=d.v;drawVault('force');return}
+  if(d.vtreq){vtReq(d.vtreq,d.id);return}
+  if(d.vtrev){vtReverse(d.vtrev);return}
+  if(d.vtpg){vtPage=Math.max(0,vtPage+Number(d.vtpg));drawVault('force');return}
+});
+$('vaultBox').addEventListener('input',e=>{const k=e.target.dataset.vtfIn;if(!k||!vtForm)return;vtForm[k]=e.target.value;if(k==='amt'){const s=document.querySelector('#vaultBox [data-vt="save"]');if(s){const x=v2Ugx(e.target.value);s.textContent=x.err||!x.n?'Enter an amount':vtVerb(vtForm,x.n)}}});
+$('vaultBox').addEventListener('change',e=>{const k=e.target.dataset.vtfIn;if(k&&vtForm)vtForm[k]=e.target.value});
+document.addEventListener('keydown',e=>{if(curPage!=='vault'||vtUnlocked()||!VT.pin||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName))return;if(/^\d$/.test(e.key)&&vtPin.length<4){vtPin+=e.key}else if(e.key==='Backspace'){vtPin=vtPin.slice(0,-1)}else return;document.querySelectorAll('.pin-dots i').forEach((x,i)=>x.classList.toggle('on',i<vtPin.length));if(vtPin.length===4)vtTryPin()});
 
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
