@@ -612,6 +612,70 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 @media(max-width:899px){#pgChat #chatPanel{height:calc(100dvh - 200px - env(safe-area-inset-bottom,0px));min-height:360px}}
 /* ── Dashboard v1 and Students (G1) ── */
 .home-grid{display:grid;gap:16px}
+/* ── Dashboard ── chart colours checked with the colour-blindness / contrast validator for both themes */
+:root{--s-vault:#a9822f;--s-coll:#2a78d6;--ac-cash:#a9822f;--ac-mtn:#2a78d6;--ac-airtel:#1baf7a;--ac-bank:#6250d6}
+:root[data-theme="dark"]{--s-vault:#b08a35;--s-coll:#3987e5;--ac-cash:#b08a35;--ac-mtn:#3987e5;--ac-airtel:#199e70;--ac-bank:#9085e9}
+.hm{display:grid;gap:16px;container-type:inline-size}.hm-intro{margin:0}
+.hm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@container (max-width:860px){.hm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hm-kpi{position:relative;display:grid;gap:6px;align-content:start;padding:16px;margin:0;min-width:0}
+.hm-kh{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;font-weight:600;padding-right:44px}
+.hm-ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--accentsoft);color:var(--bright)}
+.hm-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hm-kv{font-size:clamp(19px,2.3vw,26px);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}
+.hm-kpi small{color:var(--mute);font-size:13px}.hm-kpi .pbar{margin-top:4px}
+.hm-kpi.warn .hm-ic{background:var(--fubg);color:var(--fu)}.hm-kpi.warn .hm-kv{color:var(--fu)}
+.hm-kpi.muted .hm-kv{font-size:18px;color:var(--mute)}
+.hm-ring{position:absolute;top:12px;right:12px;width:46px;height:46px}.hm-ring circle{fill:none;stroke:var(--line);stroke-width:3.4}
+.hm-ring circle.on{stroke:var(--bright);stroke-linecap:round;transform:rotate(-90deg);transform-origin:18px 18px}.hm-ring text{font-size:8.5px;font-weight:700;fill:var(--ink)}
+.hm-main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:16px;align-items:start}
+@container (max-width:860px){.hm-main{grid-template-columns:minmax(0,1fr)}.hm-side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+.hm-chart{margin:0;min-width:0}
+.hm-ch .seg.hm-rng{flex:none}.hm-ch .seg.hm-rng button{padding:5px 12px;min-height:32px;min-width:0;font-size:13px}.hm-ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.hm-ch h2{margin:0}.hm-ch p{margin:2px 0 0;font-size:14px}
+.hm-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:13px;color:var(--mute)}.hm-lg{display:inline-flex;align-items:center;gap:6px}.hm-lg b{color:var(--ink);font-variant-numeric:tabular-nums}
+.hm-lg i,.hm-tip i{display:inline-block;width:14px;height:3px;border-radius:2px;flex:none}
+.sw-vault{background:var(--s-vault)}.sw-coll{background:var(--s-coll)}
+.hm-plot{position:relative;min-height:220px}
+.hm-svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.hm-grid{stroke:var(--line);stroke-width:1}
+.hm-ax{fill:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
+.hm-line{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.hm-line.s-vault,.hm-end.s-vault,.hm-cd.s-vault{stroke:var(--s-vault)}.hm-line.s-coll,.hm-end.s-coll,.hm-cd.s-coll{stroke:var(--s-coll)}
+.hm-end,.hm-cd{fill:var(--card);stroke-width:2.5;transform-box:fill-box;transform-origin:center}
+.gs-vault{stop-color:var(--s-vault)}.gs-coll{stop-color:var(--s-coll)}
+.hm-area.a-vault{fill:url(#hmg-vault)}.hm-area.a-coll{fill:url(#hmg-coll)}
+.hm-endl{fill:var(--ink);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.hm-cl{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.hm-hit{fill:transparent;cursor:crosshair}
+.hm-tip{position:absolute;top:6px;min-width:180px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);font-size:13px;display:grid;gap:4px;pointer-events:none;z-index:2}
+.hm-tip[hidden]{display:none}.hm-tip span{display:flex;align-items:center;gap:6px;color:var(--mute)}.hm-tip em{margin-left:auto;font-style:normal;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;padding-left:12px}
+.hm-anim .hm-area{animation:hmFade .9s .8s both}.hm-anim .hm-end,.hm-anim .hm-endl{animation:hmPop .45s 1.6s both}
+@keyframes hmFade{from{opacity:0}to{opacity:1}}@keyframes hmPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+.hm-empty{display:grid;place-items:center;align-content:center;gap:4px;min-height:200px;text-align:center}
+.hm-det{margin-top:8px;font-size:14px}.hm-det summary{cursor:pointer;color:var(--mute)}
+.hm-tbl{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}.hm-tbl th,.hm-tbl td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.hm-tbl th:first-child,.hm-tbl td:first-child{text-align:left}
+.hm-side{display:grid;gap:16px;min-width:0}.hm-side .card{margin:0}.hm-side h2{margin:0 0 8px}
+.hm-stack{display:flex;gap:2px;height:14px;margin:4px 0 10px}.hm-stack i{display:block;min-width:4px;border-radius:2px}.hm-stack i:first-child{border-top-left-radius:7px;border-bottom-left-radius:7px}.hm-stack i:last-child{border-top-right-radius:7px;border-bottom-right-radius:7px}
+.ac-cash{background:var(--ac-cash)}.ac-mtn{background:var(--ac-mtn)}.ac-airtel{background:var(--ac-airtel)}.ac-bank{background:var(--ac-bank)}
+.hm-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.hm-row span{display:flex;align-items:center;gap:8px;color:var(--mute);min-width:0}.hm-row b{font-variant-numeric:tabular-nums;text-align:right}.hm-row small{color:var(--mute);min-width:34px;text-align:right}
+.hm-row .sw{width:10px;height:10px;border-radius:3px;flex:none}.hm-row.warn b{color:var(--fu)}.hm-sub{font-size:13px}
+.hm-h{margin:6px 0 -4px;font-size:18px}
+.hm-evs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}.hm-evs .card{margin:0}
+.hm-evh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.hm-evh h3{margin:0}
+.hm-evv{margin:10px 0 6px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.hm-evv b{font-size:22px;font-variant-numeric:tabular-nums}
+.hm-cls{margin-top:8px}.hm-cls summary{cursor:pointer;color:var(--mute);font-size:14px}
+body.boot-anim #pgHome .card{animation:none}
+.hm-in>*{animation:hmUp .5s cubic-bezier(.2,.7,.2,1) both}
+.hm-in>*:nth-child(2){animation-delay:.03s}.hm-in>*:nth-child(3){animation-delay:.07s}.hm-in>*:nth-child(4){animation-delay:.12s}.hm-in>*:nth-child(5){animation-delay:.17s}.hm-in>*:nth-child(6){animation-delay:.2s}.hm-in>*:nth-child(7){animation-delay:.23s}
+@keyframes hmUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hm-skel .sk{position:relative;overflow:hidden;margin:0}.hm-kpi.sk{min-height:112px}
+.hm-kpi.sk i,.hm-kpi.sk b{display:block;border-radius:6px;background:var(--panel)}.hm-kpi.sk i{height:12px;width:55%}.hm-kpi.sk b{height:26px;width:75%;margin:6px 0}
+.sk-chart,.sk-side{min-height:320px}
+.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);transform:translateX(-100%);animation:skSh 1.3s infinite}
+:root[data-theme="dark"] .sk::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent)}
+@keyframes skSh{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.hm-in>*,.hm-anim .hm-area,.hm-anim .hm-end,.hm-anim .hm-endl,.sk::after{animation:none}}
 .now{display:flex;gap:10px;align-items:center;padding:14px 16px;border-radius:12px;background:var(--panel);font-weight:600}
 .now.fu{background:var(--fubg);color:var(--fu)}.now a{margin-left:auto;color:inherit}
 .cards4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -743,8 +807,7 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 .vt-coins{display:block;width:100%;height:210px;margin-top:12px;border-radius:14px;background:linear-gradient(180deg,var(--panel),var(--bg));box-shadow:inset 0 2px 10px rgba(0,0,0,.09),inset 0 0 0 1px var(--line);touch-action:none;cursor:grab}
 @media(max-width:600px){.vt-coins{height:190px}}
 .vt-map{display:flex;height:14px;border-radius:99px;overflow:hidden;margin-top:12px;gap:2px}.vt-map i{display:block;min-width:4px}
-.m-cash{background:#a9822f}.m-mtn{background:#d9bb6e}.m-airtel{background:#6b6558}.m-bank{background:#1f1d19}
-:root[data-theme="dark"] .m-bank{background:#f3f0e8}
+.m-cash{background:var(--ac-cash)}.m-mtn{background:var(--ac-mtn)}.m-airtel{background:var(--ac-airtel)}.m-bank{background:var(--ac-bank)}
 .vt-form{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.vt-form h3{margin:0 0 4px}
 .vt-req,.vt-ent{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
 .vt-req>div:first-child,.vt-ent>div:first-child{min-width:0;flex:1 1 260px;display:grid;gap:2px}.vt-req small,.vt-ent small{color:var(--mute);font-size:14px}.vt-req .badge{justify-self:start;margin-top:4px}
@@ -753,7 +816,10 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 .vt-den label span{font-weight:600;font-variant-numeric:tabular-nums}.vt-den label b{font-weight:500;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums;font-size:14px}.vt-den input{min-width:0;width:100%;text-align:center;padding:7px 8px}.vt-den label{margin:0}
 .vt-tick{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.vt-tick input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--bright)}.vt-tick span{display:grid;gap:2px;min-width:0}.vt-tick small{color:var(--mute);font-size:14px}
 .vt-rc{display:flex;gap:8px;flex:1 1 240px}.vt-rc input{min-width:0;flex:1}
-@media(prefers-reduced-motion:reduce){.pin-dots.shake{animation:none}}
+.dlr-ov{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;background:rgba(17,16,14,.45);animation:dlrIn .18s ease-out}
+.dlr-box{width:min(420px,100%);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.3)}.dlr-box h3{margin:0 0 6px}.dlr-box p.mute{margin:0 0 10px;font-size:14px}.dlr-box textarea{width:100%;min-height:76px}
+@keyframes dlrIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pin-dots.shake{animation:none}.dlr-ov{animation:none}}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -1554,7 +1620,12 @@ function showLogin(msg){
 }
 
 
-const bind=(path,fn)=>unsubs.push(onValue(ref(db,path),s=>fn(s.val()),e=>console.warn(path,e.message)));
+// Sign-in "first data" gate: the Dashboard waits until every path subscribed at sign-in has answered once
+// (at most 4 seconds), then draws once, instead of redrawing as each piece arrives.
+let bootDone=true,bootWait=new Set(),bootTimer=0;
+function bootArrive(p){if(bootDone||!bootWait.delete(p)||bootWait.size)return;bootFinish()}
+function bootFinish(){if(bootDone)return;bootDone=true;clearTimeout(bootTimer);if(curPage==='home')drawHome()}
+const bind=(path,fn)=>{if(!bootDone)bootWait.add(path);unsubs.push(onValue(ref(db,path),s=>{fn(s.val());bootArrive(path)},e=>{console.warn(path,e.message);bootArrive(path)}))};
 function stopSession(){
   unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[];chatPairs.clear();chatMsgsData=[];typingData={};sendTyping(false);
   rosterByCls={};archivedByCls={};archivedStu=[];contribsByCls={};logRaw={};presence={};team=[];accounts=[];
@@ -1585,6 +1656,7 @@ function loadTheme(){
 }
 function startSession(uid,p){
   level=p.level||'';role=level;bootedAt=Date.now();
+  bootDone=false;bootWait.clear();clearTimeout(bootTimer);bootTimer=setTimeout(bootFinish,4000);{const ph=$('pgHome');if(ph)ph.innerHTML=''}
   // Entrance animations (.card, rows, tiles, donut, badges) are scoped to
   // body.boot-anim so they play once on first paint only. Without this,
   // every live Firebase update re-ran drawAll() and replayed every
@@ -1629,8 +1701,8 @@ function startSession(uid,p){
   bindLedger();bindVault();
   if(level==='master'||level==='admin'){
     bind('presence',v=>{presence=v||{};drawPeople()});
-    unsubs.push(onValue(query(ref(db,'treasury/log'),limitToLast(500)),
-      s=>{logRaw=s.val()||{};loadLogs()},e=>console.warn('log',e.message)));
+    bootWait.add('log');unsubs.push(onValue(query(ref(db,'treasury/log'),limitToLast(500)),
+      s=>{logRaw=s.val()||{};loadLogs();bootArrive('log')},e=>{console.warn('log',e.message);bootArrive('log')}));
   }
   goOnline(uid);
   recordSignIn('in');
@@ -2417,7 +2489,7 @@ function route(){
   curPage=p;
   document.querySelectorAll('#admin [data-page]').forEach(x=>x.hidden=x.dataset.page!==p);
   $('pTitle').textContent=PAGES[p];document.title=PAGES[p]+' · AKIBA';markNav(p);
-  if(p==='home')drawHome();
+  if(p==='home'){if(!vtSkip()){hmAnim=true;hmChartKey=''}drawHome()}
   if(p==='students')drawStudents();
   if(p==='archive')drawArchive();
   if(p==='balances')drawBalances();
@@ -2441,36 +2513,163 @@ const HOME_INTRO={
   admin:'You can see every class and manage events. Accounts, roles and security settings belong to the master admin.',
   rep:'You can record payments for your own class. Other classes are not shown to you.'
 };
-function drawHome(){
+// ── Dashboard (Home) ──
+// Drawn ONCE the first batch of data has arrived (or after 4 seconds), so it no longer flickers while data
+// streams in at sign-in. After that, only the parts whose content changed are redrawn, and the money chart
+// animates once per visit.
+let hmT=0,hmAnim=true,hmRange='all',hmChartKey='',hmKpiDone=false,hmRO=null;
+function drawHome(){clearTimeout(hmT);hmT=setTimeout(drawHomeNow,60)}
+const hmPut=(id,html)=>{const n=$(id);if(!n||n._h===html)return false;n.innerHTML=html;n._h=html;return true};
+const fmtK=n=>{const a=Math.abs(n),s=n<0?'-':'';return s+(a>=1e6?(+(a/1e6).toFixed(a>=1e7?0:1))+'M':a>=1e3?(+(a/1e3).toFixed(a>=1e5?0:1))+'k':String(Math.round(a)))};
+const HM_IC={
+  wallet:'<svg viewBox="0 0 24 24"><path d="M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path d="M3 7V6a2 2 0 0 1 2-2h11"/><circle cx="16.5" cy="13.5" r="1.3"/></svg>',
+  coins:'<svg viewBox="0 0 24 24"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.6-2.4-2.9-5.5-3"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.8"/></svg>',
+  flag:'<svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>'};
+function hmSkeleton(){return `<div class="hm hm-skel" aria-busy="true" aria-label="Loading the dashboard"><div class="hm-kpis">${'<div class="card hm-kpi sk"><i></i><b></b><i></i></div>'.repeat(4)}</div><div class="hm-main"><div class="card sk sk-chart"></div><div class="card sk sk-side"></div></div></div>`}
+
+// ---- money over time: daily points; flat until something changes ----
+const HM_DAY=864e5;
+const hmDay=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).getTime()};
+function hmBuild(deltas){
+  const days=[...deltas.keys()].sort((x,y)=>x-y);if(!days.length)return [];
+  const pts=[[days[0]-HM_DAY,0]];let v=0;
+  days.forEach(t=>{if(t-HM_DAY>pts[pts.length-1][0])pts.push([t-HM_DAY,v]);v+=deltas.get(t);pts.push([t,v])});
+  const t0=hmDay(today());if(t0>pts[pts.length-1][0])pts.push([t0,v]);return pts;
+}
+function hmSeries(){
+  const out=[];
+  if(isStaffAdmin()&&vaultReady()){const m=new Map();Object.values(VT.entries).forEach(e=>{if(!e||!/^\d{4}-\d\d-\d\d$/.test(e.date||''))return;const d=(LIQ.includes(e.to)?1:0)-(LIQ.includes(e.from)?1:0);if(!d)return;const t=hmDay(e.date);m.set(t,(m.get(t)||0)+d*(Number(e.amt)||0))});
+    const p=hmBuild(m);if(p.length)out.push({k:'vault',name:'Vault money',p})}
+  const m2=new Map();(level==='rep'?[me.cls]:CLASSES).forEach(c=>{const P=LG.payments[c]||{},R=LG.reversed[c]||{};
+    Object.entries(P).forEach(([sid,o])=>Object.entries(o||{}).forEach(([pid,x])=>{if(!x||x.kind!=='pay'||!x.at||(R[sid]&&R[sid][pid]))return;const d=new Date(Number(x.at)),t=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();m2.set(t,(m2.get(t)||0)+(Number(x.amt)||0))}))});
+  const p2=hmBuild(m2);if(p2.length)out.push({k:'coll',name:level==='rep'?'Collected in '+me.cls:'Collections recorded',p:p2});
+  return out;
+}
+function hmClip(p,from){if(!from)return p;const out=[];let last=null;for(const q of p){if(q[0]<from)last=q;else out.push(q)}if(last&&(!out.length||out[0][0]>from))out.unshift([from,last[1]]);return out}
+// smooth line that never overshoots (monotone cubic), so a balance never appears to dip or spike falsely
+function hmPath(P){
+  const n=P.length,f=v=>v.toFixed(1);if(!n)return '';if(n===1)return `M${f(P[0][0])},${f(P[0][1])}`;
+  const dx=[],m=[],t=[];for(let i=0;i<n-1;i++){dx[i]=P[i+1][0]-P[i][0];m[i]=dx[i]?(P[i+1][1]-P[i][1])/dx[i]:0}
+  t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:3*(dx[i-1]+dx[i])/((2*dx[i]+dx[i-1])/m[i-1]+(dx[i]+2*dx[i-1])/m[i]);
+  let d=`M${f(P[0][0])},${f(P[0][1])}`;
+  for(let i=0;i<n-1;i++){const h=dx[i]/3;d+=`C${f(P[i][0]+h)},${f(P[i][1]+t[i]*h)} ${f(P[i+1][0]-h)},${f(P[i+1][1]-t[i+1]*h)} ${f(P[i+1][0])},${f(P[i+1][1])}`}
+  return d;
+}
+const hmAt=(p,t)=>{let v=null;for(const q of p){if(q[0]<=t)v=q[1];else break}return v};
+const hmDate=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+function hmChart(series,animate){
+  const card=$('hmChartCard');if(!card)return;
+  const plot=card.querySelector('.hm-plot');const W=Math.max(260,Math.round((plot&&plot.clientWidth)||card.clientWidth-32));
+  const H=W<520?220:270,L=46,R=14,T=16,B=28,today0=hmDay(today());
+  const from=hmRange==='all'?0:today0-({m1:30,m3:91,y1:365}[hmRange]||0)*HM_DAY;
+  const S=series.map(s=>({...s,p:hmClip(s.p,from)})).filter(s=>s.p.length);
+  const key=JSON.stringify([W,hmRange,S.map(s=>[s.k,s.p])]);if(key===hmChartKey&&!animate)return;hmChartKey=key;
+  const legend=$('hmLegend'),body=card.querySelector('.hm-plot'),tbl=$('hmTable');
+  if(!S.length){legend.innerHTML='';body.innerHTML=`<div class="hm-empty"><b>No money movements yet</b><span class="mute">The chart fills in as ${isStaffAdmin()?'Vault entries and payments':'payments'} are recorded.</span></div>`;tbl.innerHTML='';return}
+  let t0=Math.min(...S.map(s=>s.p[0][0])),t1=Math.max(today0,...S.map(s=>s.p[s.p.length-1][0]));if(t1-t0<HM_DAY*6)t0=t1-HM_DAY*6;
+  const vmax=Math.max(1,...S.flatMap(s=>s.p.map(q=>q[1]))),raw=vmax/4,pw=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,2.5,5,10].map(k=>k*pw).find(k=>k>=raw)||10*pw,ymax=Math.ceil(vmax/st)*st;
+  const X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=v=>T+(1-v/ymax)*(H-T-B);
+  let g='';for(let v=0;v<=ymax+1e-9;v+=st)g+=`<line class="hm-grid" x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="hm-ax" x="${L-8}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end">${fmtK(v)}</text>`;
+  const span=t1-t0,nt=W<420?3:5;for(let i=0;i<nt;i++){const t=t0+span*i/(nt-1);g+=`<text class="hm-ax" x="${X(t).toFixed(1)}" y="${H-8}" text-anchor="${i===0?'start':i===nt-1?'end':'middle'}">${new Date(t).toLocaleDateString('en-GB',span>300*HM_DAY?{month:'short',year:'2-digit'}:{day:'numeric',month:'short'})}</text>`}
+  // end labels beside each line's last point; nudged apart if they would touch
+  const ends=S.map(s=>{const q=s.p[s.p.length-1];return {k:s.k,x:X(q[0]),y:Y(q[1]),v:q[1]}}).sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<16)ends[i].y=ends[i-1].y+16;
+  const lines=S.map(s=>{const P=s.p.map(q=>[X(q[0]),Y(q[1])]),d=hmPath(P),last=P[P.length-1];
+    return `<path class="hm-area a-${s.k}" d="${d}L${last[0].toFixed(1)},${Y(0).toFixed(1)}L${P[0][0].toFixed(1)},${Y(0).toFixed(1)}Z"/><path class="hm-line s-${s.k}" d="${d}"/><circle class="hm-end s-${s.k}" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4.5"/>`}).join('');
+  body.innerHTML=`<svg class="hm-svg${animate?' hm-anim':''}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(S.map(s=>s.name+' now UGX '+fmt(s.p[s.p.length-1][1])).join('; '))}">
+    <defs>${S.map(s=>`<linearGradient id="hmg-${s.k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="gs-${s.k}" stop-opacity=".22"/><stop offset="1" class="gs-${s.k}" stop-opacity="0"/></linearGradient>`).join('')}</defs>
+    ${g}${lines}${ends.map(e=>`<text class="hm-endl" x="${Math.min(e.x-8,W-R-2).toFixed(1)}" y="${(e.y-9).toFixed(1)}" text-anchor="end">${fmtK(e.v)}</text>`).join('')}
+    <g class="hm-cross" style="display:none"><line class="hm-cl" y1="${T}" y2="${H-B}"/>${S.map(s=>`<circle class="hm-cd s-${s.k}" r="5"/>`).join('')}</g>
+    <rect class="hm-hit" x="${L}" y="0" width="${W-L-R}" height="${H}"/></svg><div class="hm-tip" role="status" aria-live="polite" hidden></div>`;
+  legend.innerHTML=S.map(s=>`<span class="hm-lg"><i class="sw-${s.k}"></i>${esc(s.name)} <b>UGX ${fmt(s.p[s.p.length-1][1])}</b></span>`).join('');
+  // the numbers as a table (for screen readers and anyone who prefers figures)
+  const rowsT=[...new Set(S.flatMap(s=>s.p.map(q=>q[0])))].sort((a,b)=>b-a).slice(0,40);
+  tbl.innerHTML=`<table class="hm-tbl"><thead><tr><th>Date</th>${S.map(s=>`<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>${rowsT.map(t=>`<tr><td>${hmDate(t)}</td>${S.map(s=>{const v=hmAt(s.p,t);return `<td>${v==null?'—':'UGX '+fmt(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+  const svg=body.querySelector('svg');
+  if(animate){svg.querySelectorAll('.hm-line').forEach(p=>{const len=p.getTotalLength();p.style.strokeDasharray=len;p.style.strokeDashoffset=len;p.getBoundingClientRect();p.style.transition='stroke-dashoffset 1.7s cubic-bezier(.65,0,.35,1)';p.style.strokeDashoffset='0';setTimeout(()=>{p.style.strokeDasharray='';p.style.transition=''},1800)})}
+  // crosshair + tooltip
+  const cross=svg.querySelector('.hm-cross'),tip=body.querySelector('.hm-tip'),cl=cross.querySelector('.hm-cl'),dots=[...cross.querySelectorAll('.hm-cd')];
+  const move=ev=>{const r=svg.getBoundingClientRect(),sx=(ev.clientX-r.left)*W/r.width;let t=t0+(sx-L)/(W-L-R)*(t1-t0);t=Math.round((t-t0)/HM_DAY)*HM_DAY+t0;t=Math.max(t0,Math.min(t1,t));
+    const xx=X(t);cross.style.display='';cl.setAttribute('x1',xx);cl.setAttribute('x2',xx);
+    const vals=S.map((s,i)=>{const v=hmAt(s.p,t);if(v==null){dots[i].style.display='none'}else{dots[i].style.display='';dots[i].setAttribute('cx',xx);dots[i].setAttribute('cy',Y(v))}return v});
+    tip.hidden=false;tip.innerHTML=`<b>${hmDate(t)}</b>${S.map((s,i)=>`<span><i class="sw-${s.k}"></i>${esc(s.name)}<em>${vals[i]==null?'—':'UGX '+fmt(vals[i])}</em></span>`).join('')}`;
+    const px=xx*r.width/W,tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-tw,px+12>r.width-tw?px-tw-12:px+12))+'px'};
+  const hide=()=>{cross.style.display='none';tip.hidden=true};
+  const hit=svg.querySelector('.hm-hit');hit.addEventListener('pointermove',move);hit.addEventListener('pointerdown',move);hit.addEventListener('pointerleave',hide);
+}
+
+function drawHomeNow(){
   const el=$('pgHome');if(!el||!me.id||$('admin').hidden)return;
-  const a=isStaffAdmin(),act=events.filter(e=>!e.archived&&e.classes);
-  const D=act.filter(e=>!(level==='rep'&&isV2(e)&&e.stage==='draft')).map(e=>({e,d:isV2(e)?v2Summary(e):sheetData(e),dl:dlCountdown(e)}));
-  const sum=k=>D.reduce((s,x)=>s+x.d[k],0),rec=sum('tot'),full=sum('full'),inc=sum('stN'),fu=sum('fuN'),fuAmt=sum('fuAmt');
-  const now=fu?`<div class="now fu" role="status">${fu} student${fu===1?' has a balance':'s have balances'} requiring follow-up · UGX ${fmt(fuAmt)}<a href="#/contributions">View balances</a></div>`
-    :'<div class="now" role="status">Nothing needs action right now.</div>';
-  const cards=[['Recorded','UGX '+fmt(rec),act.length?'Across '+act.length+' active collection'+(act.length===1?'':'s'):'No active collections'],
-    ['Fully recorded',full+' of '+inc,inc?(inc-full)+' remaining':'No students included yet'],
-    ['Needs follow-up',String(fu),fu?'After deadline + grace':'None']];
-  if(a){const VB=vaultReady()?vtBalances():null;cards.push(VB?['Available funds','UGX '+fmt(VB.spendable),'Spendable now, from the Vault'+(VB.committed?' · UGX '+fmt(VB.committed)+' set aside':'')]:['Available funds','Not available yet','Shown once the Vault has entries',1])}
-  const evHtml=D.map(({e,d,dl})=>{
-    const tgt=d.effectiveTarget,fresh=isV2(e)?!v2HasActivity(e):!contribs.some(x=>x.e===e.id&&(x.a>0||x.w||x.np));
-    const classes=CL(e).map(c=>{const b=d.by[c];if(!b)return '';const n=b.st.length;
-      return `<div class="prow"><b>${esc(c)}${level==='rep'&&repSec()&&SPL_CLS(c)?' · Section '+esc(repSec()):''}</b><span class="num">${b.full} of ${n} fully recorded · UGX ${fmt(b.got)}</span><div class="pbar" aria-hidden="true"><i style="width:${n?b.full/n*100:0}%"></i></div></div>`}).join('');
-    return `<div class="card evc"><h3>${esc(e.name)}</h3><p class="mute">${esc(dl?dl.label:'No payment deadline set')}</p>
-      ${fresh?`<p>No payments recorded yet. ${d.stN} student${d.stN===1?'':'s'} included · 0 fully recorded · UGX 0 recorded.</p>`
-        :`<p><b>UGX ${fmt(d.tot)}</b> recorded${tgt?' of UGX '+fmt(tgt)+' target':''}</p>${tgt?`<div class="pbar" aria-hidden="true"><i style="width:${Math.min(100,d.tot/tgt*100)}%"></i></div>`:''}
-        <p style="margin-top:8px">${d.full} fully recorded, ${d.stN-d.full} remaining${d.fuN?` · <span class="st-fu">${d.fuN} need${d.fuN===1?'s':''} follow-up</span>`:''}</p>`}
-      ${classes}
-      <div class="acts"><button class="btn" type="button" data-home-ev="${esc(e.id)}">${fresh?'Record a payment':'Open in Contributions'}</button></div></div>`}).join('');
-  const empty=act.length?'':`<div class="card empty"><h2>No active collections</h2><p class="mute">${a?'Create an event to start a collection.':'There are no active collections for your class yet.'} Nothing needs action right now.</p>${a?'<a class="btn" href="#/events">Go to Events</a>':''}</div>`;
-  let recent='';
-  if(a){
-    const L=Object.values(logRaw).filter(l=>l&&(l.role!=='file'||level==='master')).sort((x,y)=>(Date.parse(y.time)||0)-(Date.parse(x.time)||0)).slice(0,6);
-    recent=`<div class="card recent"><h2>Recent changes</h2>${L.length?'<ul>'+L.map(l=>`<li><b>${esc(l.who||'')}</b> · ${esc(l.action||'')}${l.event?' · '+esc(l.event):''}${l.summary?'<br><span class="mute">'+esc(l.summary)+'</span>':''}<br><span class="mute">${esc(when(Date.parse(l.time)||0))}</span></li>`).join('')+'</ul>':'<p class="mute">No changes by admins or class reps yet.</p>'}<a class="btn ghost" href="#/activity" style="margin-top:8px;display:inline-flex;align-items:center;text-decoration:none">View all activity</a></div>`;
+  if(!bootDone){if(!el.querySelector('.hm-skel'))el.innerHTML=hmSkeleton();return}
+  const a=isStaffAdmin(),first=!$('hmRoot');
+  if(first){
+    el.innerHTML=`<div class="hm${vtSkip()?'':' hm-in'}" id="hmRoot"><p class="mute hm-intro" id="hmIntro"></p><div id="hmNow"></div><div class="hm-kpis" id="hmKpi"></div>
+      <div class="hm-main"><section class="card hm-chart" id="hmChartCard" aria-labelledby="hmChartT"><div class="hm-ch"><div><h2 id="hmChartT">Money over time</h2><p class="mute">${a?'Money in the Vault accounts, and payments recorded for collections':'Payments recorded for your class'}</p></div>
+        <div class="seg small hm-rng" role="group" aria-label="Time range">${[['m1','1M'],['m3','3M'],['y1','1Y'],['all','All']].map(([k,t])=>`<button type="button" data-hmr="${k}"${hmRange===k?' class="on"':''} aria-pressed="${hmRange===k}">${t}</button>`).join('')}</div></div>
+        <div class="hm-legend" id="hmLegend"></div><div class="hm-plot"></div><details class="hm-det"><summary>Show the numbers</summary><div id="hmTable"></div></details></section>
+        <div class="hm-side" id="hmSide"></div></div>
+      <h2 class="hm-h">Collections</h2><div class="hm-evs" id="hmEvents"></div><div id="hmRecent"></div></div>`;
+    hmAnim=!vtSkip();hmChartKey='';hmKpiDone=false;
+    if(hmRO)hmRO.disconnect();
+    if(window.ResizeObserver){let w=0;hmRO=new ResizeObserver(en=>{const nw=Math.round(en[0].contentRect.width);if(Math.abs(nw-w)>8){w=nw;requestAnimationFrame(()=>hmChart(hmSeries(),false))}});hmRO.observe($('hmChartCard'))}
   }
-  el.innerHTML=`<div class="home-grid"><p class="mute">${esc(HOME_INTRO[level]||'')}</p>${now}<div class="cards4">${cards.map(c=>`<div class="mcard"><span>${c[0]}</span><b${c[3]?' class="txt"':''}>${c[1]}</b><small>${c[2]}</small></div>`).join('')}</div>${empty}${evHtml}${recent}</div>`;
+  const act=events.filter(e=>!e.archived&&e.classes);
+  const D=act.filter(e=>!(level==='rep'&&isV2(e)&&e.stage==='draft')).map(e=>({e,d:isV2(e)?v2Summary(e):sheetData(e),dl:dlCountdown(e)}));
+  const sum=k=>D.reduce((s,x)=>s+x.d[k],0),rec=sum('tot'),full=sum('full'),inc=sum('stN'),fu=sum('fuN'),fuAmt=sum('fuAmt'),tgt=D.reduce((s,x)=>s+(x.d.effectiveTarget||0),0);
+  hmPut('hmIntro',esc(HOME_INTRO[level]||''));
+  hmPut('hmNow',fu?`<div class="now fu" role="status">${fu} student${fu===1?' has a balance':'s have balances'} requiring follow-up · UGX ${fmt(fuAmt)}<a href="#/contributions">View balances</a></div>`:'<div class="now" role="status">Nothing needs action right now.</div>');
+  // headline tiles
+  const VB=a&&vaultReady()?vtBalances():null,pct=inc?Math.round(full/inc*100):0;
+  const kpi=(ic,label,val,n,sub,extra,cls)=>`<div class="card hm-kpi${cls?' '+cls:''}"><div class="hm-kh"><span class="hm-ic" aria-hidden="true">${HM_IC[ic]}</span><span>${label}</span></div><b class="hm-kv"${n!=null?` data-n="${n}"`:''}>${val}</b><small>${sub}</small>${extra||''}</div>`;
+  const tiles=[];
+  if(a)tiles.push(VB?kpi('wallet','Spendable funds','UGX '+fmt(VB.spendable),VB.spendable,'In the Vault'+(VB.committed?' · UGX '+fmt(VB.committed)+' set aside':' · nothing set aside')):kpi('wallet','Spendable funds','Not set up','','Shown once the Vault has entries','','muted'));
+  tiles.push(kpi('coins','Recorded','UGX '+fmt(rec),rec,act.length?'Across '+act.length+' active collection'+(act.length===1?'':'s')+(tgt?' · '+Math.round(rec/tgt*100)+'% of targets':''):'No active collections',tgt?`<div class="pbar" aria-hidden="true"><i style="width:${Math.min(100,rec/tgt*100)}%"></i></div>`:''));
+  tiles.push(kpi('check','Fully recorded',full+' of '+inc,null,inc?(inc-full)+' still to go':'No students included yet',`<svg class="hm-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle class="on" cx="18" cy="18" r="15.5" stroke-dasharray="${(pct/100*97.4).toFixed(1)} 97.4"/><text x="18" y="21.5" text-anchor="middle">${pct}%</text></svg>`));
+  tiles.push(kpi('flag','Needs follow-up',String(fu),fu,fu?'UGX '+fmt(fuAmt)+' after deadline + grace':'Nobody is overdue','',fu?'warn':''));
+  if(hmPut('hmKpi',tiles.join(''))&&!hmKpiDone){hmKpiDone=true;if(hmAnim)$('hmKpi').querySelectorAll('[data-n]').forEach(b=>{const n=Number(b.dataset.n);if(!(n>0))return;const pre=b.textContent.startsWith('UGX')?'UGX ':'',t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/900),e=1-Math.pow(1-p,3);b.textContent=pre+fmt(Math.round(n*e));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
+  // chart (animates the first time only)
+  const series=hmSeries();
+  if(hmAnim&&series.length){hmChart(series,true);hmAnim=false}else hmChart(series,false);
+  // side panel
+  let side='';
+  if(a){
+    if(VB){
+      const parts=LIQ.filter(k=>VB.b[k]>0),tot=parts.reduce((s,k)=>s+VB.b[k],0);
+      side+=`<div class="card hm-where"><h2>Where the money is</h2>${parts.length?`<div class="hm-stack" role="img" aria-label="${esc(parts.map(k=>ACCT[k]+' UGX '+fmt(VB.b[k])).join(', '))}">${parts.map(k=>`<i class="ac-${k}" style="flex:${VB.b[k]}"></i>`).join('')}</div>`:''}
+        ${LIQ.map(k=>`<div class="hm-row"><span><i class="sw ac-${k}"></i>${ACCT[k]}</span><b>UGX ${fmt(VB.b[k])}</b><small>${tot&&VB.b[k]>0?Math.round(VB.b[k]/tot*100)+'%':'—'}</small></div>`).join('')}
+        <div class="hm-row hm-sub"><span>Owed to us (loans)</span><b>UGX ${fmt(VB.owedToUs)}</b><small></small></div><div class="hm-row hm-sub"><span>Prepaid deposits</span><b>UGX ${fmt(VB.prepaid)}</b><small></small></div></div>`;
+      const pend=Object.values(VT.requests).filter(r=>r&&(r.status==='pending'||r.status==='approved')),miss=vtMissing().length,lc=vtLastCount(),mt=['mtn','airtel','bank'].filter(k=>vtLastRecon(k)).length;
+      side+=`<div class="card hm-checks"><h2>Vault checks</h2>
+        <div class="hm-row"><span>Withdrawals waiting</span><b>${pend.length?pend.length+' · UGX '+fmt(pend.reduce((s,r)=>s+(Number(r.amt)||0),0)):'None'}</b></div>
+        <div class="hm-row${miss?' warn':''}"><span>Missing receipts</span><b>${miss||'None'}</b></div>
+        <div class="hm-row"><span>Last cash count</span><b>${lc?esc(lc[1].date)+(lc[1].c2.total-lc[1].expected?' · '+vtSigned(lc[1].c2.total-lc[1].expected):' · matched'):'Not counted yet'}</b></div>
+        <div class="hm-row"><span>Statements matched</span><b>${mt} of 3 accounts</b></div>
+        <div class="acts" style="margin-top:10px"><a class="btn ghost" href="#/vault">Open the Vault</a></div></div>`;
+    }else side+=`<div class="card hm-where"><h2>Where the money is</h2><p class="mute">The Vault has no entries yet. Once the opening balances are recorded, this shows how much sits in cash, MoMo and the bank.</p><div class="acts"><a class="btn ghost" href="#/vault">Open the Vault</a></div></div>`;
+  }else{
+    side+=`<div class="card hm-where"><h2>Your class</h2><div class="hm-row"><span>Students included</span><b>${inc}</b></div><div class="hm-row"><span>Fully recorded</span><b>${full}</b></div><div class="hm-row${fu?' warn':''}"><span>Needs follow-up</span><b>${fu}</b></div><div class="hm-row"><span>Recorded</span><b>UGX ${fmt(rec)}</b></div>
+      <div class="acts" style="margin-top:10px;flex-wrap:wrap"><a class="btn" href="#/contributions">Record a payment</a><a class="btn ghost" href="#/students">Students</a></div></div>`;
+  }
+  hmPut('hmSide',side);
+  // collections
+  const evHtml=D.map(({e,d,dl})=>{
+    const tg=d.effectiveTarget,fresh=isV2(e)?!v2HasActivity(e):!contribs.some(x=>x.e===e.id&&(x.a>0||x.w||x.np));
+    const classes=CL(e).map(c=>{const b=d.by[c];if(!b)return '';const n=b.st.length;
+      return `<div class="prow"><b>${esc(c)}${level==='rep'&&repSec()&&SPL_CLS(c)?' · Section '+esc(repSec()):''}</b><span class="num">${b.full} of ${n} · UGX ${fmt(b.got)}</span><div class="pbar" aria-hidden="true"><i style="width:${n?b.full/n*100:0}%"></i></div></div>`}).join('');
+    return `<div class="card evc"><div class="hm-evh"><h3>${esc(e.name)}</h3><span class="badge">${esc(dl?dl.label:'No deadline')}</span></div>
+      ${fresh?`<p class="mute">No payments recorded yet · ${d.stN} student${d.stN===1?'':'s'} included</p>`
+        :`<p class="hm-evv"><b>UGX ${fmt(d.tot)}</b><span class="mute">${tg?' of UGX '+fmt(tg)+' target':' recorded'}</span></p>${tg?`<div class="pbar" aria-hidden="true"><i style="width:${Math.min(100,d.tot/tg*100)}%"></i></div>`:''}
+        <p class="mute" style="margin-top:8px">${d.full} fully recorded, ${d.stN-d.full} remaining${d.fuN?` · <span class="st-fu">${d.fuN} need${d.fuN===1?'s':''} follow-up</span>`:''}</p>`}
+      <details class="hm-cls"><summary>By class</summary>${classes}</details>
+      <div class="acts"><button class="btn${fresh?'':' ghost'}" type="button" data-home-ev="${esc(e.id)}">${fresh?'Record a payment':'Open in Contributions'}</button></div></div>`}).join('');
+  hmPut('hmEvents',evHtml||`<div class="card empty"><h2>No active collections</h2><p class="mute">${a?'Create an event to start a collection.':'There are no active collections for your class yet.'}</p>${a?'<a class="btn" href="#/events">Create an event</a>':''}</div>`);
+  let recent='';
+  if(a){const L=Object.values(logRaw).filter(l=>l&&(l.role!=='file'||level==='master')).sort((x,y)=>(Date.parse(y.time)||0)-(Date.parse(x.time)||0)).slice(0,6);
+    recent=`<div class="card recent"><h2>Recent changes</h2>${L.length?'<ul>'+L.map(l=>`<li><b>${esc(l.who||'')}</b> · ${esc(l.action||'')}${l.event?' · '+esc(l.event):''}${l.summary?'<br><span class="mute">'+esc(l.summary)+'</span>':''}<br><span class="mute">${esc(when(Date.parse(l.time)||0))}</span></li>`).join('')+'</ul>':'<p class="mute">No changes recorded yet.</p>'}<div class="acts"><a class="btn ghost" href="#/activity">All activity</a></div></div>`}
+  hmPut('hmRecent',recent);
 }
 $('pgHome').addEventListener('click',e=>{
+  const r=e.target.closest('[data-hmr]');if(r){hmRange=r.dataset.hmr;document.querySelectorAll('#pgHome [data-hmr]').forEach(b=>{const on=b===r;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});hmChart(hmSeries(),!vtSkip());return}
   const b=e.target.closest('[data-home-ev]');if(!b)return;
   $('ce').value=b.dataset.homeEv;drawCon();location.hash='#/contributions';
 });
@@ -3573,7 +3772,7 @@ function vtChecksHtml(){
     ${oc?`<div class="vt-req"><div><b>A cash count is waiting for a second person</b><small>First count by ${esc(vtWho(oc[1].c1.by))} on ${esc(oc[1].date)}. The second person counts on their own, without seeing the first count.</small></div><div class="acts" style="flex-wrap:wrap">${oc[1].c1.by!==me.id?'<button class="btn" type="button" data-vtc="count2">Do the second count</button>':'<span class="badge">Ask another admin or the master to count</span>'}${oc[1].c1.by===me.id||master?'<button class="btn ghost danger" type="button" data-vtcact="void">Cancel this count</button>':''}</div></div>`:''}
     <div class="acts" style="margin-top:12px;flex-wrap:wrap">${oc?'':'<button class="btn ghost" type="button" data-vtc="count">Count the cash</button>'}<button class="btn ghost" type="button" data-vtc="recon">Match a statement</button><button class="btn ghost" type="button" data-vtc="receipts">Missing receipts${miss.length?' ('+miss.length+')':''}</button>${master?'<button class="btn ghost" type="button" data-vtc="handover">Handover snapshot</button>':''}</div>
     ${vtChk?vtChkHtml():''}<p class="err" id="vtChkMsg" role="status"></p>
-    ${hos.length?`<h3 style="margin:16px 0 4px">Handover snapshots</h3>${hos.map(([k,h])=>`<div class="vt-req"><div><b>${esc(h.label)}</b><small>${esc(h.date)} · saved by ${esc(vtWho(h.by))} · spendable UGX ${fmt(h.spendable)}</small><span class="badge">${h.ack?'Received by '+esc(vtWho(h.ack.by)):'Not yet acknowledged'}</span></div><div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-vtcact="hoview" data-id="${esc(k)}">View / print</button>${!h.ack&&h.by!==me.id?`<button class="btn" type="button" data-vtcact="hoack" data-id="${esc(k)}">I have received this</button>`:''}</div></div>`).join('')}`:''}
+    ${hos.length?`<h3 style="margin:16px 0 4px">Handover snapshots</h3>${hos.map(([k,h])=>`<div class="vt-req"><div><b>${esc(h.label)}</b><small>${esc(h.date)} · saved by ${esc(vtWho(h.by))} · spendable UGX ${fmt(h.spendable)}</small><span class="badge">${h.ack?'Received by '+esc(vtWho(h.ack.by)):'Not yet acknowledged'}</span></div><div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-vtcact="hoview" data-id="${esc(k)}">Download PDF</button>${!h.ack&&h.by!==me.id?`<button class="btn" type="button" data-vtcact="hoack" data-id="${esc(k)}">I have received this</button>`:''}</div></div>`).join('')}`:''}
   </div>`;
 }
 function vtChkHtml(){
@@ -3644,12 +3843,19 @@ function vtSnapHtml(S){
 }
 function vtPrintHandover(id){
   const h=VT.handovers[id];if(!h)return;
-  const w=window.open('','_blank');if(!w){const n=$('vtChkMsg');if(n){n.className='err';n.textContent='Your browser blocked the print window. Allow pop-ups for this site and try again.'}return}
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(h.label)} · AKIBA</title><style>body{font:15px/1.5 system-ui,sans-serif;color:#1a1814;max-width:680px;margin:24px auto;padding:0 16px}h1{font-size:22px;margin:0}p{color:#5c584f}.prow{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e3dfd6}.num{font-variant-numeric:tabular-nums;text-align:right}.v2owe{color:#b42318}.sig{margin-top:40px;display:flex;gap:40px}.sig div{flex:1;border-top:1px solid #1a1814;padding-top:6px}</style></head><body>
-    <h1>${esc(h.label)}</h1><p>AKIBA · AKHS Student Council Treasury · ${esc(h.date)} · saved by ${esc(vtWho(h.by))}${h.ack?' · received by '+esc(vtWho(h.ack.by)):''}</p>
-    ${vtSnapHtml(h)}${h.note?`<p><b>Note:</b> ${esc(h.note)}</p>`:''}<div class="sig"><div>Outgoing treasurer</div><div>Incoming treasurer</div></div>
-    <script>window.onload=()=>setTimeout(()=>window.print(),200)<\/script></body></html>`);
-  w.document.close();
+  const r=(a,b,x)=>({cells:[a,b],...(x||{})});
+  const sections=[
+    {heading:'Money',rows:[r('Spendable now','UGX '+fmt(h.spendable)),r('Set aside for approved withdrawals','UGX '+fmt(h.committed||0)),...['cash','mtn','airtel','bank'].map(a=>r(ACCT[a],'UGX '+fmt(h.bal[a]))),r('Total in money accounts','UGX '+fmt(h.liquid),{total:true})]},
+    {heading:'Not spendable',rows:[r('Owed to us (loans)','UGX '+fmt(h.bal.receivable)),r('We owe (loans)','UGX '+fmt(h.bal.payable?-h.bal.payable:0)),r('Prepaid deposits','UGX '+fmt(h.bal.prepaid))]},
+    ...(h.loans?[{heading:'Open loans',cols:[{h:'Party',w:.46},{h:'Direction',w:.2},{h:'Left to repay',w:.34,a:'r'}],rows:Object.values(h.loans).map(l=>({cells:[l.party,l.dir==='out'?'Owes us':'We owe','UGX '+fmt(l.left)+' of '+fmt(l.principal)]}))}]:[]),
+    {heading:'Checks at handover',rows:[r('Withdrawals waiting',h.pending.n?h.pending.n+' · UGX '+fmt(h.pending.amt):'None'),r('Entries missing a receipt',h.missing?String(h.missing):'None',{hl:!!h.missing}),
+      r('Last cash count',h.count?h.count.date+' · counted UGX '+fmt(h.count.counted)+(h.count.counted-h.count.expected?' ('+vtSigned(h.count.counted-h.count.expected)+')':' · matched'):'Not counted'),
+      ...['mtn','airtel','bank'].map(a=>r(ACCT[a]+' statement',h.recons&&h.recons[a]?'Up to '+h.recons[a].upTo+(h.recons[a].diff?' · '+vtSigned(h.recons[a].diff):' · agreed'):'Not matched'))]},
+    {heading:'Sign-off',cols:[{h:'Role',w:.3},{h:'Name',w:.34},{h:'Signature and date',w:.36}],rows:[{minH:36,cells:['Outgoing treasurer',vtWho(h.by),' ']},{minH:36,cells:['Incoming treasurer',h.ack?vtWho(h.ack.by):' ',' ']}]}
+  ];
+  downloadReport(reportDocHtml({docType:'Handover snapshot',title:h.label,meta:'Figures frozen on '+h.date+' by '+vtWho(h.by)+(h.ack?' · received by '+vtWho(h.ack.by):''),
+    info:[['Snapshot date',h.date],['Saved by',vtWho(h.by)],['Received by',h.ack?vtWho(h.ack.by):'Not yet']],due:{label:'Spendable at handover',value:'UGX '+fmt(h.spendable)},sections,notes:h.note?['Note from the outgoing treasurer: '+h.note]:[]}),
+    'AKIBA-'+String(h.label).replace(/\s+/g,'-'),'Downloaded handover snapshot',h.label);
 }
 async function vtChkSave(){
   const f=vtChk,say=(t,ok)=>{const n=$('vtChkMsg');if(n){n.className='err'+(ok?' ok':'');n.textContent=t}},now=serverTimestamp(),m={};
@@ -3931,10 +4137,10 @@ $('evDownload').onclick=async()=>{
   const e=events.find(x=>x.id===editId),b=$('evDownload'),orig=b.textContent;
   if(!e){$('msg').className='err';$('msg').textContent='Save the event first, then you can download its details.';return}
   const html=eventDetailsHtml(e);
-  b.disabled=true;b.textContent='Preparing image…';
+  b.disabled=true;b.textContent='Preparing PDF…';
   try{
-    await downloadReportAsImage(html,e.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'-event-details-'+today(),'Downloaded event details',e.name);
-  }catch(x){$('msg').className='err';$('msg').textContent=x.message||'Could not create the image.'}
+    await downloadReport(html,e.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'-event-details-'+today(),'Downloaded event details',e.name);
+  }catch(x){$('msg').className='err';$('msg').textContent=x.message||'Could not create the PDF.'}
   b.disabled=false;b.textContent=orig;
 };
 function evVisBadge(e){
@@ -4070,11 +4276,11 @@ $('cpy').onclick=async()=>{
   const html=reportDocHtml({eyebrow:'Treasury · Contribution breakdown',title:e.name,meta:genMeta(),
     sections:[{heading:'Your contribution',rows:[{cells:['Amount','UGX '+fmt(t)]}]},{heading:'Budget split by category',rows}],
     footer:'Personal breakdown generated for your own records. Confidential — do not share.'});
-  const orig=b.textContent;b.disabled=true;b.textContent='Preparing image…';m.textContent='';
+  const orig=b.textContent;b.disabled=true;b.textContent='Preparing PDF…';m.textContent='';
   try{
-    await downloadReportAsImage(html,e.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'-breakdown','Downloaded breakdown',e.name,'UGX '+fmt(t));
-    m.textContent='Breakdown downloaded.';setTimeout(()=>{m.textContent=''},2500);
-  }catch(x){m.textContent=x.message||'Could not create the image.'}
+    if(await downloadReport(html,e.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'-breakdown','Downloaded breakdown',e.name,'UGX '+fmt(t))){
+    m.textContent='Breakdown downloaded.';setTimeout(()=>{m.textContent=''},2500);}
+  }catch(x){m.textContent=x.message||'Could not create the PDF.'}
   b.disabled=false;b.textContent=orig;
 };
 const CL=e=>level==='rep'?[me.cls]:e.classes;
@@ -4369,7 +4575,7 @@ function eventAttendanceReportHtml(e,d){
       N[st.k]++;
       return {hl:st.k==='fu',cells:[r.n+(r.s?' · Section '+r.s:''),st.t+(st.a?' · UGX '+fmt(st.a)+' recorded':'')]};
     });
-    sections.push({heading:c+' — '+all.length+' student'+(all.length===1?'':'s'),rows});
+    sections.push({heading:c+' — '+all.length+' student'+(all.length===1?'':'s'),cols:[{h:'Student',w:.5},{h:'Status',w:.5}],rows});
   });
   const overview=[
     {cells:['Total students',String(Object.values(N).reduce((a,b)=>a+b,0))]},
@@ -4391,11 +4597,11 @@ async function saveEventWhitelist(){
   if(level!=='master'&&level!=='admin')return bad('Only admins can download this report.');
   const d=sheetData(e),html=eventAttendanceReportHtml(e,d),b=$('saveWhitelist'),orig=b.textContent;
   const slug=String(e.name||'event').normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'event';
-  b.disabled=true;b.textContent='Preparing image…';
+  b.disabled=true;b.textContent='Preparing PDF…';
   try{
-    await downloadReportAsImage(html,'treasury-attendance-'+slug+(e.date?'-'+e.date:''),'Downloaded attendance & contributions report',e.name);
-    const m=$('cmsg');m.className='err ok';m.textContent='Saved attendance & contributions report for '+e.name+'.';
-  }catch(x){bad(x.message||'Could not create the image.')}
+    if(await downloadReport(html,'treasury-attendance-'+slug+(e.date?'-'+e.date:''),'Downloaded attendance & contributions report',e.name)){
+    const m=$('cmsg');m.className='err ok';m.textContent='Saved attendance & contributions report for '+e.name+'.';}
+  }catch(x){bad(x.message||'Could not create the PDF.')}
   b.disabled=false;b.textContent=orig;
 }
 $('saveWhitelist').onclick=saveEventWhitelist;
@@ -4524,178 +4730,202 @@ function openManStu(){
   $('msDoc').onclick=async()=>{
     const r=render(),b=$('msDoc'),orig=b.textContent;
     const html=manStuDocHtml(e,r);
-    b.disabled=true;b.textContent='Preparing image…';
+    b.disabled=true;b.textContent='Preparing PDF…';
     try{
-      await downloadReportAsImage(html,'Manual count — '+(e?e.name:'Event')+' — '+today(),'Downloaded manual count',e?e.name:'');
-      b.textContent='Saved!';
-    }catch(x){b.textContent='Failed';$('msMsg').className='err';$('msMsg').textContent=x.message||'Could not create the image.'}
+      if(await downloadReport(html,'Manual count — '+(e?e.name:'Event')+' — '+today(),'Downloaded manual count',e?e.name:''))b.textContent='Saved!';
+    }catch(x){b.textContent='Failed';$('msMsg').className='err';$('msMsg').textContent=x.message||'Could not create the PDF.'}
     b.disabled=false;setTimeout(()=>b.textContent=orig,2000);
   };
 }
-// ── Reports are shipped as flattened PNG images, not editable HTML/text ──
-// This keeps the watermark baked into the pixels (can't be stripped by
-// copy-pasting the text out) and gives every report a tamper-evident audit
-// trail embedded as real PNG metadata (tEXt chunks) alongside the visible
-// watermark.
-let h2cPromise=null;
-function ensureHtml2Canvas(){
-  if(window.html2canvas)return Promise.resolve();
-  if(h2cPromise)return h2cPromise;
-  h2cPromise=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');
-    s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-    s.onload=()=>resolve();s.onerror=()=>{h2cPromise=null;reject(new Error('Could not load the image renderer — check your connection and try again.'))};
-    document.head.appendChild(s);
-  });
-  return h2cPromise;
+// ── A4 PDF documents, made right here in the browser (no library, no internet, no image rendering) ──
+// Real text on standard A4 pages: a fixed header (issuer, document type, reference, date), clear sections
+// with column headings and totals, page numbers, and security features on every page: a light diagonal
+// "CONFIDENTIAL · downloaded by" watermark printed OVER the content, gold microtext along the bottom edge,
+// a unique reference + verification code (also written to the Activity log), and the file is locked so
+// viewers allow printing but not editing or copying text.
+const PDF_HELV='278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584'.split(',').map(Number);
+const PDF_HELVB='278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584'.split(',').map(Number);
+const PDF_X={0x95:350,0x96:556,0x97:1000,0x91:222,0x92:222,0x93:333,0x94:333,0x85:1000,0xB7:278,0xD7:584,0xA0:278};
+const PDF_MAP={'•':0x95,'–':0x96,'—':0x97,'‘':0x91,'’':0x92,'“':0x93,'”':0x94,'…':0x85,'€':0x80};
+// text → WinAnsi bytes (as a latin-1 string); characters the standard fonts lack are replaced sensibly
+function pdfEnc(s){
+  let o='';for(const ch of String(s==null?'':s)){
+    const c=ch.codePointAt(0);
+    if(c>=32&&c<127){o+=ch;continue}
+    if(PDF_MAP[ch]){o+=String.fromCharCode(PDF_MAP[ch]);continue}
+    if(c>=0x80&&c<=0xFF){o+=ch;continue} // already WinAnsi (safe to encode twice) or Latin-1
+    o+=({'→':'->','←':'<-','−':'-','✓':'OK','✔':'OK','×':'x','≈':'~','\u2009':' ','\u202f':' ','\t':' ','\n':' '})[ch]??(c>0x1F000?'':'?');
+  }
+  return o;
 }
-// Renders a full, self-contained report HTML string (see reportDocHtml) to
-// a PNG blob by loading it into a hidden same-origin iframe and rasterizing
-// its body with html2canvas.
-function renderDocToImageBlob(htmlString,widthPx){
-  widthPx=widthPx||700;
-  return ensureHtml2Canvas().then(()=>new Promise((resolve,reject)=>{
-    const iframe=document.createElement('iframe');
-    iframe.style.cssText='position:fixed;left:-99999px;top:0;width:'+widthPx+'px;height:10px;border:0;opacity:0';
-    iframe.setAttribute('aria-hidden','true');
-    document.body.appendChild(iframe);
-    iframe.onload=()=>{
-      setTimeout(()=>{
-        try{
-          const doc=iframe.contentDocument,body=doc.body;
-          const h=Math.max(body.scrollHeight,doc.documentElement.scrollHeight,10);
-          iframe.style.height=h+'px';
-          window.html2canvas(body,{backgroundColor:'#ffffff',scale:2,windowWidth:widthPx,width:widthPx,height:h}).then(canvas=>{
-            iframe.remove();
-            canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not create the image.')),'image/png');
-          }).catch(err=>{iframe.remove();reject(err)});
-        }catch(err){iframe.remove();reject(err)}
-      },60);
-    };
-    iframe.srcdoc=htmlString;
-  }));
+function pdfW(s,size,bold){const T=bold?PDF_HELVB:PDF_HELV;let w=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);w+=c>=32&&c<127?T[c-32]:(PDF_X[c]||556)}return w*size/1000}
+function pdfWrap(s,size,bold,max){
+  const words=s.split(' '),out=[];let line='';
+  for(const w of words){const t=line?line+' '+w:w;if(pdfW(t,size,bold)<=max||!line){line=t}else{out.push(line);line=w}
+    while(pdfW(line,size,bold)>max&&line.length>1){let k=line.length-1;while(k>1&&pdfW(line.slice(0,k),size,bold)>max)k--;out.push(line.slice(0,k));line=line.slice(k)}}
+  if(line||!out.length)out.push(line);return out;
 }
-// ── Minimal PNG tEXt chunk writer (no library) — used to embed an audit
-// trail (who/when/device/IP) inside the image file itself, invisibly. ──
-const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
-function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=(c>>>8)^CRC_TABLE[(c^bytes[i])&0xFF];return (c^0xFFFFFFFF)>>>0}
-function u32be(n){const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,n>>>0);return b}
-function pngTextChunk(keyword,text){
-  const kw=new TextEncoder().encode(String(keyword).slice(0,79)),val=new TextEncoder().encode(String(text));
-  const data=new Uint8Array(kw.length+1+val.length);data.set(kw,0);data[kw.length]=0;data.set(val,kw.length+1);
-  const type=new TextEncoder().encode('tEXt');
-  const typeAndData=new Uint8Array(type.length+data.length);typeAndData.set(type,0);typeAndData.set(data,type.length);
-  const chunk=new Uint8Array(4+typeAndData.length+4);
-  chunk.set(u32be(data.length),0);chunk.set(typeAndData,4);chunk.set(u32be(crc32(typeAndData)),4+typeAndData.length);
-  return chunk;
+const pdfStr=s=>'('+s.replace(/[\\()]/g,m=>'\\'+m).replace(/[\x80-\xff]/g,m=>'\\'+m.charCodeAt(0).toString(8).padStart(3,'0'))+')';
+// ---- MD5 + RC4 (for the PDF standard security handler, 40-bit, "print only") ----
+function pdfMd5(str){
+  const K=[],S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296)>>>0;
+  const n=str.length,words=new Array(((n+8)>>>6)+1<<4).fill(0);
+  for(let i=0;i<n;i++)words[i>>2]|=(str.charCodeAt(i)&255)<<((i%4)*8);
+  words[n>>2]|=0x80<<((n%4)*8);words[words.length-2]=(n*8)>>>0;words[words.length-1]=Math.floor(n*8/4294967296);
+  let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+  for(let j=0;j<words.length;j+=16){let A=a0,B=b0,C=c0,D=d0;
+    for(let i=0;i<64;i++){let F,g;
+      if(i<16){F=(B&C)|(~B&D);g=i}else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16}else if(i<48){F=B^C^D;g=(3*i+5)%16}else{F=C^(B|~D);g=(7*i)%16}
+      F=(F+A+K[i]+words[j+g])|0;A=D;D=C;C=B;B=(B+((F<<S[i])|(F>>>(32-S[i]))))|0}
+    a0=(a0+A)|0;b0=(b0+B)|0;c0=(c0+C)|0;d0=(d0+D)|0}
+  let o='';[a0,b0,c0,d0].forEach(v=>{for(let k=0;k<4;k++)o+=String.fromCharCode((v>>>(8*k))&255)});return o;
 }
-async function addPngMetadata(blob,fields){
-  try{
-    const buf=new Uint8Array(await blob.arrayBuffer());
-    const insertAt=8+25; // PNG signature (8) + IHDR chunk (len4+type4+data13+crc4=25), always first
-    const parts=[buf.slice(0,insertAt)];
-    Object.entries(fields).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=='')parts.push(pngTextChunk(k,v))});
-    parts.push(buf.slice(insertAt));
-    return new Blob(parts,{type:'image/png'});
-  }catch(x){return blob} // metadata is best-effort; never block the download over it
+function pdfRc4(key,data){
+  const s=[];for(let i=0;i<256;i++)s[i]=i;
+  for(let i=0,j=0;i<256;i++){j=(j+s[i]+key.charCodeAt(i%key.length))&255;[s[i],s[j]]=[s[j],s[i]]}
+  let i=0,j=0,o='';for(let k=0;k<data.length;k++){i=(i+1)&255;j=(j+s[i])&255;[s[i],s[j]]=[s[j],s[i]];o+=String.fromCharCode(data.charCodeAt(k)^s[(s[i]+s[j])&255])}
+  return o;
 }
-function collectDeviceMeta(){
-  return {
-    device:navigator.userAgent||'Unknown',
-    platform:navigator.platform||'Unknown',
-    screen:(screen.width||'?')+'x'+(screen.height||'?'),
-    timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone)||'Unknown',
-    language:navigator.language||'Unknown'
+const pdfHex=s=>[...s].map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+// Assembles the PDF file from page content streams.
+function pdfFile(pages,info){
+  const PAD=String.fromCharCode(...[0x28,0xBF,0x4E,0x5E,0x4E,0x75,0x8A,0x41,0x64,0x00,0x4E,0x56,0xFF,0xFA,0x01,0x08,0x2E,0x2E,0x00,0xB6,0xD0,0x68,0x3E,0x80,0x2F,0x0C,0xA9,0xFE,0x64,0x53,0x69,0x7A]);
+  const rnd=()=>String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)));
+  const id=pdfMd5(rnd()+info.ref+Date.now()),P=-3900; // print allowed; changing, copying and annotating not allowed
+  const O=pdfRc4(pdfMd5(rnd()+rnd()).slice(0,5),PAD);
+  const le=n=>String.fromCharCode(n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255);
+  const key=pdfMd5(PAD+O+le(P)+id).slice(0,5),U=pdfRc4(key,PAD);
+  const okey=(num)=>pdfMd5(key+String.fromCharCode(num&255,(num>>8)&255,(num>>16)&255,0,0)).slice(0,10);
+  const objs=[];const add=s=>{objs.push(s);return objs.length};
+  const cat=add(''),pagesN=add(''),f1=add('<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>'),f2=add('<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>'),f3=add('<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Oblique/Encoding/WinAnsiEncoding>>');
+  const gs=add('<</Type/ExtGState/ca 0.075/CA 0.075>>');
+  const kids=[];
+  pages.forEach(c=>{const cn=objs.length+1;add({stream:c});const pn=add(`<</Type/Page/Parent ${pagesN} 0 R/MediaBox[0 0 595.28 841.89]/Resources<</Font<</F1 ${f1} 0 R/F2 ${f2} 0 R/F3 ${f3} 0 R>>/ExtGState<</GW ${gs} 0 R>>>>/Contents ${cn} 0 R>>`);kids.push(pn)});
+  objs[cat-1]=`<</Type/Catalog/Pages ${pagesN} 0 R/ViewerPreferences<</DisplayDocTitle true>>>>`;
+  objs[pagesN-1]=`<</Type/Pages/Kids[${kids.map(k=>k+' 0 R').join(' ')}]/Count ${kids.length}>>`;
+  const infoN=objs.length+1,u16=s=>'þÿ'+[...String(s)].map(ch=>{const c=ch.charCodeAt(0);return String.fromCharCode(c>>8,c&255)}).join(''),es=s=>'<'+pdfHex(pdfRc4(okey(infoN),u16(s)))+'>',ea=s=>'<'+pdfHex(pdfRc4(okey(infoN),s))+'>'; // document properties use UTF-16 so any character shows correctly
+  const d=new Date(),pd='D:'+d.getFullYear()+[d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join('');
+  add(`<</Title ${es(info.title)}/Author ${es('AKHS Student Council Treasury (AKIBA)')}/Subject ${es(info.subject)}/Keywords ${es(info.keywords)}/Creator ${es('AKIBA')}/Producer ${es('AKIBA secure documents')}/CreationDate ${ea(pd)}>>`);
+  const encN=add(`<</Filter/Standard/V 1/R 2/O<${pdfHex(O)}>/U<${pdfHex(U)}>/P ${P}>>`);
+  let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const offs=[];
+  objs.forEach((o,i)=>{offs.push(out.length);const n=i+1;
+    if(typeof o==='object'){const data=pdfRc4(okey(n),o.stream);out+=`${n} 0 obj\n<</Length ${data.length}>>\nstream\n${data}\nendstream\nendobj\n`}
+    else out+=`${n} 0 obj\n${o}\nendobj\n`});
+  const xref=out.length;
+  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+  out+=`trailer\n<</Size ${objs.length+1}/Root ${cat} 0 R/Info ${infoN} 0 R/Encrypt ${encN} 0 R/ID[<${pdfHex(id)}><${pdfHex(id)}>]>>\nstartxref\n${xref}\n%%EOF\n`;
+  const b=new Uint8Array(out.length);for(let i=0;i<out.length;i++)b[i]=out.charCodeAt(i)&255;return b;
+}
+// ---- Layout: turns a document description into A4 pages ----
+// spec = {docType, title, meta, info:[[label,value],…], due:{label,value,hl}, sections:[{heading, cols:[{h,w,a}], rows:[{cells,hl,total}], note}], notes:[…]}
+function pdfMake(spec,ctx){
+  const PW=595.28,PH=841.89,M=40,CW=PW-2*M,BOT=PH-58;
+  const C={ink:'0.09 0.09 0.08',mute:'0.36 0.35 0.31',gold:'0.663 0.510 0.184',line:'0.87 0.85 0.81',panel:'0.965 0.953 0.925',zebra:'0.984 0.976 0.957',head:'0.937 0.914 0.863',red:'0.706 0.137 0.094'};
+  const pages=[];let ops,y;
+  const Y=v=>(PH-v).toFixed(2),N=v=>v.toFixed(2);
+  const text=(x,yy,s,size,f,col,align)=>{const e=pdfEnc(s),w=pdfW(e,size,f==='F2');const xx=align==='r'?x-w:align==='c'?x-w/2:x;ops.push(`BT /${f||'F1'} ${size} Tf ${col||C.ink} rg 1 0 0 1 ${N(xx)} ${Y(yy)} Tm ${pdfStr(e)} Tj ET`)};
+  const rect=(x,yy,w,h,col)=>ops.push(`${col} rg ${N(x)} ${Y(yy+h)} ${N(w)} ${N(h)} re f`);
+  const hline=(x1,x2,yy,wd,col)=>ops.push(`${col||C.line} RG ${wd||0.6} w ${N(x1)} ${Y(yy)} m ${N(x2)} ${Y(yy)} l S`);
+  const head=first=>{
+    rect(M,M,24,24,C.gold);text(M+12,M+17.5,'A',15,'F2','1 1 1','c');
+    text(M+32,M+11,'AKIBA',14,'F2');text(M+32,M+22.5,'AKHS Student Council · Treasury · Kampala',8,'F1',C.mute);
+    text(PW-M,M+9,spec.docType.toUpperCase(),12,'F2',C.ink,'r');
+    text(PW-M,M+20.5,'Ref '+ctx.ref,8,'F1',C.mute,'r');text(PW-M,M+30,'Issued '+ctx.when,8,'F1',C.mute,'r');
+    hline(M,PW-M,M+38,1.4,C.gold);y=M+52;
+    if(!first){text(M,y,spec.title+' (continued)',9,'F2',C.mute);y+=14}
   };
-}
-async function fetchPublicIp(){
-  try{
-    const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),3000);
-    const r=await fetch('https://api.ipify.org?format=json',{signal:ctl.signal});
-    clearTimeout(t);
-    if(!r.ok)return 'Unavailable';
-    const j=await r.json();
-    return j.ip||'Unavailable';
-  }catch(x){return 'Unavailable'}
-}
-// Renders a report (built with reportDocHtml) to a watermarked PNG, embeds
-// an audit trail in the file's own metadata (downloader, device, public IP,
-// timestamp), triggers the download, and logs it to Activity.
-async function downloadReportAsImage(htmlString,filenameBase,activityLabel,eventName,summary,widthPx){
-  const [blob,ip]=await Promise.all([renderDocToImageBlob(htmlString,widthPx),fetchPublicIp()]);
-  const dm=collectDeviceMeta();
-  const finalBlob=await addPngMetadata(blob,{
-    Title:filenameBase,Confidentiality:'Confidential — internal treasury use only',
-    'Downloaded-By':(me&&me.name)||'Unknown','Downloaded-By-Id':(me&&me.id)||'',
-    'Downloaded-At':new Date().toISOString(),'Source-IP':ip,
-    Device:dm.device,Platform:dm.platform,Screen:dm.screen,Timezone:dm.timezone,Language:dm.language
+  const newPage=()=>{ops=[];pages.push(ops);head(pages.length===1)};
+  const room=h=>{if(y+h>BOT){newPage();return false}return true};
+  newPage();
+  // title block
+  pdfWrap(pdfEnc(spec.title),17,true,CW).forEach(l=>{text(M,y+12,l,17,'F2');y+=21});
+  if(spec.meta){pdfWrap(pdfEnc(spec.meta),9.5,false,CW).forEach(l=>{text(M,y+6,l,9.5,'F1',C.mute);y+=13})}
+  y+=8;
+  // details panel (and an "amount due" box on the right, like an invoice)
+  const info=(spec.info||[]).filter(r=>r&&r[1]!=null&&r[1]!=='');
+  if(info.length||spec.due){
+    const dueW=spec.due?170:0,gap=spec.due?12:0,iw=CW-dueW-gap,half=info.length>4?2:1,cw=iw/half,rowsN=Math.ceil(info.length/half),h=Math.max(rowsN*15+14,spec.due?62:0);
+    rect(M,y,iw,h,C.panel);
+    info.forEach(([k,v],i)=>{const cx=M+10+Math.floor(i/rowsN)*cw,cy=y+16+(i%rowsN)*15;text(cx,cy,k,8,'F1',C.mute);const vv=pdfWrap(pdfEnc(v),9,true,cw-92)[0];text(cx+84,cy,vv,9,'F2')});
+    if(spec.due){const dx=M+iw+gap;rect(dx,y,dueW,h,spec.due.hl?'0.992 0.949 0.945':C.head);text(dx+dueW/2,y+h/2-5,spec.due.label.toUpperCase(),8,'F2',C.mute,'c');text(dx+dueW/2,y+h/2+12,spec.due.value,15,'F2',spec.due.hl?C.red:C.ink,'c')}
+    y+=h+16;
+  }
+  // sections: heading, column headings, rows (wrapping), totals; tables continue across pages with their headings repeated
+  (spec.sections||[]).forEach(s=>{
+    const rows=s.rows||[],n=Math.max(1,...rows.map(r=>(r.cells||r).length));
+    const cols=s.cols||(n===1?[{h:'Detail',w:1}]:n===2?[{h:'Detail',w:.62},{h:'Value',w:.38,a:'r'}]:n===3?[{h:'Item',w:.5},{h:'Share',w:.18,a:'r'},{h:'Amount',w:.32,a:'r'}]:Array.from({length:n},(_,i)=>({h:'',w:1/n,a:i===n-1?'r':'l'})));
+    const tw=cols.reduce((t,c)=>t+c.w,0),cx=[];let acc=M;cols.forEach(c=>{cx.push(acc);acc+=c.w/tw*CW});const cwid=cols.map(c=>c.w/tw*CW);
+    const secHead=cont=>{room(44);rect(M,y,3,13,C.gold);text(M+9,y+10,(s.heading||'')+(cont?' (continued)':''),10.5,'F2');y+=20;
+      rect(M,y,CW,16,C.head);cols.forEach((c,i)=>text(c.a==='r'?cx[i]+cwid[i]-5:cx[i]+5,y+11,(c.h||'').toUpperCase(),7.5,'F2',C.mute,c.a==='r'?'r':'l'));y+=16};
+    secHead(false);
+    rows.forEach((r,ri)=>{
+      const cells=(r.cells||r).map(v=>pdfEnc(v)),bold=!!r.total,lines=cells.map((v,i)=>pdfWrap(v,9,bold,Math.max(20,(cwid[i]||40)-10)));
+      const h=Math.max(Math.max(...lines.map(l=>l.length))*11.5+7,r.minH||0);
+      if(y+h>BOT){newPage();secHead(true)}
+      if(r.total)hline(M,PW-M,y,1,C.ink);else if(ri%2===1)rect(M,y,CW,h,C.zebra);
+      lines.forEach((ls,i)=>{const c=cols[i]||{};ls.forEach((l,k)=>text(c.a==='r'?cx[i]+cwid[i]-5:cx[i]+5,y+12+k*11.5,l,9,bold?'F2':'F1',r.hl?C.red:C.ink,c.a==='r'?'r':'l'))});
+      y+=h;if(!r.total)hline(M,PW-M,y,.4);
+    });
+    if(!rows.length){room(18);text(M+5,y+12,'Nothing to show.',9,'F3',C.mute);y+=18}
+    if(s.note){pdfWrap(pdfEnc(s.note),8.5,false,CW).forEach(l=>{room(12);text(M,y+11,l,8.5,'F3',C.mute);y+=11})}
+    y+=14;
   });
-  const url=URL.createObjectURL(finalBlob),a=document.createElement('a');
-  a.href=url;a.download=filenameBase+'.png';document.body.append(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),4000);
-  if(activityLabel)logActivity(activityLabel,summary||'',eventName||'');
+  (spec.notes||[]).forEach(nt=>{pdfWrap(pdfEnc(nt),8.5,false,CW).forEach(l=>{room(12);text(M,y+10,l,8.5,'F3',C.mute);y+=11.5});y+=4});
+  // every page: footer, microtext security band, page number, then the watermark printed over everything
+  const total=pages.length;
+  pages.forEach((o,i)=>{ops=o;
+    hline(M,PW-M,PH-50,.6);
+    text(M,PH-40,'CONFIDENTIAL — internal treasury use only. Downloaded by '+ctx.who+' on '+ctx.when+'.',7.5,'F1',C.mute);
+    text(M,PH-30,ctx.reason?'Reason given: '+pdfWrap(pdfEnc(ctx.reason),7.5,false,CW-150)[0]:'Unauthorised copying or sharing is not allowed.',7.5,'F3',C.mute);
+    text(PW-M,PH-40,'Page '+(i+1)+' of '+total,7.5,'F2',C.ink,'r');
+    text(PW-M,PH-30,'Verification code '+ctx.code,7.5,'F1',C.mute,'r');
+    const micro=('AKIBA · AKHS STUDENT COUNCIL TREASURY · '+ctx.ref+' · ').repeat(14);text(M,PH-19,micro.slice(0,Math.floor(CW/(3.2*0.55))),3.2,'F1',C.gold);
+    hline(M,PW-M,PH-16,.8,C.gold);
+    ops.push('q /GW gs');
+    for(let ty=150;ty<PH;ty+=190)for(let tx=-40;tx<PW;tx+=250){const c=Math.cos(Math.PI/6),s=Math.sin(Math.PI/6),off=((ty/190)%2)*125;
+      ops.push(`BT /F2 30 Tf 0.1 0.1 0.1 rg ${c.toFixed(4)} ${s.toFixed(4)} ${(-s).toFixed(4)} ${c.toFixed(4)} ${N(tx+off)} ${Y(ty)} Tm ${pdfStr('CONFIDENTIAL')} Tj ET`);
+      ops.push(`BT /F1 9 Tf 0.1 0.1 0.1 rg ${c.toFixed(4)} ${s.toFixed(4)} ${(-s).toFixed(4)} ${c.toFixed(4)} ${N(tx+off+6)} ${Y(ty+14)} Tm ${pdfStr(pdfEnc(ctx.who+' · '+ctx.when))} Tj ET`)}
+    ops.push('Q');
+  });
+  return pdfFile(pages.map(p=>p.join('\n')),{title:spec.title+' — '+spec.docType,ref:ctx.ref,subject:spec.docType+' · Ref '+ctx.ref+' · Verification '+ctx.code,
+    keywords:'Confidential; downloaded by '+ctx.who+(ctx.whoId?' ('+ctx.whoId+')':'')+'; '+ctx.when+(ctx.reason?'; reason: '+ctx.reason:'')});
 }
-// Light, tiled "CONFIDENTIAL · Downloaded by …" watermark, baked into every
-// generated document as a background image (so it survives copy/paste and
-// File → Print → Save as PDF) without ever obscuring the real numbers.
-function watermarkBg(){
-  const who=(me&&me.name)?me.name:'Unknown',
-    sub='Downloaded by '+who+' · '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="460" height="300">'
-    +'<g transform="rotate(-30 230 150)" fill="#17252c" fill-opacity="0.055" font-family="Arial, Helvetica, sans-serif" text-anchor="middle">'
-    +'<text x="230" y="138" font-size="32" font-weight="700" letter-spacing="2">CONFIDENTIAL</text>'
-    +'<text x="230" y="168" font-size="12" font-weight="600">'+esc(sub)+'</text>'
-    +'</g></svg>';
-  return 'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg)));
+// ---- Asking for a reason (everyone except the master admin) ----
+function askDownloadReason(what){
+  return new Promise(res=>{
+    const ov=document.createElement('div');ov.className='dlr-ov';
+    ov.innerHTML=`<div class="dlr-box" role="dialog" aria-modal="true" aria-labelledby="dlrT"><h3 id="dlrT">Why are you downloading this?</h3><p class="mute">${esc(what)}. Your reason is saved in the Activity log and printed on the document.</p>
+      <textarea id="dlrR" rows="3" maxlength="200" placeholder="e.g. Sending the class list to the form teacher"></textarea><p class="err" id="dlrM" role="status"></p>
+      <div class="acts" style="justify-content:flex-end;margin-top:6px"><button class="btn ghost" type="button" data-dlr="no">Cancel</button><button class="btn" type="button" data-dlr="ok">Download PDF</button></div></div>`;
+    const done=v=>{ov.remove();document.removeEventListener('keydown',key,true);res(v)};
+    const go=()=>{const t=String($('dlrR').value||'').replace(/\s+/g,' ').trim();if(t.length<4){$('dlrM').textContent='Please give a short reason (at least 4 characters).';$('dlrR').focus();return}done(t.slice(0,200))};
+    const key=e=>{if(e.key==='Escape'){e.stopPropagation();done(null)}if(e.key==='Enter'&&!e.shiftKey&&document.activeElement&&document.activeElement.id==='dlrR'){e.preventDefault();go()}};
+    ov.addEventListener('click',e=>{if(e.target===ov)return done(null);const b=e.target.closest('[data-dlr]');if(!b)return;b.dataset.dlr==='ok'?go():done(null)});
+    document.addEventListener('keydown',key,true);document.body.append(ov);setTimeout(()=>{const t=$('dlrR');if(t)t.focus()},30);
+  });
 }
-// Shared report shell: every file the website lets you download or save
-// (manual counts, breakdowns, profiles, exports) is built from this same
-// self-contained, printable template so they all look and feel alike —
-// a styled HTML file the browser can open, print, or convert to PDF
-// (File → Print → Save as PDF). Every one of these carries the same light
-// confidentiality watermark (see watermarkBg) — visible, but never so dark
-// that it hides the real figures underneath.
-function reportDocHtml(opts){
-  const eyebrow=opts.eyebrow||'Treasury',title=opts.title||'Report',meta=opts.meta||'';
-  const sections=opts.sections||[],footer=opts.footer||'';
-  const secHtml=sections.map(s=>{
-    const rows=(s.rows||[]).map(row=>{
-      const cells=row.cells||row;
-      const cls=[row.hl?'hl':'',row.total?'total':''].filter(Boolean).join(' ');
-      return `<tr${cls?` class="${cls}"`:''}>${cells.map((c,i)=>`<td${i>0&&cells.length>2&&i<cells.length-1?' style="text-align:left;color:#53666b"':''}>${esc(String(c))}</td>`).join('')}</tr>`;
-    }).join('');
-    return `${s.heading?`<h2>${esc(s.heading)}</h2>`:''}<table>${rows}</table>`;
-  }).join('');
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
-<style>
-  :root{color-scheme:light}
-  *{box-sizing:border-box}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:640px;margin:48px auto;padding:0 24px;color:#17252c;line-height:1.5}
-  header{border-bottom:3px solid #a9822f;padding-bottom:16px;margin-bottom:28px}
-  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5c584f;margin:0 0 4px}
-  h1{font-size:24px;margin:0 0 6px}
-  .meta{font-size:13px;color:#53666b;margin:0}
-  h2{font-size:15px;margin:28px 0 10px;color:#17252c}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  td{padding:10px 4px;border-bottom:1px solid #e3edec}
-  td:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-  tr.hl td{color:#b91c1c}
-  tr.total td{border-top:2px solid #17252c;border-bottom:none;font-weight:700;padding-top:12px}
-  footer{margin-top:36px;padding-top:16px;border-top:1px solid #e3edec;font-size:12px;color:#53666b;font-style:italic}
-  body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("${watermarkBg()}");background-repeat:repeat}
-  body>*{position:relative;z-index:1}
-  @media print{body{margin:0;padding:24px}body::before{position:absolute;min-height:100%}}
-</style></head>
-<body>
-  <header>
-    <p class="eyebrow">${esc(eyebrow)}</p>
-    <h1>${esc(title)}</h1>
-    <p class="meta">${esc(meta)}</p>
-  </header>
-  ${secHtml}
-  ${footer?`<footer>${esc(footer)}</footer>`:''}
-</body></html>`;
+// ---- Makes the PDF, saves it straight away, and logs it ----
+// Returns false if the person cancelled the reason box.
+async function downloadReport(spec,filenameBase,activityLabel,eventName,summary){
+  let reason='';
+  if(level!=='master'){reason=await askDownloadReason('"'+spec.title+'" — '+spec.docType);if(reason===null)return false}
+  const d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  const rnd=[...crypto.getRandomValues(new Uint8Array(3))].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+  const ref='AKB-'+(spec.code||'DOC')+'-'+stamp+'-'+rnd;
+  const who=(me&&me.name)||'Unknown',whenTxt=d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const code=pdfHex(pdfMd5(ref+'|'+who+'|'+JSON.stringify(spec.sections||[]).slice(0,200000))).slice(0,8).toUpperCase().replace(/(.{4})/,'$1-');
+  const bytes=pdfMake(spec,{ref,code,who,whoId:(me&&me.id)||'',when:whenTxt,reason});
+  const blob=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=String(filenameBase||'AKIBA-document').replace(/[\\/:*?"<>|]+/g,'-').slice(0,120)+'.pdf';a.rel='noopener';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
+  if(activityLabel)logActivity(activityLabel,(summary?summary+' · ':'')+'Ref '+ref+' · code '+code+(reason?' · Reason: '+reason:''),eventName||'');
+  return true;
 }
+
+// Every downloadable document is described once (title, details, sections) and printed as an A4 PDF by pdfMake.
+const DOC_CODES={'Event details':'EVT','Contribution breakdown':'BRK','Attendance & contributions report':'ATT','Manual student count':'CNT','Statement of account':'STM','Handover snapshot':'HND'};
+function reportDocHtml(opts){const type=opts.docType||String(opts.eyebrow||'Report').replace(/^Treasury · /,'');return {...opts,docType:type,code:opts.code||DOC_CODES[type]||'DOC',notes:[...(opts.notes||[]),...(opts.footer?[opts.footer]:[])]}}
 function genMeta(){return 'Generated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}
 // Builds a clean, self-contained, printable document for the manual-count
 // calculation. Nothing here touches the database — it only formats the
@@ -4984,7 +5214,7 @@ function openStudentProfile(cls,name){
       ${evRows}
     </div>
     <div class="profile-actions">
-      <button class="btn ghost" id="ppDownload" type="button">Download profile</button>
+      <button class="btn ghost" id="ppDownload" type="button">Download statement (PDF)</button>
     </div>
   </div>`;
   document.body.append(m);
@@ -4997,18 +5227,31 @@ function openStudentProfile(cls,name){
   document.addEventListener('keydown',onKey);
 }
 async function downloadStudentProfile(cls,name,section,recs,total){
-  const rows=recs.length?recs.map(r=>{
-    const ev=r.ev,when=ev&&ev.date?new Date(ev.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-    const status=r.w?'Waived':r.np?'Not participating':r.a>0?'Paid UGX '+fmt(r.a):'Not yet recorded';
-    return {cells:[(ev?ev.name:'Deleted event')+(when?' ('+when+')':'')+(r.note?' — Note: '+r.note:''),status]};
-  }):[{cells:['No event history yet.','']}];
-  const html=reportDocHtml({eyebrow:'Treasury · Student profile',title:name,meta:cls+(section?' · '+section:'')+' · '+genMeta(),
-    sections:[{heading:'Summary',rows:[{cells:['Total contributed','UGX '+fmt(total)]}]},{heading:'Past events & contributions',rows}],
-    footer:'Confidential — generated for internal reference only.'});
+  const sid=v2SidOf(cls,name),M=sid?v2StudentMoney(cls,sid):{list:[],owed:0,paid:0,extra:0};
+  const dt=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+  const lines=[];let charged=0,paid=0,adj=0;
+  M.list.forEach(({e,s})=>{
+    s.ch.forEach(([,c])=>{charged+=Number(c.amt)||0;lines.push({t:c.at||0,cells:[dt(c.at),e.name+' — '+c.label+(c.kind==='midyear'?' (mid-year)':''),'UGX '+fmt(c.amt),'']})});
+    s.pays.forEach(([k,p])=>{const rv=s.rev[k];if(!rv)paid+=Number(p.amt)||0;lines.push({t:p.at||0,cells:[dt(p.at),'Payment — '+e.name+' · '+(METHOD_LBL[p.method]||p.method)+(p.ref?' · '+p.ref:'')+(rv?' (reversed, not counted)':''),'',rv?'—':'UGX '+fmt(p.amt)]})});
+    s.adj.forEach(a=>{adj+=Number(a.amt)||0;lines.push({t:a.at||0,cells:[dt(a.at),(a.type==='writeoff'?'Written off':'Correction')+' — '+e.name+(a.reason?' · '+a.reason:''),'','UGX '+fmt(a.amt)]})});
+  });
+  lines.sort((a,b)=>a.t-b.t);
+  const sections=[
+    {heading:'Account summary',rows:[{cells:['Total charged','UGX '+fmt(charged)]},{cells:['Total paid','UGX '+fmt(paid)]},...(adj?[{cells:['Written off or corrected','UGX '+fmt(adj)]}]:[]),...(M.extra?[{cells:['Paid above the charge (counted as a gift)','UGX '+fmt(M.extra)]}]:[]),{total:true,hl:M.owed>0,cells:['Balance due','UGX '+fmt(M.owed)]}]},
+    {heading:'Charges and payments',cols:[{h:'Date',w:.16},{h:'Description',w:.48},{h:'Charged',w:.18,a:'r'},{h:'Paid',w:.18,a:'r'}],
+      rows:lines.length?[...lines.map(l=>({cells:l.cells})),{total:true,cells:['','Totals','UGX '+fmt(charged),'UGX '+fmt(paid+adj)]}]:[],
+      note:sid?'':'This student has no permanent ID yet, so no new-system money records can be linked to them.'},
+    {heading:'Earlier events (before the new system)',cols:[{h:'Event',w:.62},{h:'Result',w:.38,a:'r'}],
+      rows:recs.length?[...recs.map(r=>{const ev=r.ev,w=ev&&ev.date?dt(ev.date):'';return {cells:[(ev?ev.name:'Deleted event')+(w?' ('+w+')':'')+(r.note?' — Note: '+r.note:''),r.w?'Waived':r.np?'Not participating':r.a>0?'Paid UGX '+fmt(r.a):'Not yet recorded']}}),{total:true,cells:['Total contributed (earlier events)','UGX '+fmt(total)]}]:[]}
+  ];
+  const spec=reportDocHtml({docType:'Statement of account',title:name,meta:'Statement for '+name+' · '+cls+(section?' · Section '+section:''),
+    info:[['Student',name],['Student ID',sid||'Not assigned'],['Class',cls],['Section',section||'—'],['Statement date',dt(Date.now())],['Events',String(M.list.length+recs.length)]],
+    due:{label:'Balance due',value:'UGX '+fmt(M.owed),hl:M.owed>0},sections,
+    notes:['Charges are what the student was asked to pay. Payments are money recorded by a class rep or the treasury; reversed payments are listed but not counted.','Please quote the Student ID when paying.']});
   const btn=document.getElementById('ppDownload'),orig=btn?btn.textContent:'';
-  if(btn){btn.disabled=true;btn.textContent='Preparing image…'}
+  if(btn){btn.disabled=true;btn.textContent='Preparing PDF…'}
   try{
-    await downloadReportAsImage(html,name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')+'-profile-'+today(),'Downloaded student profile',name+' ('+cls+(section?' · '+section:'')+')');
+    await downloadReport(spec,name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')+'-statement-'+today(),'Downloaded student statement',name+' ('+cls+(section?' · '+section:'')+')');
   }catch(x){if(btn)btn.textContent='Failed'}
   if(btn){btn.disabled=false;setTimeout(()=>btn.textContent=orig,1500)}
 }
