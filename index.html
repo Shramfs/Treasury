@@ -803,7 +803,8 @@ body.boot-anim #pgHome .card{animation:none}
 .pinpad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center;margin:8px auto 12px}
 .pinpad button{height:64px;border-radius:50%;border:1px solid var(--line);background:var(--card);font:inherit;font-size:24px;font-weight:600;color:var(--ink);cursor:pointer}
 .pinpad button:active{background:var(--accentsoft)}
-.vt-hero .vt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.vt-top>div{display:grid}
+.vt-hero .vt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.vt-top>div{display:grid}.vt-topb{display:grid!important;gap:6px;justify-items:end}
+.vt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.vt-since{font-weight:600;color:var(--pos);margin-top:2px}.vt-since.down{color:var(--bad)}
 .vt-coins{display:block;width:100%;height:210px;margin-top:12px;border-radius:14px;background:linear-gradient(180deg,var(--panel),var(--bg));box-shadow:inset 0 2px 10px rgba(0,0,0,.09),inset 0 0 0 1px var(--line);touch-action:none;cursor:grab}
 @media(max-width:600px){.vt-coins{height:190px}}
 .vt-map{display:flex;height:14px;border-radius:99px;overflow:hidden;margin-top:12px;gap:2px}.vt-map i{display:block;min-width:4px}
@@ -3337,7 +3338,7 @@ function bindVault(){
   ['entries','requests','loans','reversed','counts','recons','receipts','handovers'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
   bind('vault/pin',v=>{VT.pin=v||null;if(curPage==='vault')drawVault()});
 }
-function resetVault(){Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
+function resetVault(){vtSinceBase=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
 function vtBalances(){
   const b={};Object.keys(ACCT).forEach(a=>b[a]=0);
   Object.values(VT.entries).forEach(e=>{if(!e)return;const a=Number(e.amt)||0;b[e.to]=(b[e.to]||0)+a;b[e.from]=(b[e.from]||0)-a});
@@ -3357,6 +3358,9 @@ function vtLoanStatus(id){
 let vtUnlockedAt=0,vtPin='',vtTries=0,vtWaitUntil=0,vtAnim=false;
 const vtUnlocked=()=>{if(vtUnlockedAt&&Date.now()-vtUnlockedAt<30*60e3)return true;try{const t=Number(sessionStorage.getItem('akiba.vault.'+me.id));if(t&&Date.now()-t<30*60e3){vtUnlockedAt=t;return true}}catch(e){}return false};
 const vtSkip=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+// Simple view (remembered on this device): no door animation and no coins, just the exact figures
+const vtSimple=()=>{try{return localStorage.getItem('akiba.vault.simple')==='1'}catch(e){return false}};
+let vtSinceBase=null; // what the person last saw, to show the change since their last visit
 async function vtHash(salt,pin){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function vtLockHtml(){
   if(!VT.pin)return vtDoor()+'<div class="vt-lockui">'+(level==='master'?`<p class="mute" style="text-align:center">No Vault PIN is set yet. Set a 4-digit PIN below, or open the Vault now.</p>${vtPinSetHtml()}`:`<p class="mute" style="text-align:center">The master has not set a Vault PIN yet.</p>`)+`<div class="acts" style="justify-content:center;margin-top:12px"><button class="btn" type="button" data-vt="open">Open the Vault</button></div></div>`;
@@ -3415,13 +3419,13 @@ function vtDoorJiggle(){
 function vtOpen(){
   vtUnlockedAt=Date.now();try{sessionStorage.setItem('akiba.vault.'+me.id,String(vtUnlockedAt))}catch(e){}
   const box=$('vaultBox'),vx=box&&box.querySelector('.vx');
-  if(vtSkip()||!vx||!vx.animate){drawVault(vtSkip()?undefined:'open');return}
+  if(vtSkip()||vtSimple()||!vx||!vx.animate){drawVault(vtSkip()||vtSimple()?undefined:'open');return}
   // Dial spins → wheel turns → bolts slide back (clunk) → the heavy door pulls out of its frame and swings open on
   // its hinges → light spills out → we move into the vault, and the coins pour in.
   vtAnim=true;
   const card=vx.closest('.card');if(card)card.style.minHeight=card.offsetHeight+'px';
   const ui=box.querySelector('.vt-lockui');
-  if(ui){ui.style.transition='opacity .25s';ui.style.opacity='0';setTimeout(()=>{if(!vtAnim)return;ui.innerHTML='<div class="acts" style="justify-content:center;margin-top:10px"><button class="btn ghost" type="button" data-vt="skip">Skip</button></div>';ui.style.opacity='1'},260)}
+  if(ui){ui.style.transition='opacity .25s';ui.style.opacity='0';setTimeout(()=>{if(!vtAnim)return;ui.innerHTML='<div class="acts" style="justify-content:center;margin-top:10px"><button class="btn ghost" type="button" data-vt="skip">Skip</button></div><p class="mute" style="text-align:center;font-size:13px;margin:6px 0 0">Prefer no animation? Turn on Simple view inside the Vault.</p>';ui.style.opacity='1'},260)}
   const q=s=>vx.querySelector(s),door=q('.vx-door'),d=door.offsetWidth||180,P=d*.16+2,S='translateZ(0)';
   const A=(el,kf,o)=>el&&el.animate(kf,Object.assign({fill:'forwards'},o));
   A(q('.vx-dr'),[{transform:`rotate(${vtDialDeg}deg)`},{transform:`rotate(${vtDialDeg+420}deg)`,easing:'cubic-bezier(.3,0,.3,1)'},{transform:`rotate(${vtDialDeg+300}deg)`}],{duration:900,easing:'ease-in-out'});
@@ -3577,7 +3581,7 @@ function vtCoins(canvas,amount,animate){
 }
 
 function vtCountUp(el,from,to){
-  if(!el)return;if(from===to||vtSkip()){el.textContent='UGX '+fmt(to);return}
+  if(!el)return;if(from===to||vtSkip()||vtSimple()){el.textContent='UGX '+fmt(to);return}
   const t0=performance.now(),dur=800;const f=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent='UGX '+fmt(Math.round(from+(to-from)*e));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f);
 }
 
@@ -3591,8 +3595,10 @@ function drawVault(mode){
   if(!vtUnlocked()){box.innerHTML=`<div class="card">${vtLockHtml()}</div>`;return}
   // background updates wait while someone is typing in a Vault form; their own actions always redraw
   if(!mode&&(vtForm||vtChk)&&box.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
-  const B=vtBalances(),master=level==='master';
+  const B=vtBalances(),master=level==='master',simple=vtSimple();
   const last=(()=>{try{return Number(localStorage.getItem('akiba.vault.last.'+me.id))||0}catch(e){return 0}})();
+  if(vtSinceBase===null)vtSinceBase=(()=>{try{const v=localStorage.getItem('akiba.vault.last.'+me.id);return v==null?NaN:Number(v)}catch(e){return NaN}})();
+  const since=Number.isFinite(vtSinceBase)?B.spendable-vtSinceBase:0;
   const map=LIQ.filter(a=>B.b[a]>0);
   const opened=Object.keys(VT.entries).some(k=>k.startsWith('opening-'));
   const pending=Object.entries(VT.requests).filter(([,r])=>r&&(r.status==='pending'||r.status==='approved')).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
@@ -3600,9 +3606,9 @@ function drawVault(mode){
   const ent=Object.entries(VT.entries).filter(([,e])=>e).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),pg=ent.slice(vtPage*25,vtPage*25+25);
   const who=id=>{const t=team.find(x=>x.id===id);return t?t.name:'Someone'},tk=vtTicked();
   box.innerHTML=`<div class="card vt-hero">
-      <div class="vt-top"><div><span class="mute">Spendable now</span><b class="v2hero" id="vtTotal">UGX ${fmt(justOpened?last:B.spendable)}</b><small class="mute">UGX ${fmt(B.liquid)} in money accounts${B.committed?' · UGX '+fmt(B.committed)+' set aside for approved withdrawals':''}</small></div>
-      <button class="btn ghost" type="button" data-vt="lock">Lock Vault</button></div>
-      <canvas class="vt-coins" id="vtCoins" aria-hidden="true"></canvas><p class="mute" id="vtCoinNote" style="font-size:14px;margin:0"></p>
+      <div class="vt-top"><div><span class="mute">Spendable now</span><b class="v2hero" id="vtTotal" aria-hidden="true">UGX ${fmt(justOpened&&!simple?last:B.spendable)}</b><span class="vt-sr">Spendable now: UGX ${fmt(B.spendable)}</span>${since?`<small class="vt-since${since<0?' down':''}">${since>0?'▲':'▼'} UGX ${fmt(Math.abs(since))} since your last visit</small>`:''}<small class="mute">UGX ${fmt(B.liquid)} in money accounts${B.committed?' · UGX '+fmt(B.committed)+' set aside for approved withdrawals':''}</small></div>
+      <div class="vt-topb"><button class="btn ghost" type="button" data-vt="lock">Lock Vault</button><button class="btn ghost small" type="button" data-vt="simple" aria-pressed="${simple}">${simple?'Show coins':'Simple view'}</button></div></div>
+      ${simple?'':'<canvas class="vt-coins" id="vtCoins" aria-hidden="true"></canvas>'}<p class="mute" id="vtCoinNote" style="font-size:14px;margin:0"></p>
       ${map.length?`<div class="vt-map" aria-label="Where the money is">${map.map(a=>`<i class="m-${a}" style="flex:${B.b[a]}"></i>`).join('')}</div>`:''}
       <div class="cards4" style="margin-top:12px">${LIQ.map(a=>`<div class="mcard"><span>${ACCT[a]}</span><b>UGX ${fmt(B.b[a])}</b></div>`).join('')}</div>
       <div class="cards4" style="margin-top:12px"><div class="mcard"><span>Owed to us (loans)</span><b>UGX ${fmt(B.owedToUs)}</b><small>not spendable</small></div><div class="mcard"><span>We owe (loans)</span><b>UGX ${fmt(B.weOwe)}</b></div><div class="mcard"><span>Prepaid deposits</span><b>UGX ${fmt(B.prepaid)}</b><small>already paid out</small></div></div>
@@ -3616,8 +3622,11 @@ function drawVault(mode){
       ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${master&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
       ${ent.length>25?`<div class="acts" style="margin-top:10px">${vtPage?'<button class="btn ghost" type="button" data-vtpg="-1">Newer</button>':''}${(vtPage+1)*25<ent.length?'<button class="btn ghost" type="button" data-vtpg="1">Older</button>':''}</div>`:''}</div>
     ${master?`<details class="card"><summary><b>Change the Vault PIN</b></summary>${vtPinSetHtml()}</details>`:''}`;
-  const D=vtCoins($('vtCoins'),Math.max(0,B.liquid),!!justOpened&&!vtSkip());
-  $('vtCoinNote').textContent=B.liquid>0?'Each coin stands for UGX '+fmt(D)+'. Drag or flick them. Exact amounts are shown below.':'The money accounts are empty.';
+  const note=$('vtCoinNote');
+  if(B.liquid<0){note.className='err';note.textContent='The money accounts are overdrawn by UGX '+fmt(-B.liquid)+': more has been recorded going out than coming in. Check the latest entries.';if(!simple)vtCoins($('vtCoins'),0,false)}
+  else if(simple){note.textContent=B.liquid>0?'Simple view: exact figures only.':'The money accounts are empty.'}
+  else{const D=vtCoins($('vtCoins'),B.liquid,!!justOpened&&!vtSkip()),n=Math.min(60,Math.floor(B.liquid/D)),rest=B.liquid-n*D;
+    note.textContent=B.liquid>0?'Each coin stands for UGX '+fmt(D)+(rest>0?', plus UGX '+fmt(rest)+' not shown as a coin':'')+'. Drag or flick them. Exact amounts are shown below.':'The money accounts are empty.'}
   if(justOpened)vtCountUp($('vtTotal'),last,B.spendable);
   try{localStorage.setItem('akiba.vault.last.'+me.id,String(B.spendable))}catch(e){}
 }
@@ -3726,7 +3735,8 @@ $('vaultBox').addEventListener('click',e=>{
   if(d.pin!=null){if(d.pin==='⌫')vtPin=vtPin.slice(0,-1);else if(vtPin.length<4)vtPin+=d.pin;vtDialTick(d.pin==='⌫'?-1:1);const dots=document.querySelectorAll('.pin-dots i');dots.forEach((x,i)=>x.classList.toggle('on',i<vtPin.length));if(vtPin.length===4)vtTryPin();return}
   if(d.vt==='open'){vtOpen();return}
   if(d.vt==='skip'){vtAnim=false;drawVault('open');return}
-  if(d.vt==='lock'){vtUnlockedAt=0;try{sessionStorage.removeItem('akiba.vault.'+me.id)}catch(x){}drawVault();return}
+  if(d.vt==='simple'){try{localStorage.setItem('akiba.vault.simple',vtSimple()?'0':'1')}catch(x){}drawVault('force');return}
+  if(d.vt==='lock'){vtSinceBase=null;vtUnlockedAt=0;try{sessionStorage.removeItem('akiba.vault.'+me.id)}catch(x){}drawVault();return}
   if(d.vt==='setpin'){vtSetPin();return}
   if(d.vt==='opening'){vtOpening();return}
   if(d.vt==='cancel'){vtForm=null;drawVault('force');return}
@@ -4737,12 +4747,13 @@ function openManStu(){
     b.disabled=false;setTimeout(()=>b.textContent=orig,2000);
   };
 }
-// ── A4 PDF documents, made right here in the browser (no library, no internet, no image rendering) ──
-// Real text on standard A4 pages: a fixed header (issuer, document type, reference, date), clear sections
+// ── A4 PDF documents, made right here in the browser (no library, no internet) ──
+// Each page is laid out here and then drawn as a high-resolution picture (200 dpi), so the PDF holds no
+// selectable or copyable text. Standard A4 pages: a fixed header (issuer, document type, reference, date), clear sections
 // with column headings and totals, page numbers, and security features on every page: a light diagonal
 // "CONFIDENTIAL · downloaded by" watermark printed OVER the content, gold microtext along the bottom edge,
 // a unique reference + verification code (also written to the Activity log), and the file is locked so
-// viewers allow printing but not editing or copying text.
+// viewers allow printing but not editing. (If a device cannot draw pictures, the same layout is written as text.)
 const PDF_HELV='278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584'.split(',').map(Number);
 const PDF_HELVB='278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584'.split(',').map(Number);
 const PDF_X={0x95:350,0x96:556,0x97:1000,0x91:222,0x92:222,0x93:333,0x94:333,0x85:1000,0xB7:278,0xD7:584,0xA0:278};
@@ -4787,6 +4798,13 @@ function pdfRc4(key,data){
   let i=0,j=0,o='';for(let k=0;k<data.length;k++){i=(i+1)&255;j=(j+s[i])&255;[s[i],s[j]]=[s[j],s[i]];o+=String.fromCharCode(data.charCodeAt(k)^s[(s[i]+s[j])&255])}
   return o;
 }
+function pdfRc4b(key,data){
+  const s=new Uint8Array(256);for(let i=0;i<256;i++)s[i]=i;
+  for(let i=0,j=0;i<256;i++){j=(j+s[i]+key.charCodeAt(i%key.length))&255;const t=s[i];s[i]=s[j];s[j]=t}
+  const o=new Uint8Array(data.length);let i=0,j=0;for(let k=0;k<data.length;k++){i=(i+1)&255;j=(j+s[i])&255;const t=s[i];s[i]=s[j];s[j]=t;o[k]=data[k]^s[(s[i]+s[j])&255]}
+  return o;
+}
+const pdfBytes=s=>{const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&255;return b};
 const pdfHex=s=>[...s].map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
 // Assembles the PDF file from page content streams.
 function pdfFile(pages,info){
@@ -4801,32 +4819,66 @@ function pdfFile(pages,info){
   const cat=add(''),pagesN=add(''),f1=add('<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>'),f2=add('<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>'),f3=add('<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Oblique/Encoding/WinAnsiEncoding>>');
   const gs=add('<</Type/ExtGState/ca 0.075/CA 0.075>>');
   const kids=[];
-  pages.forEach(c=>{const cn=objs.length+1;add({stream:c});const pn=add(`<</Type/Page/Parent ${pagesN} 0 R/MediaBox[0 0 595.28 841.89]/Resources<</Font<</F1 ${f1} 0 R/F2 ${f2} 0 R/F3 ${f3} 0 R>>/ExtGState<</GW ${gs} 0 R>>>>/Contents ${cn} 0 R>>`);kids.push(pn)});
+  pages.forEach(pg=>{
+    if(pg.jpeg){const im=add({dict:`/Type/XObject/Subtype/Image/Width ${pg.w}/Height ${pg.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode`,data:pg.jpeg});
+      const cn=add({dict:'',data:pdfBytes('q 595.28 0 0 841.89 0 0 cm /Im0 Do Q')});
+      kids.push(add(`<</Type/Page/Parent ${pagesN} 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</Im0 ${im} 0 R>>>>/Contents ${cn} 0 R>>`))}
+    else{const cn=add({dict:'',data:pdfBytes(pg.stream)});kids.push(add(`<</Type/Page/Parent ${pagesN} 0 R/MediaBox[0 0 595.28 841.89]/Resources<</Font<</F1 ${f1} 0 R/F2 ${f2} 0 R/F3 ${f3} 0 R>>/ExtGState<</GW ${gs} 0 R>>>>/Contents ${cn} 0 R>>`))}
+  });
   objs[cat-1]=`<</Type/Catalog/Pages ${pagesN} 0 R/ViewerPreferences<</DisplayDocTitle true>>>>`;
   objs[pagesN-1]=`<</Type/Pages/Kids[${kids.map(k=>k+' 0 R').join(' ')}]/Count ${kids.length}>>`;
   const infoN=objs.length+1,u16=s=>'þÿ'+[...String(s)].map(ch=>{const c=ch.charCodeAt(0);return String.fromCharCode(c>>8,c&255)}).join(''),es=s=>'<'+pdfHex(pdfRc4(okey(infoN),u16(s)))+'>',ea=s=>'<'+pdfHex(pdfRc4(okey(infoN),s))+'>'; // document properties use UTF-16 so any character shows correctly
   const d=new Date(),pd='D:'+d.getFullYear()+[d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join('');
   add(`<</Title ${es(info.title)}/Author ${es('AKHS Student Council Treasury (AKIBA)')}/Subject ${es(info.subject)}/Keywords ${es(info.keywords)}/Creator ${es('AKIBA')}/Producer ${es('AKIBA secure documents')}/CreationDate ${ea(pd)}>>`);
   const encN=add(`<</Filter/Standard/V 1/R 2/O<${pdfHex(O)}>/U<${pdfHex(U)}>/P ${P}>>`);
-  let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const offs=[];
-  objs.forEach((o,i)=>{offs.push(out.length);const n=i+1;
-    if(typeof o==='object'){const data=pdfRc4(okey(n),o.stream);out+=`${n} 0 obj\n<</Length ${data.length}>>\nstream\n${data}\nendstream\nendobj\n`}
-    else out+=`${n} 0 obj\n${o}\nendobj\n`});
-  const xref=out.length;
-  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
-  out+=`trailer\n<</Size ${objs.length+1}/Root ${cat} 0 R/Info ${infoN} 0 R/Encrypt ${encN} 0 R/ID[<${pdfHex(id)}><${pdfHex(id)}>]>>\nstartxref\n${xref}\n%%EOF\n`;
-  const b=new Uint8Array(out.length);for(let i=0;i<out.length;i++)b[i]=out.charCodeAt(i)&255;return b;
+  const parts=[],offs=[];let len=0;const put=x=>{const b=typeof x==='string'?pdfBytes(x):x;parts.push(b);len+=b.length};
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  objs.forEach((o,i)=>{offs.push(len);const n=i+1;
+    if(typeof o==='object'){const data=pdfRc4b(okey(n),o.data);put(`${n} 0 obj\n<<${o.dict}/Length ${data.length}>>\nstream\n`);put(data);put('\nendstream\nendobj\n')}
+    else put(`${n} 0 obj\n${o}\nendobj\n`)});
+  const xref=len;
+  put(`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));
+  put(`trailer\n<</Size ${objs.length+1}/Root ${cat} 0 R/Info ${infoN} 0 R/Encrypt ${encN} 0 R/ID[<${pdfHex(id)}><${pdfHex(id)}>]>>\nstartxref\n${xref}\n%%EOF\n`);
+  const b=new Uint8Array(len);let p=0;parts.forEach(x=>{b.set(x,p);p+=x.length});return b;
+}
+// ---- Drawing a laid-out page as a picture ----
+const PDF_DEC={0x95:'•',0x96:'–',0x97:'—',0x91:'‘',0x92:'’',0x93:'“',0x94:'”',0x85:'…',0x80:'€'};
+const pdfDec=s=>s.replace(/[\x80-\x9f]/g,c=>PDF_DEC[c.charCodeAt(0)]||'');
+const pdfRgb=c=>'rgb('+String(c).split(' ').map(v=>Math.round(Number(v)*255)).join(',')+')';
+async function pdfRaster(pagesDl,ctx){
+  const dpi=pagesDl.length<=4?200:pagesDl.length<=12?170:144; // sharp for short documents, lighter files for long reports
+  const S=dpi/72,W=Math.round(595.28*S),H=Math.round(841.89*S),out=[];
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');if(!g)return null;
+  const fam='Helvetica, Arial, "Liberation Sans", "Helvetica Neue", sans-serif';
+  for(const list of pagesDl){
+    g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.setTransform(S,0,0,S,0,0);g.textBaseline='alphabetic';
+    for(const o of list){
+      if(o.k==='R'){g.fillStyle=pdfRgb(o.col);g.fillRect(o.x,o.y,o.w,o.h)}
+      else if(o.k==='L'){g.strokeStyle=pdfRgb(o.col);g.lineWidth=o.w;g.beginPath();g.moveTo(o.x1,o.y);g.lineTo(o.x2,o.y);g.stroke()}
+      else if(o.k==='T'){g.font=(o.f==='F2'?'bold ':o.f==='F3'?'italic ':'')+o.size+'px '+fam;g.fillStyle=pdfRgb(o.col);g.textAlign=o.align==='r'?'right':o.align==='c'?'center':'left';g.fillText(pdfDec(o.s),o.x,o.y)}
+      else if(o.k==='W'){g.save();g.globalAlpha=.075;g.fillStyle='#1a1a1a';g.textAlign='left';
+        for(let ty=150;ty<841.89;ty+=190)for(let tx=-40;tx<595.28;tx+=250){const off=((ty/190)%2)*125;
+          g.save();g.translate(tx+off,ty);g.rotate(-Math.PI/6);g.font='bold 30px '+fam;g.fillText('CONFIDENTIAL',0,0);g.restore();
+          g.save();g.translate(tx+off+6,ty+14);g.rotate(-Math.PI/6);g.font='9px '+fam;g.fillText(ctx.who+' · '+ctx.when,0,0);g.restore()}
+        g.restore()}
+    }
+    // toDataURL encodes immediately (toBlob can be held back by the browser for about a second per page)
+    const d=cv.toDataURL('image/jpeg',0.82);if(d.slice(0,15)!=='data:image/jpeg')return null;
+    const bin=atob(d.slice(d.indexOf(',')+1)),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    out.push({jpeg:u,w:W,h:H});await new Promise(r=>setTimeout(r,0));
+  }
+  cv.width=cv.height=1;return out;
 }
 // ---- Layout: turns a document description into A4 pages ----
 // spec = {docType, title, meta, info:[[label,value],…], due:{label,value,hl}, sections:[{heading, cols:[{h,w,a}], rows:[{cells,hl,total}], note}], notes:[…]}
-function pdfMake(spec,ctx){
+async function pdfMake(spec,ctx){
   const PW=595.28,PH=841.89,M=40,CW=PW-2*M,BOT=PH-58;
   const C={ink:'0.09 0.09 0.08',mute:'0.36 0.35 0.31',gold:'0.663 0.510 0.184',line:'0.87 0.85 0.81',panel:'0.965 0.953 0.925',zebra:'0.984 0.976 0.957',head:'0.937 0.914 0.863',red:'0.706 0.137 0.094'};
-  const pages=[];let ops,y;
+  const pages=[];let ops,dl,y;
   const Y=v=>(PH-v).toFixed(2),N=v=>v.toFixed(2);
-  const text=(x,yy,s,size,f,col,align)=>{const e=pdfEnc(s),w=pdfW(e,size,f==='F2');const xx=align==='r'?x-w:align==='c'?x-w/2:x;ops.push(`BT /${f||'F1'} ${size} Tf ${col||C.ink} rg 1 0 0 1 ${N(xx)} ${Y(yy)} Tm ${pdfStr(e)} Tj ET`)};
-  const rect=(x,yy,w,h,col)=>ops.push(`${col} rg ${N(x)} ${Y(yy+h)} ${N(w)} ${N(h)} re f`);
-  const hline=(x1,x2,yy,wd,col)=>ops.push(`${col||C.line} RG ${wd||0.6} w ${N(x1)} ${Y(yy)} m ${N(x2)} ${Y(yy)} l S`);
+  const text=(x,yy,s,size,f,col,align)=>{const e=pdfEnc(s),w=pdfW(e,size,f==='F2');const xx=align==='r'?x-w:align==='c'?x-w/2:x;ops.push(`BT /${f||'F1'} ${size} Tf ${col||C.ink} rg 1 0 0 1 ${N(xx)} ${Y(yy)} Tm ${pdfStr(e)} Tj ET`);dl.push({k:'T',x,y:yy,s:e,size,f:f||'F1',col:col||C.ink,align})};
+  const rect=(x,yy,w,h,col)=>{ops.push(`${col} rg ${N(x)} ${Y(yy+h)} ${N(w)} ${N(h)} re f`);dl.push({k:'R',x,y:yy,w,h,col})};
+  const hline=(x1,x2,yy,wd,col)=>{ops.push(`${col||C.line} RG ${wd||0.6} w ${N(x1)} ${Y(yy)} m ${N(x2)} ${Y(yy)} l S`);dl.push({k:'L',x1,x2,y:yy,w:wd||0.6,col:col||C.line})};
   const head=first=>{
     rect(M,M,24,24,C.gold);text(M+12,M+17.5,'A',15,'F2','1 1 1','c');
     text(M+32,M+11,'AKIBA',14,'F2');text(M+32,M+22.5,'AKHS Student Council · Treasury · Kampala',8,'F1',C.mute);
@@ -4835,7 +4887,7 @@ function pdfMake(spec,ctx){
     hline(M,PW-M,M+38,1.4,C.gold);y=M+52;
     if(!first){text(M,y,spec.title+' (continued)',9,'F2',C.mute);y+=14}
   };
-  const newPage=()=>{ops=[];pages.push(ops);head(pages.length===1)};
+  const newPage=()=>{ops=[];dl=[];pages.push({ops,dl});head(pages.length===1)};
   const room=h=>{if(y+h>BOT){newPage();return false}return true};
   newPage();
   // title block
@@ -4874,7 +4926,7 @@ function pdfMake(spec,ctx){
   (spec.notes||[]).forEach(nt=>{pdfWrap(pdfEnc(nt),8.5,false,CW).forEach(l=>{room(12);text(M,y+10,l,8.5,'F3',C.mute);y+=11.5});y+=4});
   // every page: footer, microtext security band, page number, then the watermark printed over everything
   const total=pages.length;
-  pages.forEach((o,i)=>{ops=o;
+  pages.forEach((pg,i)=>{ops=pg.ops;dl=pg.dl;
     hline(M,PW-M,PH-50,.6);
     text(M,PH-40,'CONFIDENTIAL — internal treasury use only. Downloaded by '+ctx.who+' on '+ctx.when+'.',7.5,'F1',C.mute);
     text(M,PH-30,ctx.reason?'Reason given: '+pdfWrap(pdfEnc(ctx.reason),7.5,false,CW-150)[0]:'Unauthorised copying or sharing is not allowed.',7.5,'F3',C.mute);
@@ -4886,9 +4938,10 @@ function pdfMake(spec,ctx){
     for(let ty=150;ty<PH;ty+=190)for(let tx=-40;tx<PW;tx+=250){const c=Math.cos(Math.PI/6),s=Math.sin(Math.PI/6),off=((ty/190)%2)*125;
       ops.push(`BT /F2 30 Tf 0.1 0.1 0.1 rg ${c.toFixed(4)} ${s.toFixed(4)} ${(-s).toFixed(4)} ${c.toFixed(4)} ${N(tx+off)} ${Y(ty)} Tm ${pdfStr('CONFIDENTIAL')} Tj ET`);
       ops.push(`BT /F1 9 Tf 0.1 0.1 0.1 rg ${c.toFixed(4)} ${s.toFixed(4)} ${(-s).toFixed(4)} ${c.toFixed(4)} ${N(tx+off+6)} ${Y(ty+14)} Tm ${pdfStr(pdfEnc(ctx.who+' · '+ctx.when))} Tj ET`)}
-    ops.push('Q');
+    ops.push('Q');dl.push({k:'W'});
   });
-  return pdfFile(pages.map(p=>p.join('\n')),{title:spec.title+' — '+spec.docType,ref:ctx.ref,subject:spec.docType+' · Ref '+ctx.ref+' · Verification '+ctx.code,
+  let pics=null;try{pics=await pdfRaster(pages.map(p=>p.dl),ctx)}catch(x){pics=null}
+  return pdfFile(pics||pages.map(p=>({stream:p.ops.join('\n')})),{title:spec.title+' — '+spec.docType,ref:ctx.ref,subject:spec.docType+' · Ref '+ctx.ref+' · Verification '+ctx.code,
     keywords:'Confidential; downloaded by '+ctx.who+(ctx.whoId?' ('+ctx.whoId+')':'')+'; '+ctx.when+(ctx.reason?'; reason: '+ctx.reason:'')});
 }
 // ---- Asking for a reason (everyone except the master admin) ----
@@ -4915,7 +4968,7 @@ async function downloadReport(spec,filenameBase,activityLabel,eventName,summary)
   const ref='AKB-'+(spec.code||'DOC')+'-'+stamp+'-'+rnd;
   const who=(me&&me.name)||'Unknown',whenTxt=d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const code=pdfHex(pdfMd5(ref+'|'+who+'|'+JSON.stringify(spec.sections||[]).slice(0,200000))).slice(0,8).toUpperCase().replace(/(.{4})/,'$1-');
-  const bytes=pdfMake(spec,{ref,code,who,whoId:(me&&me.id)||'',when:whenTxt,reason});
+  const bytes=await pdfMake(spec,{ref,code,who,whoId:(me&&me.id)||'',when:whenTxt,reason});
   const blob=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=String(filenameBase||'AKIBA-document').replace(/[\\/:*?"<>|]+/g,'-').slice(0,120)+'.pdf';a.rel='noopener';
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);
