@@ -748,6 +748,11 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 .vt-form{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.vt-form h3{margin:0 0 4px}
 .vt-req,.vt-ent{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
 .vt-req>div:first-child,.vt-ent>div:first-child{min-width:0;flex:1 1 260px;display:grid;gap:2px}.vt-req small,.vt-ent small{color:var(--mute);font-size:14px}.vt-req .badge{justify-self:start;margin-top:4px}
+.vt-den{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin:10px 0}
+.vt-den label{display:grid;grid-template-columns:64px minmax(0,1fr) 78px;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.vt-den label span{font-weight:600;font-variant-numeric:tabular-nums}.vt-den label b{font-weight:500;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums;font-size:14px}.vt-den input{min-width:0;width:100%;text-align:center;padding:7px 8px}.vt-den label{margin:0}
+.vt-tick{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.vt-tick input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--bright)}.vt-tick span{display:grid;gap:2px;min-width:0}.vt-tick small{color:var(--mute);font-size:14px}
+.vt-rc{display:flex;gap:8px;flex:1 1 240px}.vt-rc input{min-width:0;flex:1}
 @media(prefers-reduced-motion:reduce){.pin-dots.shake{animation:none}}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
@@ -3119,7 +3124,7 @@ function v2SectionsHtml(e){
 // ── G3 Vault: where the treasury's money actually sits ──
 // Every movement is one write-once entry moving an amount FROM one account TO another, so the journal always
 // balances. Balances are worked out here and never stored. The database rules decide who may post what.
-const VT={entries:{},requests:{},loans:{},reversed:{},pin:null,loaded:false};
+const VT={entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},pin:null,loaded:false};
 const ACCT={cash:'Cash on hand',mtn:'MTN MoMo',airtel:'Airtel Money',bank:'Bank',receivable:'Owed to us (loans)',payable:'We owe (loans)',prepaid:'Prepaid deposits',income:'Money in',expense:'Money out',opening:'Opening balances'};
 const LIQ=['cash','mtn','airtel','bank'];
 const VKIND={opening:'Opening balance',deposit:'Deposit',transfer:'Transfer',withdrawal:'Withdrawal',loan_out:'Loan paid out',repay_in:'Loan repayment received',loan_in:'Loan received',repay_out:'Loan repaid',reversal:'Reversal'};
@@ -3130,10 +3135,10 @@ const OPENING=[
 ];
 function bindVault(){
   if(!isStaffAdmin())return;
-  ['entries','requests','loans','reversed'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
+  ['entries','requests','loans','reversed','counts','recons','receipts','handovers'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
   bind('vault/pin',v=>{VT.pin=v||null;if(curPage==='vault')drawVault()});
 }
-function resetVault(){Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},pin:null,loaded:false});vtForm=null;vtUnlockedAt=0}
+function resetVault(){Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
 function vtBalances(){
   const b={};Object.keys(ACCT).forEach(a=>b[a]=0);
   Object.values(VT.entries).forEach(e=>{if(!e)return;const a=Number(e.amt)||0;b[e.to]=(b[e.to]||0)+a;b[e.from]=(b[e.from]||0)-a});
@@ -3355,7 +3360,7 @@ function vtCoins(canvas,amount,animate){
   VS.cv=canvas;VS.ctx=canvas.getContext('2d');VS.amt=amount;VS.held=null;
   canvas.onpointerdown=vsDown;canvas.onpointermove=vsMove;canvas.onpointerup=vsUp;canvas.onpointercancel=vsUp;
   if(VS.ro)VS.ro.disconnect();
-  if(window.ResizeObserver){VS.ro=new ResizeObserver(()=>{if(VS.cv===canvas&&canvas.isConnected&&(canvas.clientWidth!==VS.w||canvas.clientHeight!==VS.h))vtCoins(canvas,VS.amt,false)});VS.ro.observe(canvas)}
+  if(window.ResizeObserver){VS.ro=new ResizeObserver(()=>requestAnimationFrame(()=>{if(VS.cv===canvas&&canvas.isConnected&&(canvas.clientWidth!==VS.w||canvas.clientHeight!==VS.h))vtCoins(canvas,VS.amt,false)}));VS.ro.observe(canvas)}
   if(same){
     // same scale: new money drops in from the top, money that left lifts away
     const live=VS.coins.filter(c=>!c.gone),diff=n-live.length-VS.queue;
@@ -3386,7 +3391,7 @@ function drawVault(mode){
   if(vtAnim)return;
   if(!vtUnlocked()){box.innerHTML=`<div class="card">${vtLockHtml()}</div>`;return}
   // background updates wait while someone is typing in a Vault form; their own actions always redraw
-  if(!mode&&vtForm&&box.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  if(!mode&&(vtForm||vtChk)&&box.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
   const B=vtBalances(),master=level==='master';
   const last=(()=>{try{return Number(localStorage.getItem('akiba.vault.last.'+me.id))||0}catch(e){return 0}})();
   const map=LIQ.filter(a=>B.b[a]>0);
@@ -3394,7 +3399,7 @@ function drawVault(mode){
   const pending=Object.entries(VT.requests).filter(([,r])=>r&&(r.status==='pending'||r.status==='approved')).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
   const loans=Object.keys(VT.loans).map(vtLoanStatus).filter(Boolean);
   const ent=Object.entries(VT.entries).filter(([,e])=>e).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),pg=ent.slice(vtPage*25,vtPage*25+25);
-  const who=id=>{const t=team.find(x=>x.id===id);return t?t.name:'Someone'};
+  const who=id=>{const t=team.find(x=>x.id===id);return t?t.name:'Someone'},tk=vtTicked();
   box.innerHTML=`<div class="card vt-hero">
       <div class="vt-top"><div><span class="mute">Spendable now</span><b class="v2hero" id="vtTotal">UGX ${fmt(justOpened?last:B.spendable)}</b><small class="mute">UGX ${fmt(B.liquid)} in money accounts${B.committed?' · UGX '+fmt(B.committed)+' set aside for approved withdrawals':''}</small></div>
       <button class="btn ghost" type="button" data-vt="lock">Lock Vault</button></div>
@@ -3407,8 +3412,9 @@ function drawVault(mode){
     ${master&&!opened?vtOpeningHtml():''}
     ${pending.length?`<div class="card"><h2>Withdrawal requests</h2>${pending.map(([k,r])=>`<div class="vt-req"><div><b>UGX ${fmt(r.amt)} from ${esc(ACCT[r.from])} to ${esc(r.party)}</b><small>${esc(r.purpose)}${r.ref?' · '+esc(r.ref):''} · asked by ${esc(who(r.by))} · ${esc(when(r.at))}</small><span class="badge">${r.status==='pending'?'Waiting for the master':'Approved — not paid yet'}</span></div><div class="acts" style="flex-wrap:wrap">${r.status==='pending'&&master?`<button class="btn" type="button" data-vtreq="approve" data-id="${esc(k)}">Approve</button><button class="btn ghost danger" type="button" data-vtreq="reject" data-id="${esc(k)}">Reject</button>`:''}${r.status==='pending'&&r.by===me.id?`<button class="btn ghost" type="button" data-vtreq="cancel" data-id="${esc(k)}">Cancel</button>`:''}${r.status==='approved'&&(master||r.by===me.id)?`<button class="btn" type="button" data-vtreq="paid" data-id="${esc(k)}">Mark as paid out</button>`:''}</div></div>`).join('')}</div>`:''}
     ${loans.length?`<div class="card"><h2>Loans</h2>${loans.map(l=>`<div class="prow"><b>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'}</b><span class="num">UGX ${fmt(l.left)} left of ${fmt(l.principal)}${l.status==='closed'?' · closed':''}</span></div>`).join('')}</div>`:''}
+    ${vtChecksHtml()}
     <div class="card"><h2>Ledger</h2><p class="mute">Every movement, newest first. Entries are never edited; mistakes are fixed with a linked reversal.</p>
-      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${e.ref?' · '+esc(e.ref):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}</small></div>${master&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
+      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${master&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
       ${ent.length>25?`<div class="acts" style="margin-top:10px">${vtPage?'<button class="btn ghost" type="button" data-vtpg="-1">Newer</button>':''}${(vtPage+1)*25<ent.length?'<button class="btn ghost" type="button" data-vtpg="1">Older</button>':''}</div>`:''}</div>
     ${master?`<details class="card"><summary><b>Change the Vault PIN</b></summary>${vtPinSetHtml()}</details>`:''}`;
   const D=vtCoins($('vtCoins'),Math.max(0,B.liquid),!!justOpened&&!vtSkip());
@@ -3423,7 +3429,7 @@ function vtOpeningHtml(){
     <label class="v2lbl" for="vtOpenPhrase">Type exactly: <b>RECORD OPENING BALANCES</b></label><input id="vtOpenPhrase" autocomplete="off">
     <div class="acts" style="margin-top:10px"><button class="btn" type="button" data-vt="opening">Record the opening balances</button></div><p class="err" id="vtOpenMsg" role="status"></p></div>`;
 }
-const today2=()=>new Date().toISOString().slice(0,10);
+const today2=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};  // local date (Kampala), not UTC
 function vtFormHtml(){
   const f=vtForm,master=level==='master',seg=(k,opts)=>`<div class="seg small" role="group">${opts.map(([v,t])=>`<button type="button" data-vtset="${k}" data-v="${v}"${f[k]===v?' class="on"':''} aria-pressed="${f[k]===v}">${t}</button>`).join('')}</div>`;
   const liq=LIQ.map(a=>[a,ACCT[a]]),inp=(k,lbl,ph,extra)=>`<label class="v2lbl" for="vt_${k}">${lbl}</label><input id="vt_${k}" data-vtf-in="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph||'')}" autocomplete="off"${extra||''}>`;
@@ -3526,7 +3532,7 @@ $('vaultBox').addEventListener('click',e=>{
   if(d.vt==='opening'){vtOpening();return}
   if(d.vt==='cancel'){vtForm=null;drawVault('force');return}
   if(d.vt==='save'){vtSave();return}
-  if(d.vtf){const first=Object.keys(VT.loans).find(k=>{const l=vtLoanStatus(k);return l&&l.status==='open'&&l.left>0&&(l.dir==='out'||level==='master')});vtForm={type:d.vtf,to:'cash',from:'cash',acct:'cash',dir:'out',loan:first||'',date:today2()};drawVault('force');const a=$('vt_amt');if(a)a.focus();return}
+  if(d.vtf){vtChk=null;const first=Object.keys(VT.loans).find(k=>{const l=vtLoanStatus(k);return l&&l.status==='open'&&l.left>0&&(l.dir==='out'||level==='master')});vtForm={type:d.vtf,to:'cash',from:'cash',acct:'cash',dir:'out',loan:first||'',date:today2()};drawVault('force');const a=$('vt_amt');if(a)a.focus();return}
   if(d.vtset){vtForm[d.vtset]=d.v;drawVault('force');return}
   if(d.vtreq){vtReq(d.vtreq,d.id);return}
   if(d.vtrev){vtReverse(d.vtrev);return}
@@ -3535,6 +3541,194 @@ $('vaultBox').addEventListener('click',e=>{
 $('vaultBox').addEventListener('input',e=>{const k=e.target.dataset.vtfIn;if(!k||!vtForm)return;vtForm[k]=e.target.value;if(k==='amt'){const s=document.querySelector('#vaultBox [data-vt="save"]');if(s){const x=v2Ugx(e.target.value);s.textContent=x.err||!x.n?'Enter an amount':vtVerb(vtForm,x.n)}}});
 $('vaultBox').addEventListener('change',e=>{const k=e.target.dataset.vtfIn;if(k&&vtForm)vtForm[k]=e.target.value});
 document.addEventListener('keydown',e=>{if(curPage!=='vault'||vtUnlocked()||!VT.pin||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName))return;if(/^\d$/.test(e.key)&&vtPin.length<4){vtPin+=e.key;vtDialTick(1)}else if(e.key==='Backspace'){vtPin=vtPin.slice(0,-1);vtDialTick(-1)}else return;document.querySelectorAll('.pin-dots i').forEach((x,i)=>x.classList.toggle('on',i<vtPin.length));if(vtPin.length===4)vtTryPin()});
+
+// ---- Vault checks: cash count (two people), statement matching, missing receipts, term handover ----
+let vtChk=null;
+const VDEN=[50000,20000,10000,5000,2000,1000,500,200,100,50];
+const vtWho=id=>{const t=team.find(x=>x.id===id);return t?t.name:'Someone'};
+const vtNum=s=>{const t=String(s==null?'':s).replace(/[,\s]/g,'');return t===''?0:/^\d{1,10}$/.test(t)?Number(t):null};
+const vtSigned=n=>(n>0?'+':n<0?'−':'')+'UGX '+fmt(Math.abs(n));
+// an account's balance from the ledger, optionally only counting entries up to a date
+function vtAcctAt(a,upTo){let s=0;for(const e of Object.values(VT.entries)){if(!e||(upTo&&e.date>upTo))continue;const n=Number(e.amt)||0;if(e.to===a)s+=n;if(e.from===a)s-=n}return s}
+const vtRefOf=(k,e)=>e.ref||(VT.receipts[k]&&VT.receipts[k].ref)||'';
+function vtTicked(){const t={};Object.values(VT.recons).forEach(r=>{if(r&&r.ticked)Object.keys(r.ticked).forEach(k=>t[k]=1)});return t}
+// money that moved without a receipt or reference (opening figures, reversals and reversed mistakes don't need one)
+function vtMissing(){return Object.entries(VT.entries).filter(([k,e])=>e&&e.kind!=='opening'&&e.kind!=='reversal'&&!VT.reversed[k]&&!vtRefOf(k,e)).sort((a,b)=>(b[1].at||0)-(a[1].at||0))}
+const vtOpenCount=()=>Object.entries(VT.counts).find(([,c])=>c&&c.status==='open');
+const vtLastCount=()=>Object.entries(VT.counts).filter(([,c])=>c&&c.status==='done').sort((a,b)=>(b[1].doneAt||0)-(a[1].doneAt||0))[0];
+const vtLastRecon=a=>Object.entries(VT.recons).filter(([,r])=>r&&r.acct===a).sort((x,y)=>x[1].upTo===y[1].upTo?(y[1].at||0)-(x[1].at||0):(y[1].upTo>x[1].upTo?1:-1))[0];
+function vtDenTotal(n){return VDEN.reduce((t,d)=>{const v=vtNum(n[d]);return t+(v||0)*d},0)}
+// entries a statement could show for this account up to the date, not already matched on an earlier statement
+function vtReconRows(acct,upTo){const tk=vtTicked();return Object.entries(VT.entries).filter(([k,e])=>e&&(e.from===acct||e.to===acct)&&e.date<=upTo&&!tk[k]&&!VT.reversed[k]&&e.kind!=='reversal').sort((a,b)=>a[1].date<b[1].date?-1:a[1].date>b[1].date?1:(a[1].at||0)-(b[1].at||0))}
+
+function vtChecksHtml(){
+  const master=level==='master',oc=vtOpenCount(),lc=vtLastCount(),miss=vtMissing();
+  const hos=Object.entries(VT.handovers).filter(([,h])=>h).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  const cashLine=lc?(()=>{const c=lc[1],v=c.c2.total-c.expected;return `Last counted ${esc(c.date)} by ${esc(vtWho(c.c1.by))} and ${esc(vtWho(c.c2.by))}: UGX ${fmt(c.c2.total)}${v?` · <span class="v2owe">${vtSigned(v)} against the ledger</span>${c.note?' · '+esc(c.note):''}`:' · matched the ledger'}`})():'Not counted yet.';
+  const recLine=a=>{const r=vtLastRecon(a);if(!r)return 'not matched yet';const d=r[1].stmt-r[1].ledger;return `matched up to ${esc(r[1].upTo)}${d?` · <span class="v2owe">${vtSigned(d)}</span>`:' · agreed'}`};
+  return `<div class="card" id="vtChecks"><h2>Checks</h2><p class="mute">Count the cash, match MoMo and bank statements, chase receipts and hand over at the end of term.</p>
+    <div class="prow"><b>Cash on hand</b><span class="mute">${cashLine}</span></div>
+    ${['mtn','airtel','bank'].map(a=>`<div class="prow"><b>${ACCT[a]}</b><span class="mute">${recLine(a)}</span></div>`).join('')}
+    <div class="prow"><b>Missing receipts</b><span class="mute">${miss.length?miss.length+' '+(miss.length===1?'entry has':'entries have')+' no receipt or reference':'none'}</span></div>
+    ${oc?`<div class="vt-req"><div><b>A cash count is waiting for a second person</b><small>First count by ${esc(vtWho(oc[1].c1.by))} on ${esc(oc[1].date)}. The second person counts on their own, without seeing the first count.</small></div><div class="acts" style="flex-wrap:wrap">${oc[1].c1.by!==me.id?'<button class="btn" type="button" data-vtc="count2">Do the second count</button>':'<span class="badge">Ask another admin or the master to count</span>'}${oc[1].c1.by===me.id||master?'<button class="btn ghost danger" type="button" data-vtcact="void">Cancel this count</button>':''}</div></div>`:''}
+    <div class="acts" style="margin-top:12px;flex-wrap:wrap">${oc?'':'<button class="btn ghost" type="button" data-vtc="count">Count the cash</button>'}<button class="btn ghost" type="button" data-vtc="recon">Match a statement</button><button class="btn ghost" type="button" data-vtc="receipts">Missing receipts${miss.length?' ('+miss.length+')':''}</button>${master?'<button class="btn ghost" type="button" data-vtc="handover">Handover snapshot</button>':''}</div>
+    ${vtChk?vtChkHtml():''}<p class="err" id="vtChkMsg" role="status"></p>
+    ${hos.length?`<h3 style="margin:16px 0 4px">Handover snapshots</h3>${hos.map(([k,h])=>`<div class="vt-req"><div><b>${esc(h.label)}</b><small>${esc(h.date)} · saved by ${esc(vtWho(h.by))} · spendable UGX ${fmt(h.spendable)}</small><span class="badge">${h.ack?'Received by '+esc(vtWho(h.ack.by)):'Not yet acknowledged'}</span></div><div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-vtcact="hoview" data-id="${esc(k)}">View / print</button>${!h.ack&&h.by!==me.id?`<button class="btn" type="button" data-vtcact="hoack" data-id="${esc(k)}">I have received this</button>`:''}</div></div>`).join('')}`:''}
+  </div>`;
+}
+function vtChkHtml(){
+  const f=vtChk,close='<button class="btn ghost" type="button" data-vtcact="close">Close</button>';
+  if(f.type==='count'||f.type==='count2'){
+    const second=f.type==='count2',oc=vtOpenCount();if(second&&!oc)return '';
+    return `<div class="vt-form"><h3>${second?'Second cash count':'Count the cash'}</h3>
+      <p class="mute">${second?'Count all the cash yourself. Do not look at the first count; both totals must agree.':'Count every note and coin in the cash box and type how many of each. A second person will then count it again on their own.'}</p>
+      <div class="vt-den">${VDEN.map(d=>`<label><span>${fmt(d)}</span><input inputmode="numeric" autocomplete="off" data-vtc-den="${d}" value="${esc(f.n[d]||'')}" placeholder="0" aria-label="How many UGX ${fmt(d)} ${d>=1000?'notes':'coins'}"><b data-vtc-sub="${d}">${fmt((vtNum(f.n[d])||0)*d)}</b></label>`).join('')}</div>
+      <div class="prow"><b>Counted</b><span class="num" id="vtcTotal">UGX ${fmt(vtDenTotal(f.n))}</span></div>
+      ${f.needNote?`<p class="v2owe">The ledger expects UGX ${fmt(oc[1].expected)}; the count is UGX ${fmt(vtDenTotal(f.n))} (${vtSigned(vtDenTotal(f.n)-oc[1].expected)}). The count is kept as it is: explain the difference to finish.</p><label class="v2lbl" for="vtcNote">What explains the difference?</label><textarea id="vtcNote" rows="2" data-vtc-in="note">${esc(f.note||'')}</textarea>`:''}
+      <div class="acts" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" data-vtcact="save">${second?'Finish the count':'Save the first count'}</button>${close}</div></div>`;
+  }
+  if(f.type==='recon'){
+    const rows=vtReconRows(f.acct,f.upTo),ledger=vtAcctAt(f.acct,f.upTo);
+    return `<div class="vt-form"><h3>Match a statement</h3><p class="mute">Use the MoMo or bank statement. Tick each movement you can see on it, then type the statement's closing balance.</p>
+      <p class="v2lbl">Account</p><div class="seg small" role="group">${['mtn','airtel','bank'].map(a=>`<button type="button" data-vtcset="acct" data-v="${a}"${f.acct===a?' class="on"':''} aria-pressed="${f.acct===a}">${ACCT[a]}</button>`).join('')}</div>
+      <label class="v2lbl" for="vtcUpTo">Statement up to</label><input id="vtcUpTo" type="date" data-vtc-in="upTo" value="${esc(f.upTo)}">
+      ${rows.length?`<div class="acts" style="margin-top:8px"><button class="btn ghost" type="button" data-vtcact="tickall">Tick all</button></div>${rows.map(([k,e])=>{const into=e.to===f.acct;return `<label class="vt-tick"><input type="checkbox" data-vtc-tick="${esc(k)}"${f.ticks[k]?' checked':''}><span><b>${into?'+':'−'} UGX ${fmt(e.amt)}</b><small>${esc(e.date)} · ${esc(VKIND[e.kind]||e.kind)} · ${esc(e.purpose)}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small></span></label>`}).join('')}`:'<p class="mute">No new movements on this account up to that date.</p>'}
+      <label class="v2lbl" for="vtcStmt">Closing balance on the statement</label><div class="mi"><span>UGX</span><input id="vtcStmt" inputmode="numeric" autocomplete="off" data-vtc-in="stmt" value="${esc(f.stmt||'')}"></div>
+      <div id="vtcRecSum">${vtReconSum()}</div>
+      <label class="v2lbl" for="vtcNote">Explanation (needed if the two balances differ)</label><textarea id="vtcNote" rows="2" data-vtc-in="note">${esc(f.note||'')}</textarea>
+      <div class="acts" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" data-vtcact="save">Save the match</button>${close}</div></div>`;
+  }
+  if(f.type==='receipts'){
+    const miss=vtMissing();
+    return `<div class="vt-form"><h3>Missing receipts</h3><p class="mute">Money that moved without a receipt number or reference. Add one when you find it; it is attached to the entry permanently.</p>
+      ${miss.length?miss.map(([k,e])=>`<div class="vt-ent"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}</small><small>${esc(e.date)} · ${esc(vtWho(e.by))}</small></div><div class="vt-rc"><input data-vtc-rc="${esc(k)}" placeholder="Receipt no. or reference" aria-label="Receipt or reference for this entry" autocomplete="off"><button class="btn ghost" type="button" data-vtcact="rcadd" data-id="${esc(k)}">Add</button></div></div>`).join(''):'<p class="mute">Every entry has a receipt or reference. 🎉</p>'}
+      <div class="acts" style="margin-top:12px">${close}</div></div>`;
+  }
+  if(f.type==='handover'){
+    const S=vtSnapshot();
+    return `<div class="vt-form"><h3>Handover snapshot</h3><p class="mute">Freezes today's figures for the next treasurer. It cannot be changed afterwards; another admin confirms they received it.</p>
+      ${vtSnapHtml(S)}
+      <label class="v2lbl" for="vtcLabel">Name</label><input id="vtcLabel" data-vtc-in="label" value="${esc(f.label||'')}" placeholder="e.g. Term 3 2026 handover" autocomplete="off">
+      <label class="v2lbl" for="vtcNote">Note for the next treasurer (optional)</label><textarea id="vtcNote" rows="2" data-vtc-in="note">${esc(f.note||'')}</textarea>
+      <div class="acts" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" data-vtcact="save">Save the snapshot</button>${close}</div></div>`;
+  }
+  return '';
+}
+function vtReconSum(){
+  const f=vtChk;if(!f||f.type!=='recon')return '';
+  const ledger=vtAcctAt(f.acct,f.upTo),st=vtNum(f.stmt),rows=vtReconRows(f.acct,f.upTo),un=rows.filter(([k])=>!f.ticks[k]);
+  const unNet=un.reduce((t,[,e])=>t+(e.to===f.acct?1:-1)*(Number(e.amt)||0),0);
+  return `<div class="prow"><b>Vault balance on ${esc(f.upTo)}</b><span class="num">UGX ${fmt(ledger)}</span></div>
+    ${st==null?'<p class="err">Type the balance in numbers only.</p>':f.stmt===''||f.stmt==null?'':`<div class="prow"><b>Statement says</b><span class="num">UGX ${fmt(st)}</span></div><div class="prow"><b>Difference</b><span class="num${st-ledger?' v2owe':''}">${st-ledger?vtSigned(st-ledger):'none — they agree'}</span></div>`}
+    ${un.length?`<p class="mute" style="font-size:14px">${un.length} movement${un.length===1?' is':'s are'} not ticked (net ${vtSigned(unNet)}). If ${un.length===1?'it is':'they are'} really missing from the statement, that explains ${vtSigned(-unNet)} of the difference.</p>`:''}`;
+}
+function vtSnapshot(){
+  const B=vtBalances(),loans={},recons={};
+  Object.keys(VT.loans).forEach(k=>{const l=vtLoanStatus(k);if(l&&l.status==='open'&&l.left>0)loans[k]={party:String(l.party).slice(0,80),dir:l.dir,left:l.left,principal:Number(l.principal)||0}});
+  const pend=Object.values(VT.requests).filter(r=>r&&(r.status==='pending'||r.status==='approved'));
+  const lc=vtLastCount();
+  ['mtn','airtel','bank'].forEach(a=>{const r=vtLastRecon(a);if(r)recons[a]={upTo:r[1].upTo,diff:r[1].stmt-r[1].ledger}});
+  const bal={};['cash','mtn','airtel','bank','receivable','payable','prepaid'].forEach(a=>bal[a]=B.b[a]||0);
+  return {date:today2(),bal,liquid:B.liquid,committed:B.committed,spendable:B.spendable,pending:{n:pend.length,amt:pend.reduce((t,r)=>t+(Number(r.amt)||0),0)},missing:vtMissing().length,
+    ...(Object.keys(loans).length?{loans}:{}),...(lc?{count:{date:lc[1].date,counted:lc[1].c2.total,expected:lc[1].expected}}:{}),...(Object.keys(recons).length?{recons}:{})};
+}
+function vtSnapHtml(S){
+  const row=(a,b)=>`<div class="prow"><b>${a}</b><span class="num">${b}</span></div>`;
+  return row('Spendable','UGX '+fmt(S.spendable))+row('In money accounts','UGX '+fmt(S.liquid)+(S.committed?' · UGX '+fmt(S.committed)+' set aside':''))
+    +['cash','mtn','airtel','bank'].map(a=>row('&nbsp;&nbsp;'+ACCT[a],'UGX '+fmt(S.bal[a]))).join('')
+    +row('Owed to us (loans)','UGX '+fmt(S.bal.receivable))+row('We owe (loans)','UGX '+fmt(S.bal.payable?-S.bal.payable:0))+row('Prepaid deposits','UGX '+fmt(S.bal.prepaid))
+    +Object.values(S.loans||{}).map(l=>row('&nbsp;&nbsp;'+esc(l.party),(l.dir==='out'?'owes us':'we owe')+' UGX '+fmt(l.left))).join('')
+    +row('Withdrawals waiting',S.pending.n?S.pending.n+' · UGX '+fmt(S.pending.amt):'none')+row('Missing receipts',S.missing||'none')
+    +row('Last cash count',S.count?esc(S.count.date)+' · '+(S.count.counted-S.count.expected?vtSigned(S.count.counted-S.count.expected):'matched'):'none')
+    +['mtn','airtel','bank'].map(a=>row(ACCT[a]+' statement',S.recons&&S.recons[a]?'up to '+esc(S.recons[a].upTo)+' · '+(S.recons[a].diff?vtSigned(S.recons[a].diff):'agreed'):'not matched')).join('');
+}
+function vtPrintHandover(id){
+  const h=VT.handovers[id];if(!h)return;
+  const w=window.open('','_blank');if(!w){const n=$('vtChkMsg');if(n){n.className='err';n.textContent='Your browser blocked the print window. Allow pop-ups for this site and try again.'}return}
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(h.label)} · AKIBA</title><style>body{font:15px/1.5 system-ui,sans-serif;color:#1a1814;max-width:680px;margin:24px auto;padding:0 16px}h1{font-size:22px;margin:0}p{color:#5c584f}.prow{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e3dfd6}.num{font-variant-numeric:tabular-nums;text-align:right}.v2owe{color:#b42318}.sig{margin-top:40px;display:flex;gap:40px}.sig div{flex:1;border-top:1px solid #1a1814;padding-top:6px}</style></head><body>
+    <h1>${esc(h.label)}</h1><p>AKIBA · AKHS Student Council Treasury · ${esc(h.date)} · saved by ${esc(vtWho(h.by))}${h.ack?' · received by '+esc(vtWho(h.ack.by)):''}</p>
+    ${vtSnapHtml(h)}${h.note?`<p><b>Note:</b> ${esc(h.note)}</p>`:''}<div class="sig"><div>Outgoing treasurer</div><div>Incoming treasurer</div></div>
+    <script>window.onload=()=>setTimeout(()=>window.print(),200)<\/script></body></html>`);
+  w.document.close();
+}
+async function vtChkSave(){
+  const f=vtChk,say=(t,ok)=>{const n=$('vtChkMsg');if(n){n.className='err'+(ok?' ok':'');n.textContent=t}},now=serverTimestamp(),m={};
+  const done=async(okMsg)=>{say('Saving…');try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}vtChk=null;drawVault('force');say(okMsg,true)};
+  if(f.type==='count'||f.type==='count2'){
+    const bad=VDEN.find(d=>{const v=vtNum(f.n[d]);return v==null||v>100000});if(bad)return say('Type how many UGX '+fmt(bad)+' '+(bad>=1000?'notes':'coins')+' as a whole number.');
+    const side={};VDEN.forEach(d=>side['n'+d]=vtNum(f.n[d])||0);const total=vtDenTotal(f.n);side.total=total;side.by=me.id;side.at=now;
+    if(f.type==='count'){
+      if(vtOpenCount())return say('A count is already waiting for a second person.');
+      if(!total&&!confirm('The count is UGX 0. Is the cash box really empty?'))return;
+      m['vault/counts/'+push(ref(db,'vault/counts')).key]={acct:'cash',date:today2(),expected:vtAcctAt('cash'),status:'open',c1:side};
+      vtLog(m,'Cash count started','First count done; waiting for a second person');
+      return done('First count saved. Now ask another admin or the master to count on their own.');
+    }
+    const oc=vtOpenCount();if(!oc)return say('This count was finished or cancelled by someone else.');
+    const [id,c]=oc;if(c.c1.by===me.id)return say('You did the first count. Someone else must do the second.');
+    if(total!==c.c1.total)return say('Your total does not match the first count. Count again carefully, together if needed.');
+    const note=wClean(f.note,300);
+    if(total!==c.expected&&note.length<3){if(!f.needNote){f.needNote=true;drawVault('force');const t=$('vtcNote');if(t)t.focus()}return say('Explain the difference from the ledger to finish.')}
+    m['vault/counts/'+id]={...c,status:'done',c2:side,doneAt:now,...(total!==c.expected?{note}:{})};
+    vtLog(m,'Cash count finished','Counted UGX '+fmt(total)+' · ledger UGX '+fmt(c.expected));
+    return done(total===c.expected?'Count finished: the cash matches the ledger.':'Count finished and saved with the difference explained.');
+  }
+  if(f.type==='recon'){
+    const st=vtNum(f.stmt);if(st==null||String(f.stmt||'').trim()==='')return say('Type the closing balance from the statement.');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(f.upTo||''))return say('Choose the statement date.');
+    const ledger=vtAcctAt(f.acct,f.upTo),note=wClean(f.note,300);if(st!==ledger&&note.length<3)return say('The balances differ by '+vtSigned(st-ledger)+'. Explain the difference to save.');
+    const rows=vtReconRows(f.acct,f.upTo),ticked={};rows.forEach(([k])=>{if(f.ticks[k])ticked[k]=true});
+    m['vault/recons/'+push(ref(db,'vault/recons')).key]={acct:f.acct,upTo:f.upTo,stmt:st,ledger,...(Object.keys(ticked).length?{ticked}:{}),...(note?{note}:{}),by:me.id,at:now};
+    vtLog(m,'Statement matched',ACCT[f.acct]+' up to '+f.upTo+(st!==ledger?' · difference '+vtSigned(st-ledger):' · agreed'));
+    return done('Statement match saved.');
+  }
+  if(f.type==='handover'){
+    const label=wClean(f.label,80);if(label.length<2)return say('Give the snapshot a name, e.g. "Term 3 2026 handover".');
+    const S=vtSnapshot(),note=wClean(f.note,500);
+    if(!confirm('Save "'+label+'"? The figures are frozen and cannot be changed afterwards.'))return;
+    m['vault/handovers/'+push(ref(db,'vault/handovers')).key]={label,...S,...(note?{note}:{}),by:me.id,at:now};
+    return done('Handover snapshot saved. Another admin can now confirm they received it.');
+  }
+}
+async function vtReceiptAdd(id){
+  const say=(t,ok)=>{const n=$('vtChkMsg');if(n){n.className='err'+(ok?' ok':'');n.textContent=t}};
+  const inp=document.querySelector('#vaultBox [data-vtc-rc="'+CSS.escape(id)+'"]'),r=wClean(inp&&inp.value,60);
+  if(r.length<2)return say('Type the receipt number or reference first.');
+  const e=VT.entries[id];if(!e)return;const m={};m['vault/receipts/'+id]={ref:r,by:me.id,at:serverTimestamp()};
+  vtLog(m,'Vault receipt added',(VKIND[e.kind]||e.kind)+' UGX '+fmt(e.amt)+' · '+r);
+  try{await update(ref(db),m);drawVault('force');say('Receipt added.',true)}catch(err){say(/PERMISSION_DENIED/i.test(String(err.message))?'Refused: this entry may already have a receipt.':'Could not save: '+err.message)}
+}
+$('vaultBox').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  const say=(t,ok)=>{const n=$('vtChkMsg');if(n){n.className='err'+(ok?' ok':'');n.textContent=t}};
+  if(d.vtc){vtForm=null;
+    if(d.vtc==='count'||d.vtc==='count2')vtChk={type:d.vtc,n:{},note:''};
+    if(d.vtc==='recon')vtChk={type:'recon',acct:'mtn',upTo:today2(),stmt:'',ticks:{},note:''};
+    if(d.vtc==='receipts')vtChk={type:'receipts'};
+    if(d.vtc==='handover')vtChk={type:'handover',label:'',note:''};
+    drawVault('force');const c=$('vtChecks');if(c)c.querySelector('.vt-form')?.scrollIntoView({block:'nearest',behavior:'smooth'});return}
+  if(d.vtcset){vtChk[d.vtcset]=d.v;vtChk.ticks={};drawVault('force');return}
+  const a=d.vtcact;if(!a)return;
+  if(a==='close'){vtChk=null;drawVault('force');return}
+  if(a==='save'){vtChkSave();return}
+  if(a==='tickall'){vtReconRows(vtChk.acct,vtChk.upTo).forEach(([k])=>vtChk.ticks[k]=true);drawVault('force');return}
+  if(a==='rcadd'){vtReceiptAdd(d.id);return}
+  if(a==='hoview'){vtPrintHandover(d.id);return}
+  if(a==='hoack'){const h=VT.handovers[d.id];if(!h||!confirm('Confirm you have received "'+h.label+'" and checked the figures?'))return;
+    const m={};m['vault/handovers/'+d.id+'/ack']={by:me.id,at:serverTimestamp()};vtLog(m,'Handover received',h.label);
+    try{await update(ref(db),m);drawVault('force');say('Thanks — the handover is marked as received.',true)}catch(err){say('Could not save: '+err.message)}return}
+  if(a==='void'){const oc=vtOpenCount();if(!oc)return;const why=prompt('Why is this count being cancelled? (required)','');if(why===null)return;if(wClean(why,200).length<3)return say('A reason is needed.');
+    const m={};m['vault/counts/'+oc[0]]={...oc[1],status:'void',reason:wClean(why,200),voidBy:me.id,voidAt:serverTimestamp()};vtLog(m,'Cash count cancelled',wClean(why,200));
+    try{await update(ref(db),m);if(vtChk&&vtChk.type==='count2')vtChk=null;drawVault('force');say('Count cancelled.',true)}catch(err){say('Could not cancel: '+err.message)}return}
+});
+$('vaultBox').addEventListener('input',e=>{
+  const t=e.target,f=vtChk;if(!f)return;
+  if(t.dataset.vtcDen){const dn=t.dataset.vtcDen;f.n[dn]=t.value;const s=document.querySelector('#vaultBox [data-vtc-sub="'+dn+'"]');if(s)s.textContent=fmt((vtNum(t.value)||0)*Number(dn));const tt=$('vtcTotal');if(tt)tt.textContent='UGX '+fmt(vtDenTotal(f.n));return}
+  if(t.dataset.vtcTick){f.ticks[t.dataset.vtcTick]=t.checked;const s=$('vtcRecSum');if(s)s.innerHTML=vtReconSum();return}
+  const k=t.dataset.vtcIn;if(!k)return;f[k]=t.value;
+  if(k==='stmt'){const s=$('vtcRecSum');if(s)s.innerHTML=vtReconSum()}
+});
+$('vaultBox').addEventListener('change',e=>{const t=e.target;if(vtChk&&t.dataset.vtcIn==='upTo'){vtChk.upTo=t.value;vtChk.ticks={};drawVault('force')}if(vtChk&&t.dataset.vtcTick){vtChk.ticks[t.dataset.vtcTick]=t.checked;const s=$('vtcRecSum');if(s)s.innerHTML=vtReconSum()}});
 
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
