@@ -696,30 +696,59 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 .cmp-box{margin:10px 0}.cmp{padding:8px 0}.cmp-row{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;margin:6px 0}
 .cmp-row small{grid-column:2/-1;color:var(--mute)}.cmp-row .pbar{margin:0}
 /* ── G3 Vault ── */
-.vdoor-wrap{display:grid;place-items:center;padding:18px 0 8px;perspective:900px}
-.vdoor{position:relative;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4438,#1f1d19 70%);border:10px solid #2e2a22;box-shadow:inset 0 0 0 3px rgba(212,178,94,.55),0 14px 34px rgba(0,0,0,.3);transform-origin:left center;transition:transform .75s cubic-bezier(.4,0,.2,1),opacity .55s}
-.vdoor .wheel{position:absolute;inset:58px;border-radius:50%;border:6px solid #d4b25e;transition:transform .45s cubic-bezier(.4,0,.2,1)}
-.vdoor .wheel i{position:absolute;left:50%;top:50%;width:62px;height:6px;margin:-3px 0 0 -31px;background:#d4b25e;border-radius:3px}
-.vdoor .wheel i:nth-child(2){transform:rotate(60deg)}.vdoor .wheel i:nth-child(3){transform:rotate(120deg)}
-.vdoor .bolt{position:absolute;width:30px;height:12px;background:#d4b25e;border-radius:6px;transition:transform .35s cubic-bezier(.4,0,.2,1)}
-.vdoor .b1{left:-24px;top:50%;margin-top:-6px}.vdoor .b2{right:-24px;top:50%;margin-top:-6px}.vdoor .b3{top:-18px;left:50%;margin-left:-15px;transform:rotate(90deg)}.vdoor .b4{bottom:-18px;left:50%;margin-left:-15px;transform:rotate(90deg)}
-.vdoor.unlock .wheel{transform:rotate(200deg)}
-.vdoor.unlock .b1{transform:translateX(20px)}.vdoor.unlock .b2{transform:translateX(-20px)}.vdoor.unlock .b3{transform:rotate(90deg) translateX(14px)}.vdoor.unlock .b4{transform:rotate(90deg) translateX(-14px)}
-.vdoor.open{transform:rotateY(-105deg);opacity:0}
+.vx{--d:min(178px,46vw);--t:calc(var(--d)*.16);--hd:calc(var(--d)*.1);--tt:calc(var(--d)*.34);--pd:calc(var(--d)*.07);display:grid;place-items:center;padding:4px 0 0;pointer-events:none;-webkit-user-select:none;user-select:none}
+.vx-cam{width:calc(var(--d)*1.42);height:calc(var(--d)*1.42);perspective:calc(var(--d)*4.6);perspective-origin:50% 50%}
+.vx-scene{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:translateZ(0)}
+.vx-scene i,.vx-scene b,.vx-scene u,.vx-scene div,.vx-scene span{position:absolute;display:block;transform-style:preserve-3d;text-decoration:none}
+.vx-hole{inset:0}
+.vx-tn,.vx-e,.vx-h{left:50%;top:50%;backface-visibility:hidden}
+.vx-tn{width:var(--tt);margin-left:calc(var(--tt)*-.5)}
+.vx-e{width:var(--t);margin-left:calc(var(--t)*-.5);backface-visibility:visible}
+.vx-h{width:var(--hd);margin-left:calc(var(--hd)*-.5)}
+.vx-in{left:50%;top:50%;width:calc(var(--d)*1.03);height:calc(var(--d)*1.03);margin:calc(var(--d)*-.515);border-radius:50%;overflow:hidden;transform:translateZ(calc(var(--tt)*-1));background:radial-gradient(circle at 50% 72%,#2e2412,#0b0a08 72%)}
+.vx-gold{left:20%;right:20%;bottom:16%;height:20%;border-radius:3px;background:linear-gradient(180deg,transparent 48%,rgba(60,40,5,.6) 48% 52%,transparent 52%),repeating-linear-gradient(90deg,#f3d27a 0 18%,#9c7420 18% 20%),#c99a32;box-shadow:0 -6px 14px rgba(255,200,90,.15)}
+.vx-glow{inset:0;opacity:0;background:radial-gradient(circle at 50% 70%,rgba(255,214,120,.85),rgba(214,160,58,.35) 38%,rgba(0,0,0,0) 72%)}
+.vx-plate{inset:0;border-radius:6px;background:radial-gradient(circle,rgba(0,0,0,.5) calc(var(--d)*.515),rgba(0,0,0,0) calc(var(--d)*.64)),repeating-linear-gradient(90deg,rgba(255,255,255,.028) 0 1px,rgba(0,0,0,0) 1px 3px),linear-gradient(150deg,#777266,#423e35 52%,#24221e);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 8px rgba(0,0,0,.5);-webkit-mask:radial-gradient(circle,transparent calc(var(--d)*.515),#000 calc(var(--d)*.515 + .6px));mask:radial-gradient(circle,transparent calc(var(--d)*.515),#000 calc(var(--d)*.515 + .6px))}
+.vx-pe{background:linear-gradient(180deg,#5a554b,#2a2722)}
+.vx-pe-t,.vx-pe-b{left:0;width:100%;height:var(--pd);transform-origin:50% 0;transform:rotateX(-90deg)}.vx-pe-t{top:0;background:#6e695d}.vx-pe-b{top:100%;background:#1e1c18}
+.vx-pe-l,.vx-pe-r{top:0;width:var(--pd);height:100%;transform-origin:0 50%;transform:rotateY(90deg)}.vx-pe-l{left:0;background:#24221e}.vx-pe-r{left:100%;background:#555046}
+.vx-lip{left:50%;top:50%;width:calc(var(--d)*1.13);height:calc(var(--d)*1.13);margin:calc(var(--d)*-.565);border-radius:50%;transform:translateZ(1px);background:radial-gradient(circle,transparent calc(var(--d)*.515),#1d1b17 calc(var(--d)*.517),#5d584e calc(var(--d)*.53),#2b2823 calc(var(--d)*.55),#8b8578 calc(var(--d)*.563),rgba(0,0,0,0) calc(var(--d)*.566))}
+.vx-name{left:50%;top:calc(var(--d)*.045);transform:translateX(-50%) translateZ(1px);padding:0 calc(var(--d)*.05);border-radius:3px;font:700 calc(var(--d)*.058)/1.55 Georgia,'Times New Roman',serif;letter-spacing:.3em;color:#3d2c07;background:linear-gradient(180deg,#f7df96,#b2882c);box-shadow:0 1px 2px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.5);white-space:nowrap}
+.vx-scr{width:calc(var(--d)*.045);height:calc(var(--d)*.045);border-radius:50%;transform:translateZ(1px);background:linear-gradient(45deg,transparent 44%,rgba(0,0,0,.55) 44% 56%,transparent 56%),radial-gradient(circle at 35% 30%,#e9e4d8,#77726a 60%,#2c2924)}
+.vx-hinge{left:calc(50% - var(--d)*.705);width:calc(var(--d)*.07);height:calc(var(--d)*.17);border-radius:5px;background:linear-gradient(90deg,#2f2c26,#c9c2b4 38%,#76705f 72%,#34312b);box-shadow:0 0 0 1px rgba(0,0,0,.35);transform:translateZ(calc(var(--t) + 2px))}
+.vx-hinge i{left:100%;top:0;width:calc(var(--t) + 2px);height:100%;transform-origin:0 50%;transform:rotateY(90deg);background:linear-gradient(90deg,#57524a,#26241f)}
+.vx-door{left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d)*-.5);transform-origin:calc(var(--d)*-.17) 50% 0}
+.vx-face{inset:0;border-radius:50%;transform:translateZ(1px);background:radial-gradient(circle closest-side,rgba(0,0,0,0) 0 44%,rgba(0,0,0,.42) 44.6%,rgba(255,255,255,.16) 46%,rgba(0,0,0,0) 47.5% 89%,rgba(0,0,0,.45) 89.6%,rgba(255,255,255,.14) 91%,rgba(0,0,0,0) 92.5%),repeating-conic-gradient(rgba(255,255,255,.05) 0 1.4deg,rgba(0,0,0,.055) 1.4deg 2.8deg),radial-gradient(circle at 34% 28%,#b2ac9f,#726c60 42%,#3d3932 86%);box-shadow:inset 0 0 0 calc(var(--d)*.022) #2b2823,inset 0 0 0 calc(var(--d)*.03) rgba(255,255,255,.18),inset -5px -8px 16px rgba(0,0,0,.4)}
+.vx-back{inset:0;border-radius:50%;transform:translateZ(calc(var(--t)*-1)) rotateY(180deg);background:radial-gradient(circle closest-side,#77716a 0 20%,#24221e 21% 24%,rgba(0,0,0,0) 25%),linear-gradient(90deg,rgba(0,0,0,0) 45%,#5e594f 45% 55%,rgba(0,0,0,0) 55%),linear-gradient(0deg,rgba(0,0,0,0) 45%,#5e594f 45% 55%,rgba(0,0,0,0) 55%),radial-gradient(circle at 60% 40%,#5f5a50,#2a2823 82%);box-shadow:inset 0 0 0 calc(var(--d)*.035) #1f1d19}
+.vx-rv{left:50%;top:50%;width:calc(var(--d)*.032);height:calc(var(--d)*.032);margin:calc(var(--d)*-.016);border-radius:50%;background:radial-gradient(circle at 35% 30%,#f1ece0,#7a7468 58%,#2a2722);box-shadow:0 1px 1px rgba(0,0,0,.5)}
+.vx-arm{left:50%;top:50%;width:0;height:0}
+.vx-bolt{left:calc(var(--d)*.3);top:calc(var(--d)*-.033);width:calc(var(--d)*.28);height:calc(var(--d)*.066);border-radius:calc(var(--d)*.033);background:linear-gradient(180deg,#faf6ec,#b8b2a5 38%,#5c574d 62%,#d2ccbf);box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.vx-arm u{left:calc(var(--d)*.39);top:calc(var(--d)*-.05);width:calc(var(--d)*.055);height:calc(var(--d)*.1);border-radius:2px;transform:translateZ(1.5px);background:linear-gradient(90deg,#2d2a25,#77716a 45%,#3a362f);box-shadow:0 1px 2px rgba(0,0,0,.6)}
+.vx-cap{left:50%;top:50%;width:calc(var(--d)*.22);height:calc(var(--d)*.22);margin:calc(var(--d)*-.11);border-radius:50%;transform:translateZ(var(--hd));background:radial-gradient(circle at 35% 30%,#f7f3ea,#aaa497 52%,#57524a)}
+.vx-cap::after{content:"";position:absolute;left:50%;top:-1px;margin-left:-4px;border:4px solid transparent;border-top:6px solid #b4231a}
+.vx-wheel{left:50%;top:50%;width:0;height:0;transform:translateZ(calc(var(--hd)*.62))}
+.vx-sp{left:calc(var(--d)*-.35);top:calc(var(--d)*-.021);width:calc(var(--d)*.7);height:calc(var(--d)*.042);border-radius:99px;background:linear-gradient(180deg,#fbf8f0,#aaa498 42%,#6a655a 62%,#ddd7ca);box-shadow:0 3px 5px rgba(0,0,0,.45)}
+.vx-sp b{top:50%;width:calc(var(--d)*.1);height:calc(var(--d)*.1);margin-top:calc(var(--d)*-.05);border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff,#d2cbbd 28%,#6b665b 74%,#36332d);box-shadow:0 3px 5px rgba(0,0,0,.45)}
+.vx-sp b:first-child{left:calc(var(--d)*-.045)}.vx-sp b:last-child{right:calc(var(--d)*-.045)}
+.vx-dial{left:50%;top:50%;width:0;height:0;transform:translateZ(calc(var(--hd) + 1.5px))}
+.vx-dr{left:calc(var(--d)*-.085);top:calc(var(--d)*-.085);width:calc(var(--d)*.17);height:calc(var(--d)*.17);border-radius:50%;background:radial-gradient(circle closest-side,#d9d3c6 0 62%,rgba(0,0,0,0) 63%),repeating-conic-gradient(#2a2722 0 2.2deg,#e4dfd3 2.2deg 10deg);box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 0 0 1px rgba(0,0,0,.4)}
+.vx-dr i{left:50%;top:22%;width:2px;height:26%;margin-left:-1px;background:#b4231a;border-radius:1px}
+.vt-lockui{transition:opacity .25s}
 .pin-dots{display:flex;justify-content:center;gap:14px;margin:10px 0 4px}.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);transition:background .12s}.pin-dots i.on{background:var(--ink)}
 .pin-dots.shake{animation:pinShake .35s}@keyframes pinShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .pinpad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center;margin:8px auto 12px}
 .pinpad button{height:64px;border-radius:50%;border:1px solid var(--line);background:var(--card);font:inherit;font-size:24px;font-weight:600;color:var(--ink);cursor:pointer}
 .pinpad button:active{background:var(--accentsoft)}
 .vt-hero .vt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.vt-top>div{display:grid}
-.vt-coins{display:block;width:100%;height:150px;margin-top:10px}
+.vt-coins{display:block;width:100%;height:210px;margin-top:12px;border-radius:14px;background:linear-gradient(180deg,var(--panel),var(--bg));box-shadow:inset 0 2px 10px rgba(0,0,0,.09),inset 0 0 0 1px var(--line);touch-action:none;cursor:grab}
+@media(max-width:600px){.vt-coins{height:190px}}
 .vt-map{display:flex;height:14px;border-radius:99px;overflow:hidden;margin-top:12px;gap:2px}.vt-map i{display:block;min-width:4px}
 .m-cash{background:#a9822f}.m-mtn{background:#d9bb6e}.m-airtel{background:#6b6558}.m-bank{background:#1f1d19}
 :root[data-theme="dark"] .m-bank{background:#f3f0e8}
 .vt-form{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.vt-form h3{margin:0 0 4px}
 .vt-req,.vt-ent{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
 .vt-req>div:first-child,.vt-ent>div:first-child{min-width:0;flex:1 1 260px;display:grid;gap:2px}.vt-req small,.vt-ent small{color:var(--mute);font-size:14px}.vt-req .badge{justify-self:start;margin-top:4px}
-@media(prefers-reduced-motion:reduce){.vdoor,.vdoor .wheel,.vdoor .bolt{transition:none}.pin-dots.shake{animation:none}}
+@media(prefers-reduced-motion:reduce){.pin-dots.shake{animation:none}}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -3123,17 +3152,16 @@ function vtLoanStatus(id){
 // ---- Lock, PIN and the door (the PIN is an unlock moment only; real security is login + rules) ----
 let vtUnlockedAt=0,vtPin='',vtTries=0,vtWaitUntil=0,vtAnim=false;
 const vtUnlocked=()=>{if(vtUnlockedAt&&Date.now()-vtUnlockedAt<30*60e3)return true;try{const t=Number(sessionStorage.getItem('akiba.vault.'+me.id));if(t&&Date.now()-t<30*60e3){vtUnlockedAt=t;return true}}catch(e){}return false};
-const vtSkip=()=>{try{return localStorage.getItem('akiba.vault.skip')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+const vtSkip=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 async function vtHash(salt,pin){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function vtDoor(state){return `<div class="vdoor-wrap" aria-hidden="true"><div class="vdoor ${state||''}"><i class="bolt b1"></i><i class="bolt b2"></i><i class="bolt b3"></i><i class="bolt b4"></i><div class="wheel"><i></i><i></i><i></i></div></div></div>`}
 function vtLockHtml(){
-  if(!VT.pin)return vtDoor()+(level==='master'?`<p class="mute" style="text-align:center">No Vault PIN is set yet. Set a 4-digit PIN below, or open the Vault now.</p>${vtPinSetHtml()}`:`<p class="mute" style="text-align:center">The master has not set a Vault PIN yet.</p>`)+`<div class="acts" style="justify-content:center;margin-top:12px"><button class="btn" type="button" data-vt="open">Open the Vault</button></div>`;
+  if(!VT.pin)return vtDoor()+'<div class="vt-lockui">'+(level==='master'?`<p class="mute" style="text-align:center">No Vault PIN is set yet. Set a 4-digit PIN below, or open the Vault now.</p>${vtPinSetHtml()}`:`<p class="mute" style="text-align:center">The master has not set a Vault PIN yet.</p>`)+`<div class="acts" style="justify-content:center;margin-top:12px"><button class="btn" type="button" data-vt="open">Open the Vault</button></div></div>`;
   const wait=vtWaitUntil>Date.now();
-  return vtDoor()+`<p style="text-align:center;font-weight:600">Enter the 4-digit Vault PIN</p>
+  return vtDoor()+`<div class="vt-lockui"><p style="text-align:center;font-weight:600">Enter the 4-digit Vault PIN</p>
     <div class="pin-dots" aria-label="${vtPin.length} of 4 digits entered">${[0,1,2,3].map(i=>`<i class="${i<vtPin.length?'on':''}"></i>`).join('')}</div>
     <p class="err" id="vtPinMsg" role="status" style="text-align:center">${wait?'Too many tries. Wait a moment, then try again.':''}</p>
     <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button type="button" data-pin="${k}"${wait?' disabled':''} aria-label="${k==='⌫'?'Delete':k}">${k}</button>`).join('')}</div>
-    <p class="mute" style="text-align:center;font-size:14px">The PIN is a quick unlock for this device. Your login is what really protects the Vault.</p>`;
+    <p class="mute" style="text-align:center;font-size:14px">The PIN is a quick unlock for this device. Your login is what really protects the Vault.</p></div>`;
 }
 function vtPinSetHtml(){return `<div class="vt-form" style="max-width:360px;margin:12px auto"><label class="v2lbl" for="vtNewPin">New 4-digit PIN</label><input id="vtNewPin" inputmode="numeric" maxlength="4" autocomplete="off" type="password"><label class="v2lbl" for="vtNewPin2">Type it again</label><input id="vtNewPin2" inputmode="numeric" maxlength="4" autocomplete="off" type="password"><div class="acts" style="margin-top:10px"><button class="btn" type="button" data-vt="setpin">Save Vault PIN</button></div><p class="err" id="vtSetMsg" role="status"></p></div>`}
 async function vtTryPin(){
@@ -3141,29 +3169,209 @@ async function vtTryPin(){
   const ok=(await vtHash(VT.pin.salt,vtPin))===VT.pin.hash;vtPin='';
   if(ok){vtTries=0;vtOpen();return}
   vtTries++;if(vtTries>=5){vtWaitUntil=Date.now()+30e3;vtTries=0;setTimeout(drawVault,30e3)}
-  drawVault();const m=$('vtPinMsg');if(m&&!m.textContent)m.textContent='That PIN is not right.';
+  drawVault();vtDoorJiggle();const m=$('vtPinMsg');if(m&&!m.textContent)m.textContent='That PIN is not right.';
   const d=document.querySelector('.pin-dots');if(d){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}
+}
+// ---- The 3D vault door (pure CSS 3D: a solid steel door with real thickness, hub, wheel, dial and bolts) ----
+let vtDialDeg=0;
+function vtDoor(){
+  const f=n=>n.toFixed(4);
+  // a cylinder wall made of thin facets; each facet is shaded by where it faces (light from the top left)
+  const cyl=(cls,n,rad,zs,inward,base,span,v)=>{let s='';const len=Math.PI*2*rad/n*1.1;
+    for(let i=0;i<n;i++){const a=i*360/n,ra=a*Math.PI/180,lit=-.7071*(Math.cos(ra)+Math.sin(ra)),k=(1+(inward?-lit:lit))/2;
+      s+=`<i class="${cls}" style="height:calc(var(--d)*${f(len)});margin-top:calc(var(--d)*${f(-len/2)});transform:rotateZ(${a}deg) translateX(calc(var(--d)*${f(rad)})) translateZ(calc(var(--${v})*${zs*.5})) rotateY(${inward?-90:90}deg);background:hsl(38 7% ${(base+span*k).toFixed(1)}%)"></i>`}
+    return s};
+  const rivets=Array.from({length:16},(_,i)=>{const a=i*22.5;return `<i class="vx-rv" style="transform:rotate(${a}deg) translateX(calc(var(--d)*.415)) rotate(${-a}deg) translateZ(1px)"></i>`}).join('');
+  const arms=[30,90,150,210,270,330].map(a=>`<i class="vx-arm" style="transform:rotate(${a}deg) translateZ(2px)"><b class="vx-bolt"></b><u></u></i>`).join('');
+  return `<div class="vx" aria-hidden="true"><div class="vx-cam"><div class="vx-scene">
+    <div class="vx-hole">${cyl('vx-tn',40,.515,-1,true,7,19,'tt')}<div class="vx-in"><b class="vx-gold"></b><i class="vx-glow"></i></div></div>
+    <div class="vx-plate"></div><i class="vx-pe vx-pe-t"></i><i class="vx-pe vx-pe-r"></i><i class="vx-pe vx-pe-b"></i><i class="vx-pe vx-pe-l"></i>
+    <i class="vx-lip"></i><span class="vx-name">AKIBA</span><i class="vx-scr" style="left:4%;top:4%"></i><i class="vx-scr" style="right:4%;top:4%"></i><i class="vx-scr" style="left:4%;bottom:4%"></i><i class="vx-scr" style="right:4%;bottom:4%"></i>
+    <div class="vx-hinge" style="top:27%"><i></i></div><div class="vx-hinge" style="top:59%"><i></i></div>
+    <div class="vx-door">${cyl('vx-e',48,.5,-1,false,18,36,'t')}<div class="vx-back"></div>
+      <div class="vx-face">${rivets}${arms}</div>
+      ${cyl('vx-h',18,.1,1,false,30,52,'hd')}<i class="vx-cap"></i>
+      <div class="vx-wheel"><div class="vx-wr">${[0,60,120].map(a=>`<i class="vx-sp" style="transform:rotate(${a}deg)"><b></b><b></b></i>`).join('')}</div></div>
+      <div class="vx-dial"><div class="vx-dr" style="transform:rotate(${vtDialDeg}deg)"><i></i></div></div>
+    </div>
+  </div></div></div>`;
+}
+// each PIN key turns the dial a little, like a real combination lock
+function vtDialTick(dir){
+  const from=vtDialDeg;vtDialDeg+=dir*(28+Math.random()*44);
+  const dr=document.querySelector('#vaultBox .vx-dr');
+  if(dr&&dr.animate&&!vtSkip())dr.animate([{transform:`rotate(${from}deg)`},{transform:`rotate(${vtDialDeg}deg)`}],{duration:280,easing:'cubic-bezier(.3,1.5,.5,1)',fill:'forwards'});
+  else if(dr)dr.style.transform=`rotate(${vtDialDeg}deg)`;
+}
+function vtDoorJiggle(){
+  const box=$('vaultBox'),wr=box&&box.querySelector('.vx-wr'),sc=box&&box.querySelector('.vx-scene');if(!wr||!wr.animate||vtSkip())return;
+  wr.animate([{transform:'rotate(0deg)'},{transform:'rotate(-16deg)'},{transform:'rotate(10deg)'},{transform:'rotate(-5deg)'},{transform:'rotate(0deg)'}],{duration:520,easing:'ease-out'});
+  const B='translateZ(0)';sc.animate([{transform:B},{transform:B+' translateX(-4px)'},{transform:B+' translateX(3px)'},{transform:B+' translateX(-1px)'},{transform:B}],{duration:380});
 }
 function vtOpen(){
   vtUnlockedAt=Date.now();try{sessionStorage.setItem('akiba.vault.'+me.id,String(vtUnlockedAt))}catch(e){}
-  if(vtSkip()){drawVault();return}
-  // Unlock → bolts retract → door swings → coins fall and the total counts up from the last amount seen.
-  vtAnim=true;const box=$('vaultBox');box.innerHTML=vtDoor('unlock')+'<div class="acts" style="justify-content:center"><button class="btn ghost" type="button" data-vt="skip">Skip</button></div>';
-  setTimeout(()=>{const d=box.querySelector('.vdoor');if(d)d.classList.add('open')},450);
-  setTimeout(()=>{if(vtAnim){vtAnim=false;drawVault('open')}},1250);
+  const box=$('vaultBox'),vx=box&&box.querySelector('.vx');
+  if(vtSkip()||!vx||!vx.animate){drawVault(vtSkip()?undefined:'open');return}
+  // Dial spins → wheel turns → bolts slide back (clunk) → the heavy door pulls out of its frame and swings open on
+  // its hinges → light spills out → we move into the vault, and the coins pour in.
+  vtAnim=true;
+  const card=vx.closest('.card');if(card)card.style.minHeight=card.offsetHeight+'px';
+  const ui=box.querySelector('.vt-lockui');
+  if(ui){ui.style.transition='opacity .25s';ui.style.opacity='0';setTimeout(()=>{if(!vtAnim)return;ui.innerHTML='<div class="acts" style="justify-content:center;margin-top:10px"><button class="btn ghost" type="button" data-vt="skip">Skip</button></div>';ui.style.opacity='1'},260)}
+  const q=s=>vx.querySelector(s),door=q('.vx-door'),d=door.offsetWidth||180,P=d*.16+2,S='translateZ(0)';
+  const A=(el,kf,o)=>el&&el.animate(kf,Object.assign({fill:'forwards'},o));
+  A(q('.vx-dr'),[{transform:`rotate(${vtDialDeg}deg)`},{transform:`rotate(${vtDialDeg+420}deg)`,easing:'cubic-bezier(.3,0,.3,1)'},{transform:`rotate(${vtDialDeg+300}deg)`}],{duration:900,easing:'ease-in-out'});
+  A(q('.vx-wr'),[{transform:'rotate(0deg)',easing:'ease-out'},{transform:'rotate(28deg)',offset:.14,easing:'cubic-bezier(.5,0,.2,1)'},{transform:'rotate(-290deg)'}],{duration:1050,delay:650});
+  vx.querySelectorAll('.vx-bolt').forEach((b,i)=>A(b,[{transform:'translateX(0)'},{transform:`translateX(${(-d*.115).toFixed(1)}px)`}],{duration:380,delay:1150+i*22,easing:'cubic-bezier(.7,0,.3,1)'}));
+  A(q('.vx-scene'),[{transform:S},{transform:S+' translate3d(2px,1px,0)'},{transform:S+' translate3d(-2px,0,0)'},{transform:S+' translate3d(1px,-1px,0)'},{transform:S}],{duration:220,delay:1560,fill:'none'});
+  A(door,[{transform:'translateZ(0px) rotateY(0deg)',easing:'cubic-bezier(.55,0,.35,1)'},
+          {transform:`translateZ(${P.toFixed(1)}px) rotateY(0deg)`,offset:.3,easing:'cubic-bezier(.32,0,.18,1)'},
+          {transform:`translateZ(${P.toFixed(1)}px) rotateY(-112deg)`,offset:.9,easing:'ease-in-out'},
+          {transform:`translateZ(${P.toFixed(1)}px) rotateY(-108deg)`}],{duration:2100,delay:1700});
+  A(q('.vx-glow'),[{opacity:0},{opacity:1}],{duration:1300,delay:2350,easing:'ease-out'});
+  A(q('.vx-cam'),[{transform:'translateX(0) scale(1)',opacity:1,offset:0},{transform:'translateX(0) scale(1)',opacity:1,offset:.4,easing:'cubic-bezier(.4,0,.2,1)'},{transform:'translateX(20%) scale(.84)',opacity:1,offset:.84,easing:'cubic-bezier(.55,0,.8,.3)'},{transform:'translateX(20%) scale(2.8)',opacity:0,offset:1}],{duration:4250});
+  setTimeout(()=>{if(vtAnim){vtAnim=false;drawVault('open')}},4250);
 }
+
+// ---- Coins: face-on coins with real 2D physics — gravity, bounces, rolling, friction, stacking, drag and flick ----
+const VS={coins:[],D:0,r:0,w:0,h:0,dpr:1,cv:null,ctx:null,raf:0,acc:0,lt:0,still:0,woke:0,held:null,px:0,py:0,spr:null,queue:0,qt:0,ro:null,amt:0};
+const VS_G=1900,VS_SUB=10,VS_DT=1/60;
+function vsSprites(r,dpr){
+  const C=r+4,S=Math.ceil(C*2*dpr),TAU=Math.PI*2;
+  const mk=()=>{const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.scale(S/(C*2),S/(C*2));return [c,g]};
+  const circ=(g,x,y,rr)=>{g.beginPath();g.arc(x,y,rr,0,TAU)};
+  // soft shadow (shadow offsets/blur are in device pixels, so they are scaled by hand)
+  const [sh,gs]=mk();gs.shadowColor='rgba(40,26,2,.5)';gs.shadowBlur=3.2*dpr;gs.shadowOffsetX=1000*S/(C*2);gs.fillStyle='#000';circ(gs,C-1000,C,r-.6);gs.fill();
+  // body: polished rim, bevel, recessed field (fixed to the light, never rotates)
+  const [ba,gb]=mk();let gr=gb.createLinearGradient(C-r,C-r,C+r,C+r);
+  gr.addColorStop(0,'#fff2b8');gr.addColorStop(.28,'#ebc35c');gr.addColorStop(.62,'#a57820');gr.addColorStop(1,'#e4bb52');
+  gb.fillStyle=gr;circ(gb,C,C,r);gb.fill();
+  gb.lineWidth=.9;gb.strokeStyle='rgba(88,58,6,.75)';circ(gb,C,C,r-.45);gb.stroke();
+  gr=gb.createLinearGradient(C-r,C-r,C+r,C+r);gr.addColorStop(0,'#86600f');gr.addColorStop(1,'#fff3c4');
+  gb.lineWidth=Math.max(1,r*.075);gb.strokeStyle=gr;circ(gb,C,C,r*.8);gb.stroke();
+  gr=gb.createRadialGradient(C-r*.3,C-r*.35,r*.05,C,C,r*.8);gr.addColorStop(0,'#fde7a2');gr.addColorStop(.55,'#ddb04a');gr.addColorStop(1,'#b5872a');
+  gb.fillStyle=gr;circ(gb,C,C,r*.765);gb.fill();
+  // engraving: milled rim, bead ring and the AKIBA "A" (this layer turns as the coin rolls)
+  const [em,ge]=mk();ge.translate(C,C);
+  const ticks=r*dpr>28?84:48;ge.strokeStyle='rgba(84,55,4,.5)';ge.lineWidth=Math.max(.4,1/dpr);
+  for(let i=0;i<ticks;i++){const a=i/ticks*TAU,c=Math.cos(a),s=Math.sin(a);ge.beginPath();ge.moveTo(c*r*.875,s*r*.875);ge.lineTo(c*r*.985,s*r*.985);ge.stroke()}
+  ge.fillStyle='rgba(118,82,12,.6)';for(let i=0;i<28;i++){const a=i/28*TAU;circ(ge,Math.cos(a)*r*.665,Math.sin(a)*r*.665,Math.max(.45,r*.028));ge.fill()}
+  ge.font=`700 ${(r*.92).toFixed(1)}px Georgia,'Times New Roman',serif`;ge.textAlign='center';ge.textBaseline='middle';
+  const ty=r*.05;
+  ge.fillStyle='rgba(255,248,218,.9)';ge.fillText('A',-r*.035,ty-r*.045);
+  ge.fillStyle='rgba(92,60,6,.8)';ge.fillText('A',r*.04,ty+r*.05);
+  gr=ge.createLinearGradient(0,-r*.45,0,r*.45);gr.addColorStop(0,'#f8db82');gr.addColorStop(1,'#c18f2b');ge.fillStyle=gr;ge.fillText('A',0,ty);
+  ge.fillStyle='rgba(104,70,8,.6)';ge.fillRect(-r*.22,r*.41,r*.44,Math.max(.7,r*.045));
+  // gloss: highlight and shade that stay put while the coin turns
+  const [gl,gg]=mk();gg.save();circ(gg,C,C,r);gg.clip();
+  gr=gg.createRadialGradient(C-r*.42,C-r*.48,0,C-r*.42,C-r*.48,r*1.15);gr.addColorStop(0,'rgba(255,255,255,.6)');gr.addColorStop(.3,'rgba(255,255,255,.14)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  gg.fillStyle=gr;gg.fillRect(0,0,C*2,C*2);
+  gr=gg.createLinearGradient(C-r,C-r,C+r,C+r);gr.addColorStop(.5,'rgba(60,38,0,0)');gr.addColorStop(1,'rgba(60,38,0,.3)');gg.fillStyle=gr;gg.fillRect(0,0,C*2,C*2);gg.restore();
+  return {sh,ba,em,gl,C,r,dpr};
+}
+function vsDraw(){
+  const g=VS.ctx,spr=VS.spr;if(!g||!spr)return;
+  g.setTransform(VS.dpr,0,0,VS.dpr,0,0);g.clearRect(0,0,VS.w,VS.h);
+  const C=spr.C,S=C*2;
+  for(const c of VS.coins){g.globalAlpha=c.al;g.drawImage(spr.sh,c.x-C+1.4,c.y-C+2.6,S,S)}
+  for(const c of VS.coins){g.globalAlpha=c.al;g.drawImage(spr.ba,c.x-C,c.y-C,S,S);g.save();g.translate(c.x,c.y);g.rotate(c.a);g.drawImage(spr.em,-C,-C,S,S);g.restore();g.drawImage(spr.gl,c.x-C,c.y-C,S,S)}
+  g.globalAlpha=1;
+}
+// one small physics step: move, push overlapping coins apart, then fix velocities (bounce + friction + spin)
+function vsStep(hh){
+  const cs=VS.coins,r=VS.r,w=VS.w,h=VS.h,H=VS.held,ct=[],D2=4*r*r,damp=1-1.2*hh,air=1-.08*hh;
+  for(const c of cs){
+    c.ox=c.vx;c.oy=c.vy;c.px=c.x;c.py=c.y;
+    if(c.gone){c.vy-=900*hh;c.x+=c.vx*hh;c.y+=c.vy*hh;c.a+=c.w*hh;continue}
+    if(c===H){let tx=(VS.px-c.x)/.035,ty=(VS.py-c.y)/.035;const m=Math.hypot(tx,ty);if(m>2600){tx*=2600/m;ty*=2600/m}c.vx=tx;c.vy=ty}
+    else c.vy+=VS_G*hh;
+    c.vx*=air;c.vy*=air;c.w*=damp;
+    c.x+=c.vx*hh;c.y+=c.vy*hh;c.a+=c.w*hh;
+  }
+  const n=cs.length;
+  for(let i=0;i<n;i++){const a=cs[i];if(a.gone)continue;
+    for(let j=i+1;j<n;j++){const b=cs[j];if(b.gone)continue;
+      let dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;if(d2>=D2)continue;
+      if(d2<1e-6){dx=Math.random()-.5;dy=-1;d2=dx*dx+1}
+      const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,pen=2*r-d,ia=a===H?.15:1,ib=b===H?.15:1,W=ia+ib;
+      a.x-=nx*pen*ia/W;a.y-=ny*pen*ia/W;b.x+=nx*pen*ib/W;b.y+=ny*pen*ib/W;ct.push(a,b,nx,ny,pen)}}
+  for(const c of cs){if(c.gone)continue;
+    if(c.x<r){ct.push(c,null,-1,0,r-c.x);c.x=r}else if(c.x>w-r){ct.push(c,null,1,0,c.x-(w-r));c.x=w-r}
+    if(c.y>h-r){ct.push(c,null,0,1,c.y-(h-r));c.y=h-r}else if(c.y<-h){ct.push(c,null,0,-1,-h-c.y);c.y=-h}}
+  for(const c of cs){if(!c.gone){c.vx=(c.x-c.px)/hh;c.vy=(c.y-c.py)/hh}}
+  for(let k=0;k<ct.length;k+=5){
+    const a=ct[k],b=ct[k+1],nx=ct[k+2],ny=ct[k+3],pen=ct[k+4],ia=a===H?.15:1,ib=b?(b===H?.15:1):0,W=ia+ib;
+    const vn=((b?b.vx:0)-a.vx)*nx+((b?b.vy:0)-a.vy)*ny,ovn=((b?b.ox:0)-a.ox)*nx+((b?b.oy:0)-a.oy)*ny;
+    const e=b?.46:.36,dv=(ovn<-45?-e*ovn:0)-vn;
+    a.vx-=nx*dv*ia/W;a.vy-=ny*dv*ia/W;if(b){b.vx+=nx*dv*ib/W;b.vy+=ny*dv*ib/W}
+    // friction at the contact point (includes each coin's spin), limited by how hard they press together
+    const tx=-ny,ty=nx,bw=b?b.w:0;
+    const vt=((b?b.vx:0)+bw*ny*r-(a.vx-a.w*ny*r))*tx+((b?b.vy:0)-bw*nx*r-(a.vy+a.w*nx*r))*ty;
+    const lim=.34*pen/hh/W;let jt=-vt/(3*W);if(jt>lim)jt=lim;else if(jt<-lim)jt=-lim;
+    a.vx-=tx*jt*ia;a.vy-=ty*jt*ia;a.w-=2*jt*ia/r;
+    if(b){b.vx+=tx*jt*ib;b.vy+=ty*jt*ib;b.w-=2*jt*ib/r}
+  }
+}
+function vsNew(x,y,vx,vy){return {x,y,vx,vy,w:(Math.random()-.5)*12,a:Math.random()*6.283,al:1,ox:0,oy:0,px:x,py:y}}
+function vsFrame(t){
+  VS.raf=0;const cv=VS.cv;if(!cv||!cv.isConnected||document.hidden)return;
+  const dt=Math.min(.05,VS.lt?(t-VS.lt)/1000:VS_DT);VS.lt=t;VS.acc+=dt;VS.woke+=dt;
+  if(VS.queue>0){VS.qt-=dt;while(VS.queue>0&&VS.qt<=0){const r=VS.r;VS.coins.push(vsNew(r+Math.random()*(VS.w-2*r),-r-Math.random()*24,(Math.random()-.5)*180,140+Math.random()*240));VS.queue--;VS.qt+=.032}}
+  let n=0;while(VS.acc>=VS_DT&&n<3){for(let s=0;s<VS_SUB;s++)vsStep(VS_DT/VS_SUB);VS.acc-=VS_DT;n++}if(n===3)VS.acc=0;
+  let fading=false;for(const c of VS.coins)if(c.gone){c.al-=dt*2.6;fading=true}
+  if(fading)VS.coins=VS.coins.filter(c=>!c.gone||c.al>0);
+  vsDraw();
+  let mx=0;for(const c of VS.coins)if(!c.gone)mx=Math.max(mx,Math.abs(c.vx)+Math.abs(c.vy)+Math.abs(c.w)*VS.r);
+  VS.still=(mx<9&&!VS.held&&!VS.queue&&!fading)?VS.still+1:0;
+  if(VS.still>40||(VS.woke>14&&!VS.held&&!VS.queue)){VS.coins.forEach(c=>{c.vx=c.vy=c.w=0});return}
+  VS.raf=requestAnimationFrame(vsFrame);
+}
+function vsWake(){VS.still=0;VS.woke=0;if(!VS.raf){VS.lt=0;VS.raf=requestAnimationFrame(vsFrame)}}
+// lay the coins in rows on the floor, then let physics settle them into a natural pile (no animation shown)
+function vsSettle(n){
+  const r=VS.r,w=VS.w,h=VS.h,per=Math.max(1,Math.floor((w-2*r)/(2*r+1)));VS.coins=[];
+  for(let i=0;i<n;i++){const row=Math.floor(i/per),mid=w/2+(Math.random()-.5)*w*.3,spread=(w/2-r)*Math.max(.25,1-row*.22);VS.coins.push(vsNew(Math.min(w-r,Math.max(r,mid+(Math.random()*2-1)*spread)),h-r-row*r*2.1-Math.random()*r,0,0))}
+  VS.coins.forEach(c=>c.w=0);
+  for(let f=0;f<150;f++)for(let s=0;s<VS_SUB;s++)vsStep(VS_DT/VS_SUB);
+  VS.coins.forEach(c=>{c.vx=c.vy=c.w=0});
+}
+function vsPoint(e){const b=VS.cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+function vsDown(e){
+  if(!VS.cv)return;const [x,y]=vsPoint(e);VS.px=x;VS.py=y;
+  let best=null,bd=(VS.r*1.25)**2;for(const c of VS.coins){if(c.gone)continue;const d=(c.x-x)**2+(c.y-y)**2;if(d<bd){bd=d;best=c}}
+  if(best){VS.held=best;try{VS.cv.setPointerCapture(e.pointerId)}catch(x){}VS.cv.style.cursor='grabbing'}
+  else{const R=VS.r*5;for(const c of VS.coins){if(c.gone)continue;const dx=c.x-x,dy=c.y-y,d=Math.hypot(dx,dy);if(d<R&&d>0){const k=1-d/R;c.vx+=dx/d*650*k;c.vy+=dy/d*650*k-520*k;c.w+=(Math.random()-.5)*18*k}}}
+  vsWake();e.preventDefault();
+}
+function vsMove(e){if(!VS.held)return;const [x,y]=vsPoint(e);VS.px=x;VS.py=y;vsWake()}
+function vsUp(){if(VS.held){VS.held=null;if(VS.cv)VS.cv.style.cursor='';vsWake()}}
 function vtCoins(canvas,amount,animate){
-  const ctx=canvas.getContext('2d');if(!ctx)return;
-  const w=canvas.width=canvas.clientWidth,h=canvas.height=150;
-  const nice=x=>{if(x<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p};
-  const D=nice(Math.max(amount,1)/50),n=Math.min(60,Math.floor(Math.max(amount,0)/D));
-  const cols=Math.max(6,Math.floor(w/34)),coins=[];
-  for(let i=0;i<n;i++){const c=(i*7)%cols,row=coins.filter(x=>x.c===c).length;coins.push({c,row,x:18+c*(w-36)/(cols-1),ty:h-14-row*7,y:-20-(i%12)*18,v:0})}
-  const draw=()=>{ctx.clearRect(0,0,w,h);coins.forEach(k=>{ctx.beginPath();ctx.ellipse(k.x,k.y+3,15,6,0,0,Math.PI*2);ctx.fillStyle='#8a6a22';ctx.fill();ctx.beginPath();ctx.ellipse(k.x,k.y,15,6,0,0,Math.PI*2);ctx.fillStyle='#d4b25e';ctx.fill();ctx.strokeStyle='rgba(122,90,18,.6)';ctx.stroke()})};
-  if(!animate){coins.forEach(k=>k.y=k.ty);draw();return D}
-  const step=()=>{let moving=false;coins.forEach(k=>{if(k.y<k.ty){k.v+=0.9;k.y=Math.min(k.ty,k.y+k.v);moving=true}});draw();if(moving)requestAnimationFrame(step)};
-  requestAnimationFrame(step);return D;
+  if(!canvas)return 1;
+  const nice=x=>{const p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p};
+  const D=Math.max(1,nice(Math.max(amount,1)/50)),n=amount>0?Math.min(60,Math.floor(amount/D)):0;
+  const w=canvas.clientWidth||300,h=canvas.clientHeight||200,dpr=Math.min(3,window.devicePixelRatio||1);
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  const same=!animate&&VS.D===D&&VS.w===w&&VS.h===h&&VS.coins.length>0;
+  VS.cv=canvas;VS.ctx=canvas.getContext('2d');VS.amt=amount;VS.held=null;
+  canvas.onpointerdown=vsDown;canvas.onpointermove=vsMove;canvas.onpointerup=vsUp;canvas.onpointercancel=vsUp;
+  if(VS.ro)VS.ro.disconnect();
+  if(window.ResizeObserver){VS.ro=new ResizeObserver(()=>{if(VS.cv===canvas&&canvas.isConnected&&(canvas.clientWidth!==VS.w||canvas.clientHeight!==VS.h))vtCoins(canvas,VS.amt,false)});VS.ro.observe(canvas)}
+  if(same){
+    // same scale: new money drops in from the top, money that left lifts away
+    const live=VS.coins.filter(c=>!c.gone),diff=n-live.length-VS.queue;
+    if(diff>0){if(vtSkip()){VS.queue=0;vsSettle(n)}else{VS.queue+=diff;VS.qt=0}}
+    else if(diff<0){let k=-diff;const q=Math.min(VS.queue,k);VS.queue-=q;k-=q;live.sort((a,b)=>a.y-b.y).slice(0,k).forEach(c=>{c.gone=true;c.vy=-260;c.vx=(Math.random()-.5)*80})}
+  }else{
+    VS.D=D;VS.w=w;VS.h=h;VS.r=Math.max(9,Math.min(w<520?19:23,Math.sqrt(w*h*.4/(Math.max(n,1)*Math.PI))));
+    if(animate){VS.coins=[];VS.queue=n;VS.qt=.05}else{VS.queue=0;vsSettle(n)}
+  }
+  VS.dpr=dpr;
+  if(!VS.spr||VS.spr.r!==VS.r||VS.spr.dpr!==dpr)VS.spr=vsSprites(VS.r,dpr);
+  vsDraw();
+  if(VS.queue||VS.coins.some(c=>c.gone))vsWake();
+  return D;
 }
+
 function vtCountUp(el,from,to){
   if(!el)return;if(from===to||vtSkip()){el.textContent='UGX '+fmt(to);return}
   const t0=performance.now(),dur=800;const f=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent='UGX '+fmt(Math.round(from+(to-from)*e));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f);
@@ -3204,7 +3412,7 @@ function drawVault(mode){
       ${ent.length>25?`<div class="acts" style="margin-top:10px">${vtPage?'<button class="btn ghost" type="button" data-vtpg="-1">Newer</button>':''}${(vtPage+1)*25<ent.length?'<button class="btn ghost" type="button" data-vtpg="1">Older</button>':''}</div>`:''}</div>
     ${master?`<details class="card"><summary><b>Change the Vault PIN</b></summary>${vtPinSetHtml()}</details>`:''}`;
   const D=vtCoins($('vtCoins'),Math.max(0,B.liquid),!!justOpened&&!vtSkip());
-  $('vtCoinNote').textContent=B.liquid>0?'Each coin stands for UGX '+fmt(D)+'. Exact amounts are shown below.':'The money accounts are empty.';
+  $('vtCoinNote').textContent=B.liquid>0?'Each coin stands for UGX '+fmt(D)+'. Drag or flick them. Exact amounts are shown below.':'The money accounts are empty.';
   if(justOpened)vtCountUp($('vtTotal'),last,B.spendable);
   try{localStorage.setItem('akiba.vault.last.'+me.id,String(B.spendable))}catch(e){}
 }
@@ -3310,9 +3518,9 @@ async function vtSetPin(){
 $('vaultBox').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   const d=b.dataset;
-  if(d.pin!=null){if(d.pin==='⌫')vtPin=vtPin.slice(0,-1);else if(vtPin.length<4)vtPin+=d.pin;const dots=document.querySelectorAll('.pin-dots i');dots.forEach((x,i)=>x.classList.toggle('on',i<vtPin.length));if(vtPin.length===4)vtTryPin();return}
+  if(d.pin!=null){if(d.pin==='⌫')vtPin=vtPin.slice(0,-1);else if(vtPin.length<4)vtPin+=d.pin;vtDialTick(d.pin==='⌫'?-1:1);const dots=document.querySelectorAll('.pin-dots i');dots.forEach((x,i)=>x.classList.toggle('on',i<vtPin.length));if(vtPin.length===4)vtTryPin();return}
   if(d.vt==='open'){vtOpen();return}
-  if(d.vt==='skip'){try{localStorage.setItem('akiba.vault.skip','1')}catch(x){}vtAnim=false;drawVault();return}
+  if(d.vt==='skip'){vtAnim=false;drawVault('open');return}
   if(d.vt==='lock'){vtUnlockedAt=0;try{sessionStorage.removeItem('akiba.vault.'+me.id)}catch(x){}drawVault();return}
   if(d.vt==='setpin'){vtSetPin();return}
   if(d.vt==='opening'){vtOpening();return}
@@ -3326,7 +3534,7 @@ $('vaultBox').addEventListener('click',e=>{
 });
 $('vaultBox').addEventListener('input',e=>{const k=e.target.dataset.vtfIn;if(!k||!vtForm)return;vtForm[k]=e.target.value;if(k==='amt'){const s=document.querySelector('#vaultBox [data-vt="save"]');if(s){const x=v2Ugx(e.target.value);s.textContent=x.err||!x.n?'Enter an amount':vtVerb(vtForm,x.n)}}});
 $('vaultBox').addEventListener('change',e=>{const k=e.target.dataset.vtfIn;if(k&&vtForm)vtForm[k]=e.target.value});
-document.addEventListener('keydown',e=>{if(curPage!=='vault'||vtUnlocked()||!VT.pin||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName))return;if(/^\d$/.test(e.key)&&vtPin.length<4){vtPin+=e.key}else if(e.key==='Backspace'){vtPin=vtPin.slice(0,-1)}else return;document.querySelectorAll('.pin-dots i').forEach((x,i)=>x.classList.toggle('on',i<vtPin.length));if(vtPin.length===4)vtTryPin()});
+document.addEventListener('keydown',e=>{if(curPage!=='vault'||vtUnlocked()||!VT.pin||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName))return;if(/^\d$/.test(e.key)&&vtPin.length<4){vtPin+=e.key;vtDialTick(1)}else if(e.key==='Backspace'){vtPin=vtPin.slice(0,-1);vtDialTick(-1)}else return;document.querySelectorAll('.pin-dots i').forEach((x,i)=>x.classList.toggle('on',i<vtPin.length));if(vtPin.length===4)vtTryPin()});
 
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
