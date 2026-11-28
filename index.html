@@ -239,6 +239,10 @@ details[open]>summary::after{transform:rotate(180deg)}
 .csel-opt{padding:10px 14px;cursor:pointer;font-size:14px;font-weight:500;color:var(--ink);transition:background .12s,color .12s;display:flex;align-items:center;gap:8px}
 .csel-opt:hover{background:var(--panel);color:var(--accent)}
 .csel-opt.selected{background:var(--accentsoft);color:var(--accent);font-weight:700}
+.csel-opt.active{background:var(--panel)}
+.csel-trigger:disabled{opacity:.55;cursor:not-allowed}
+.stu-tools .csel-wrap{flex:0 0 160px;width:160px}
+.csel-wrap[hidden]{display:none!important}
 .csel-opt.selected::before{content:'✓';font-size:12px;color:var(--accent);margin-right:2px}
 /* In chathead the trigger is compact */
 #chatHead .csel-trigger{min-height:34px;padding:6px 10px;font-size:13px;border-radius:8px}
@@ -622,6 +626,11 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 .evc .acts{margin-top:12px;flex-wrap:wrap}
 .recent li{list-style:none;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.recent ul{padding:0}
 .empty .btn{display:inline-flex;align-items:center;margin-top:12px;text-decoration:none}
+.hist-p{border-top:1px solid var(--line);padding:10px 0}.hist-p:first-child{border-top:0}
+.hist-p summary{gap:12px}.hist-who{min-width:0;flex:1 1 auto}.hist-who b{display:block;overflow-wrap:anywhere}.hist-who small{display:block;color:var(--mute);font-size:14px}
+.hist-last{flex:0 1 auto;font-size:14px;color:var(--mute);text-align:right}
+.hist-rows{margin-top:6px;padding-left:12px;border-left:2px solid var(--gold)}
+@media(max-width:620px){.hist-p summary{flex-wrap:wrap}.hist-last{text-align:left;flex-basis:100%}}
 .arc-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
 .arc-main{min-width:0;flex:1 1 260px}.arc-main b{display:block;overflow-wrap:anywhere}.arc-main small{display:block;color:var(--mute);font-size:14px}
 .arc-row .acts{flex-wrap:wrap}
@@ -737,7 +746,7 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
     <div class="card empty"><h2>Vault</h2><p class="mute">The Vault ledger is not set up yet (it arrives in a later update). No balances are shown here until it exists, so nothing on this page is an estimate.</p></div>
   </div>
   <div data-page="team" hidden><div class="card" id="peopleC" style="margin-bottom:16px"><h2 id="pplH">People</h2><p class="mute" id="pplS"></p><div id="people"></div></div>
-    <div class="card" id="histC"><h2>Sign-in history</h2><p class="mute" id="histSub"></p><select id="histWho" aria-label="Whose history" style="margin-top:10px"></select><div id="histList" style="margin-top:8px"></div></div></div>
+    <div class="card" id="histC"><h2>Sign-in history</h2><p class="mute" id="histSub"></p><div id="histList" style="margin-top:8px"></div></div></div>
   <div data-page="activity" hidden><div class="card" id="actC" style="margin-bottom:16px" hidden><h2>Activity</h2><p class="mute" id="actS"></p><div class="acts" id="actTabs" style="margin-top:8px" hidden><button class="btn ghost" data-lk="all">All</button><button class="btn ghost" data-lk="admin">Admins</button><button class="btn ghost" data-lk="rep">Class reps</button><button class="btn ghost" data-lk="file">Downloads &amp; copies</button></div><div id="logs"></div></div></div>
   <div data-page="events" hidden>
   <div class="grid adm" id="admGrid">
@@ -984,10 +993,6 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
 
-// Paste the VAPID *public* key from Firebase console > Project settings > Cloud Messaging > Web Push certificates.
-// This key is not secret (same category as the apiKey above) — safe to leave in the page.
-const VAPID_KEY = 'BNLPOM6cPznme7eu5MP2n8imLOd32wIOpH5mZG1lZyfNN4xvjd_dd_nRBT7Az9Z8d10LaBu07EIk8yCDViQlwB0';
-let messaging=null,pushSwReg=null;
 
 const $=id=>document.getElementById(id);
 const COL=['#a9822f','#1f1d19','#d9bb6e','#6b6558','#7a5a12','#c9c3b5','#3d3a33','#e8d9b0'];
@@ -2371,23 +2376,29 @@ function recordSignIn(ev){
   try{if(ev==='in'){if(sessionStorage.getItem(k))return Promise.resolve();sessionStorage.setItem(k,'1')}else sessionStorage.removeItem(k)}catch(e){}
   return set(push(ref(db,'loginHistory/'+me.id)),{t:serverTimestamp(),ev,device:deviceClass(),name:String(me.name||'').slice(0,80)}).catch(e=>console.warn('sign-in history',e.message));
 }
+// One row per person (latest activity first); tap a row to see that person's last 10 entries.
 async function drawHistory(){
-  const sel=$('histWho');if(!sel||!me.id)return;
-  const people=level==='master'?team:level==='admin'?team.filter(x=>x.id===me.id||x.level!=='master'):team.filter(x=>x.id===me.id);
-  const keep=sel.value||me.id;
-  sel.innerHTML=people.map(p=>`<option value="${esc(p.id)}">${esc(p.name||'Unnamed')}${p.id===me.id?' (you)':''}</option>`).join('');
-  sel.value=people.some(p=>p.id===keep)?keep:me.id;sel.hidden=people.length<2;
-  $('histSub').textContent=level==='rep'?'Your recent sign-ins and sign-outs on this account.':'Recent sign-ins and sign-outs. Only the time and device type are kept.';
-  const uid=sel.value;$('histList').innerHTML='<p class="mute">Loading…</p>';
-  try{
-    const v=(await get(query(ref(db,'loginHistory/'+uid),limitToLast(20)))).val()||{};
-    const rows=Object.values(v).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0));
-    if(sel.value!==uid)return;
-    $('histList').innerHTML=rows.length?rows.map(r=>`<div class="prow"><b>${r.ev==='out'?'Signed out':'Signed in'} · ${esc(r.device||'')}</b><span class="num">${esc(r.t?when(r.t):'')}</span></div>`).join('')
-      :'<p class="mute">No sign-ins recorded yet. Recording started with this update.</p>';
-  }catch(e){$('histList').innerHTML='<p class="mute">Sign-in history is not available yet. It starts once the new database rules are published.</p>'}
+  const box=$('histList');if(!box||!me.id)return;
+  const people=(level==='master'?team:level==='admin'?team.filter(x=>x.id===me.id||x.level!=='master'):team.filter(x=>x.id===me.id)).filter(p=>p.level!=='student');
+  $('histSub').textContent=level==='rep'?'Your recent sign-ins and sign-outs. Only the time and device type are kept.'
+    :'Everyone you can see, most recent first. Tap a person for their last 10 sign-ins. Only the time and device type are kept.';
+  const seq=drawHistory.seq=(drawHistory.seq||0)+1;
+  if(!box.children.length)box.innerHTML='<p class="mute">Loading…</p>';
+  const res=await Promise.all(people.map(p=>get(query(ref(db,'loginHistory/'+p.id),limitToLast(10)))
+    .then(s=>({p,rows:Object.values(s.val()||{}).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0))})).catch(()=>({p,rows:null}))));
+  if(seq!==drawHistory.seq)return;
+  if(res.length&&res.every(r=>r.rows===null)){box.innerHTML='<p class="mute">Sign-in history is not available yet. It starts once the new database rules are published.</p>';return}
+  const lastT=r=>(r.rows&&r.rows[0]&&r.rows[0].t)||0;
+  res.sort((a,b)=>lastT(b)-lastT(a)||String(a.p.name).localeCompare(String(b.p.name)));
+  const openIds=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.uid));
+  box.innerHTML=res.map(({p,rows})=>{
+    const last=rows&&rows[0];
+    const sum=!rows?'Not available':!rows.length?'No sign-ins recorded yet':(last.ev==='out'?'Signed out':'Signed in')+' · '+(last.device||'')+' · '+when(last.t);
+    const open=res.length===1||openIds.has(p.id);
+    return `<details class="hist-p" data-uid="${esc(p.id)}"${open?' open':''}><summary><span class="hist-who"><b>${esc(p.name||'Unnamed')}${p.id===me.id?' (you)':''}</b><small>${esc(profileRoleLabel(p))}</small></span><span class="hist-last">${esc(sum)}</span></summary>${rows&&rows.length?'<div class="hist-rows">'+rows.map(r=>`<div class="prow"><b>${r.ev==='out'?'Signed out':'Signed in'} · ${esc(r.device||'')}</b><span class="num">${esc(when(r.t))}</span></div>`).join('')+'</div>':''}</details>`;
+  }).join('')||'<p class="mute">No accounts to show.</p>';
 }
-$('histWho').onchange=drawHistory;
+
 
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
@@ -3733,45 +3744,60 @@ function stopChat(){$('chatWrap').hidden=true;clearInterval(chatPollT);}
 // Builds a themed dropdown for any <select>. Pass the <select> and optionally a container.
 // (the chat recipient picker itself now uses the Instagram-style inbox list instead of this)
 const _cselInstances=new Map();
+// One shared outside-click closes whichever themed dropdown is open (only one at a time).
+const _cselOpen={close:null};
+document.addEventListener('click',e=>{if(_cselOpen.close&&!e.target.closest('.csel-wrap.is-open'))_cselOpen.close()});
 function buildCustomSelect(sel,container){
   if(!sel||!container)return;
-  // Remove old instance
-  const old=_cselInstances.get(sel);if(old){old.cleanup();_cselInstances.delete(sel)}
-  let open=false;
-  const opts=[...sel.options];
+  if(sel._csel){sel._csel.renderLabel();return sel._csel}
+  let open=false,active=-1;
   const trigger=document.createElement('button');
-  trigger.type='button';trigger.className='csel-trigger';trigger.setAttribute('aria-haspopup','listbox');
+  trigger.type='button';trigger.className='csel-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
+  if(sel.getAttribute('aria-label'))trigger.setAttribute('aria-label',sel.getAttribute('aria-label'));
+  if(sel.id){const lb=document.querySelector('label[for="'+sel.id+'"]');if(lb){lb.htmlFor='';lb.addEventListener('click',()=>trigger.focus())}}
   const label=document.createElement('span');label.className='csel-label';
   const arrow=document.createElement('span');arrow.className='csel-arrow';
   arrow.innerHTML='<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 5l4.5 4.5L11.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   trigger.append(label,arrow);
   const dropdown=document.createElement('div');
   dropdown.className='csel-dropdown';dropdown.setAttribute('role','listbox');dropdown.hidden=true;
-  // Keep the native <select> (it lives inside this container); only replace old custom UI
   container.querySelectorAll(':scope > .csel-trigger, :scope > .csel-dropdown').forEach(n=>n.remove());
-  if(container.contains(sel))container.append(trigger,dropdown);else{container.innerHTML='';container.append(trigger,dropdown);}
-  function renderLabel(){label.textContent=sel.options[sel.selectedIndex]?sel.options[sel.selectedIndex].text:'';}
-  function renderOpts(){
-    dropdown.innerHTML=opts.map((o,i)=>`<div class="csel-opt${sel.selectedIndex===i?' selected':''}" data-idx="${i}" role="option" aria-selected="${sel.selectedIndex===i}">${esc(o.text)}</div>`).join('');
-  }
-  function openDD(){open=true;dropdown.hidden=false;trigger.classList.add('open');trigger.setAttribute('aria-expanded','true');renderOpts();requestAnimationFrame(()=>dropdown.querySelector('.selected')?.scrollIntoView({block:'nearest'}));}
-  function closeDD(){open=false;dropdown.hidden=true;trigger.classList.remove('open');trigger.setAttribute('aria-expanded','false');}
-  trigger.addEventListener('click',e=>{e.stopPropagation();open?closeDD():openDD();});
-  dropdown.addEventListener('click',e=>{
-    const opt=e.target.closest('.csel-opt');if(!opt)return;
-    const idx=+opt.dataset.idx;sel.selectedIndex=idx;sel.dispatchEvent(new Event('change',{bubbles:true}));
-    renderLabel();closeDD();
+  container.append(trigger,dropdown);
+  function renderLabel(){const o=sel.options[sel.selectedIndex];label.textContent=o?o.text:'';trigger.disabled=sel.disabled;container.hidden=sel.hidden||sel.style.display==='none'}
+  function renderOpts(){dropdown.innerHTML=[...sel.options].map((o,i)=>`<div class="csel-opt${sel.selectedIndex===i?' selected':''}${active===i?' active':''}" data-idx="${i}" role="option" aria-selected="${sel.selectedIndex===i}">${esc(o.text)}</div>`).join('')}
+  function openDD(){if(_cselOpen.close)_cselOpen.close();open=true;active=sel.selectedIndex;container.classList.add('is-open');dropdown.hidden=false;trigger.classList.add('open');trigger.setAttribute('aria-expanded','true');renderOpts();_cselOpen.close=closeDD;requestAnimationFrame(()=>dropdown.querySelector('.selected')?.scrollIntoView({block:'nearest'}))}
+  function closeDD(){open=false;container.classList.remove('is-open');dropdown.hidden=true;trigger.classList.remove('open');trigger.setAttribute('aria-expanded','false');if(_cselOpen.close===closeDD)_cselOpen.close=null}
+  function choose(i){if(i<0||i>=sel.options.length)return;const changed=sel.selectedIndex!==i;sel.selectedIndex=i;closeDD();trigger.focus();if(changed)sel.dispatchEvent(new Event('change',{bubbles:true}))}
+  trigger.addEventListener('click',e=>{e.stopPropagation();open?closeDD():openDD()});
+  trigger.addEventListener('keydown',e=>{
+    const n=sel.options.length;
+    if(!open){if(['ArrowDown','ArrowUp','Enter',' '].includes(e.key)){e.preventDefault();openDD()}return}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();active=Math.max(0,Math.min(n-1,active+(e.key==='ArrowDown'?1:-1)));renderOpts();dropdown.querySelector('.active')?.scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(active)}
+    else if(e.key==='Escape'){e.preventDefault();closeDD()}
+    else if(e.key==='Tab')closeDD();
   });
-  const outsideClick=e=>{if(!container.contains(e.target))closeDD();};
-  document.addEventListener('click',outsideClick);
+  dropdown.addEventListener('mousedown',e=>e.preventDefault());
+  dropdown.addEventListener('click',e=>{e.stopPropagation();const o=e.target.closest('.csel-opt');if(o)choose(+o.dataset.idx)});
+  // Stay in step when other code changes the list, the choice, or hides the menu.
+  for(const k of ['value','selectedIndex']){const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,k);Object.defineProperty(sel,k,{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,v);renderLabel()}})}
+  sel.addEventListener('change',renderLabel);
+  new MutationObserver(()=>{renderLabel();if(open)renderOpts()}).observe(sel,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','disabled','style']});
   renderLabel();
-  // Observe select changes from other code
-  const observer=new MutationObserver(()=>{opts.length=0;opts.push(...sel.options);renderLabel();if(open)renderOpts();});
-  observer.observe(sel,{childList:true});
-  const cleanup=()=>{document.removeEventListener('click',outsideClick);observer.disconnect();};
-  _cselInstances.set(sel,{cleanup});
-  return {renderLabel,renderOpts};
+  sel._csel={renderLabel,renderOpts,close:closeDD};
+  _cselInstances.set(sel,{cleanup(){}});
+  return sel._csel;
 }
+// Every <select> in the app gets the themed dropdown automatically, including ones drawn later.
+function themeAllSelects(){document.querySelectorAll('select').forEach(s=>{if(!s._csel&&s.id!=='chatTo')wrapSelect(s)})}
+let _cselQueued=false;
+new MutationObserver(muts=>{
+  if(_cselQueued)return;
+  for(const m of muts)for(const n of m.addedNodes)if(n.nodeType===1&&(n.tagName==='SELECT'||n.querySelector?.('select:not(.csel-wrap select)'))){
+    _cselQueued=true;setTimeout(()=>{_cselQueued=false;themeAllSelects()},0);return;
+  }
+}).observe(document.body,{childList:true,subtree:true});
+setTimeout(themeAllSelects,0);
 
 /* buildCustomSelectSearch — same as above but with a live search field at the top */
 function buildCustomSelectSearch(sel,container){
@@ -4012,7 +4038,8 @@ function syncBgUi(){
 //   treasury/students, treasury/studentAliases, treasury/meta/studentIdCounter and
 //   treasury/migrations/studentIdBatches.
 // It never edits, moves or deletes the existing roster, contributions, events or anything else.
-// It runs inside this app (free: no servers, no paid plan). The database Rules decide who may write.
+// It runs inside this app (free plan, no server functions). The database rules decide who may write:
+// master only, every ID write-once, and each ID must match its old-key alias.
 // <<IDS-PURE-START>>
 const IDS_PREFIX='AKB-S-';
 const idsIsObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -4147,10 +4174,13 @@ async function idsDoApply(o){
   if(firstRun&&String(o.fp8||'').trim().toLowerCase()!==P.fpRoster.slice(0,8))return {ok:false,error:'The fingerprint you typed does not match the live roster ('+P.fpRoster.slice(0,8)+'). The roster may have changed since your backup. Take a fresh backup, check it again, then try again. Nothing was changed.'};
   const batchKey='b'+String(Object.keys(batches).length+1).padStart(4,'0');
   const upd=idsBuildUpdates(P,batchKey,me.id,serverTimestamp());
+  // One atomic write. The rules refuse it as a whole if any ID already exists (so two runs can never
+  // hand out the same number) or if an ID and its old-key alias do not match.
   try{await update(ref(db),upd)}
-  catch(e){return {ok:false,error:/PERMISSION_DENIED/i.test(String(e.message))?'The database refused the write because the new Rules are not published yet (or do not allow it). Nothing was changed.':'The write failed: '+e.message+'. Nothing was changed.'}}
+  catch(e){return {ok:false,error:/PERMISSION_DENIED/i.test(String(e.message))?'The database refused this write (an ID may already exist, or the rules do not allow it). Nothing was changed. Press Preview again.':'The write failed: '+e.message+'. Nothing was changed.'}}
   const st=await idsDoStatus();
   return {ok:true,created:P.fresh.length,first:P.fresh[0].id,last:P.fresh[P.fresh.length-1].id,verify:st.ok?st.verify:null};
+
 }
 async function idsDoUndo(phrase){
   if(!idsIsMaster())return {ok:false,error:'Only the master admin can do this.'};
