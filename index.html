@@ -809,6 +809,7 @@ body.boot-anim #pgHome .card{animation:none}
 .vt-map{display:flex;height:14px;border-radius:99px;overflow:hidden;margin-top:12px;gap:2px}.vt-map i{display:block;min-width:4px}
 .m-cash{background:var(--ac-cash)}.m-mtn{background:var(--ac-mtn)}.m-airtel{background:var(--ac-airtel)}.m-bank{background:var(--ac-bank)}
 .vt-form{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.vt-form h3{margin:0 0 4px}
+.rc-link{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}.rc-btn{font-variant-numeric:tabular-nums;font-size:13px}
 .vt-req,.vt-ent{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
 .vt-req>div:first-child,.vt-ent>div:first-child{min-width:0;flex:1 1 260px;display:grid;gap:2px}.vt-req small,.vt-ent small{color:var(--mute);font-size:14px}.vt-req .badge{justify-self:start;margin-top:4px}
 .vt-den{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin:10px 0}
@@ -1635,7 +1636,7 @@ function stopSession(){
   // Screen memory belongs to the account that was using it: close Settings and forget
   // the tab, sub-tab, chat view, search and unsent chat drafts so the next account
   // to sign in on this device starts clean and never inherits them.
-  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();resetVault();v2Open=null;
+  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();resetVault();resetReceipts();v2Open=null;
   sTab='me';notifSub='prefs';chatView='list';chatSearchQ='';chatDrafts={};
   idsUI.status=null;idsUI.preview=null;idsUI.msg='';idsUI.kind='';idsUI.result=null;idsUI.busy=false;idsUI.fpVal='';idsUI.phraseVal='';idsUI.undoVal='';
 }
@@ -1698,7 +1699,7 @@ function startSession(uid,p){
     bind('treasury/roster/'+c,v=>{setRoster(c,v);drawAll()});
     bind('treasury/contribs/'+c,v=>{setContribs(c,v);drawAll()});
   });
-  bindLedger();bindVault();
+  bindLedger();bindVault();bindReceipts();
   if(level==='master'||level==='admin'){
     bind('presence',v=>{presence=v||{};drawPeople()});
     bootWait.add('log');unsubs.push(onValue(query(ref(db,'treasury/log'),limitToLast(500)),
@@ -2759,7 +2760,7 @@ async function drawHistory(){
 const LG={templates:{},pricing:{},tiers:{},charges:{},payments:{},adjust:{},reversed:{},participation:{},aliases:{}};
 const LG_KEYS=['charges','payments','adjust','reversed','participation'];
 let _drawSoonT=0;
-const drawSoon=()=>{clearTimeout(_drawSoonT);_drawSoonT=setTimeout(drawAll,40)};
+const drawSoon=()=>{clearTimeout(_drawSoonT);_drawSoonT=setTimeout(drawAll,40);if(typeof rcSweepSoon==='function')rcSweepSoon()};
 function bindLedger(){
   bind('ledger/pricing',v=>{LG.pricing=v||{};drawSoon()});
   bind('ledger/tiers',v=>{LG.tiers=v||{};drawSoon()});
@@ -3093,7 +3094,7 @@ function v2ProfileHtml(cls,name){
   const form=v2pf&&v2pf.cls===cls&&same(v2pf.name,name)?v2PfForm(open,v2pf.mode):'';
   const hist=M.list.length?M.list.map(({e,s,owed})=>{
     const lines=[...s.ch.map(([,c])=>({t:c.at||0,h:`Charged ${esc(c.label)} · UGX ${fmt(c.amt)}${c.kind==='midyear'?' (mid-year)':''}`})),
-      ...s.pays.map(([k,p])=>({t:p.at||0,h:`${s.rev[k]?'<s>':''}Paid UGX ${fmt(p.amt)} · ${esc(METHOD_LBL[p.method]||p.method)}${p.ref?' · '+esc(p.ref):''}${p.note?' · '+esc(p.note):''}${s.rev[k]?'</s> · reversed':''}`})),
+      ...s.pays.map(([k,p])=>{const src='ledger/payments/'+cls+'/'+sid+'/'+k,x=rcOf(cls,src);return {t:p.at||0,h:`${s.rev[k]?'<s>':''}Paid UGX ${fmt(p.amt)} · ${esc(METHOD_LBL[p.method]||p.method)}${p.ref?' · '+esc(p.ref):''}${p.note?' · '+esc(p.note):''}${s.rev[k]?'</s> · reversed':''}${x?` · <button class="rc-link" type="button" data-rcpt="${esc(src)}">Receipt ${esc(x.rid)}</button>`:''}`}}),
       ...s.adj.map(a=>({t:a.at||0,h:`${a.type==='writeoff'?'Written off':'Corrected'} UGX ${fmt(a.amt)} · ${esc(a.reason||'')}`}))].sort((a,b)=>b.t-a.t);
     return `<div class="v2pf-ev"><div class="v2pf-evh"><b>${esc(e.name)}</b><span>${s.part?esc(PART_LBL[s.part]):owed?'UGX '+fmt(owed)+' owed':'Settled'}</span></div>${lines.map(l=>`<div class="v2pf-line"><span>${l.h}</span><small>${l.t?esc(when(l.t)):''}</small></div>`).join('')}</div>`;
   }).join(''):'<p class="mute">No new-system money records yet.</p>';
@@ -3335,7 +3336,7 @@ const OPENING=[
 ];
 function bindVault(){
   if(!isStaffAdmin())return;
-  ['entries','requests','loans','reversed','counts','recons','receipts','handovers'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
+  ['entries','requests','loans','reversed','counts','recons','receipts','handovers'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(k==='entries')rcSweepSoon();if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
   bind('vault/pin',v=>{VT.pin=v||null;if(curPage==='vault')drawVault()});
 }
 function resetVault(){vtSinceBase=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
@@ -3619,7 +3620,7 @@ function drawVault(mode){
     ${loans.length?`<div class="card"><h2>Loans</h2>${loans.map(l=>`<div class="prow"><b>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'}</b><span class="num">UGX ${fmt(l.left)} left of ${fmt(l.principal)}${l.status==='closed'?' · closed':''}</span></div>`).join('')}</div>`:''}
     ${vtChecksHtml()}
     <div class="card"><h2>Ledger</h2><p class="mute">Every movement, newest first. Entries are never edited; mistakes are fixed with a linked reversal.</p>
-      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${master&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
+      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${(()=>{const x=rcOf('vault','vault/entries/'+k);return x?`<button class="btn ghost rc-btn" type="button" data-rcpt="vault/entries/${esc(k)}">${esc(x.rid)}</button>`:''})()}${master&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
       ${ent.length>25?`<div class="acts" style="margin-top:10px">${vtPage?'<button class="btn ghost" type="button" data-vtpg="-1">Newer</button>':''}${(vtPage+1)*25<ent.length?'<button class="btn ghost" type="button" data-vtpg="1">Older</button>':''}</div>`:''}</div>
     ${master?`<details class="card"><summary><b>Change the Vault PIN</b></summary>${vtPinSetHtml()}</details>`:''}`;
   const note=$('vtCoinNote');
@@ -3643,7 +3644,7 @@ function vtFormHtml(){
   const liq=LIQ.map(a=>[a,ACCT[a]]),inp=(k,lbl,ph,extra)=>`<label class="v2lbl" for="vt_${k}">${lbl}</label><input id="vt_${k}" data-vtf-in="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph||'')}" autocomplete="off"${extra||''}>`;
   const amt=`<label class="v2lbl" for="vt_amt">Amount</label><div class="mi"><span>UGX</span><input id="vt_amt" data-vtf-in="amt" inputmode="numeric" autocomplete="off" value="${esc(f.amt||'')}"></div>`;
   let body='',title='';
-  if(f.type==='deposit'){title='Record a deposit';body=amt+'<p class="v2lbl">Into</p>'+seg('to',liq)+inp('party','From whom','e.g. Year 7 casual day collection')+inp('purpose','What it is for','e.g. Casual day money handed in')+inp('ref','Receipt or reference (optional)','');}
+  if(f.type==='deposit'){title='Record a deposit';body=amt+'<p class="v2lbl">Into</p>'+seg('to',liq)+inp('party','From whom (payer or source)','e.g. Year 7 casual day collection')+inp('purpose','What it is for','e.g. Casual day money handed in')+inp('ref','Receipt or reference (optional)','');}
   if(f.type==='transfer'){title='Move money between accounts';body=amt+'<p class="v2lbl">From</p>'+seg('from',liq)+'<p class="v2lbl">To</p>'+seg('to',liq)+inp('purpose','Why','e.g. Cash banked')+inp('ref','Reference (optional)','');}
   if(f.type==='withdraw'){title=master?'Withdraw money':'Request a withdrawal (the master approves)';body=amt+'<p class="v2lbl">From</p>'+seg('from',liq)+inp('party','Paid to','e.g. DJ Mike')+inp('contact','Their contact (optional)','')+inp('purpose','What it is for','e.g. Sound system hire')+inp('ref','Receipt or reference (optional)','');}
   if(f.type==='loan'){title='Record a loan';body=seg('dir',[['out','We lend money'],['in','We borrow money']])+amt+'<p class="v2lbl">'+(f.dir==='in'?'Into':'From')+'</p>'+seg('acct',liq)+inp('party',f.dir==='in'?'Lender':'Borrower','e.g. Debate club')+inp('purpose','Reason','e.g. Trip deposit')+inp('resolution','Council decision or note (optional)','')+inp('due','Repayment due date (optional)','','type="date"');}
@@ -3668,7 +3669,7 @@ async function vtSave(){
   const amt=v.n,date=f.date||today2(),now=serverTimestamp(),m={},key=()=>push(ref(db,'vault/entries')).key;
   const base={amt,date,by:me.id,at:now,...(wClean(f.ref,60)?{ref:wClean(f.ref,60)}:{})};
   const need=(k,msg)=>{if(!wClean(f[k],200)||wClean(f[k],200).length<2){say(msg);return false}return true};
-  if(f.type==='deposit'){if(!need('purpose','Say what the deposit is for.'))return;
+  if(f.type==='deposit'){if(!need('party','Say who the money came from (the payer or source).')||!need('purpose','Say what the deposit is for.'))return;
     m['vault/entries/'+key()]={...base,kind:'deposit',from:'income',to:f.to,purpose:wClean(f.purpose,200),...(wClean(f.party,80)?{party:wClean(f.party,80)}:{})};
     vtLog(m,'Vault deposit','UGX '+fmt(amt)+' into '+ACCT[f.to],wClean(f.party,80));}
   else if(f.type==='transfer'){if(f.from===f.to)return say('Choose two different accounts.');if(amt>B.b[f.from])return say(ACCT[f.from]+' only has UGX '+fmt(B.b[f.from])+'.');
@@ -3945,6 +3946,97 @@ $('vaultBox').addEventListener('input',e=>{
   if(k==='stmt'){const s=$('vtcRecSum');if(s)s.innerHTML=vtReconSum()}
 });
 $('vaultBox').addEventListener('change',e=>{const t=e.target;if(vtChk&&t.dataset.vtcIn==='upTo'){vtChk.upTo=t.value;vtChk.ticks={};drawVault('force')}if(vtChk&&t.dataset.vtcTick){vtChk.ticks[t.dataset.vtcTick]=t.checked;const s=$('vtcRecSum');if(s)s.innerHTML=vtReconSum()}});
+
+// ── G4 Receipts: every money movement gets a numbered document AKB-YYYY-NNNN ──
+// Issued only AFTER the money entry is saved in the database (so a failed or offline save never gets a
+// receipt). The device of the person who recorded the movement asks for the next number; the database rules
+// make numbers unique and sequential and allow one receipt per entry. Entries from before receipts started
+// are not given made-up numbers.
+const RC={of:{},loaded:false};
+const RCPT_START=Date.parse('2026-11-29T00:00:00+03:00');
+const RC_TYPE={pay:'Receipt',rev:'Reversal note',deposit:'Deposit record',withdrawal:'Withdrawal record',transfer:'Transfer record',loan_out:'Loan note',loan_in:'Loan note',repay_in:'Loan repayment',repay_out:'Loan repayment',reversal:'Reversal note'};
+const rcKey=src=>src.split('/').join('~');
+const rcOf=(scope,src)=>{const x=((RC.of[scope]||{})[rcKey(src)]);return x&&x.rid?x:null};
+function bindReceipts(){
+  if(isStaffAdmin())bind('receipts/byScope',v=>{RC.of=v||{};RC.loaded=true;rcSweepSoon();if(curPage==='vault')drawVault()});
+  else if(level==='rep')bind('receipts/byScope/'+me.cls,v=>{RC.of={[me.cls]:v||{}};RC.loaded=true;rcSweepSoon()});
+}
+function resetReceipts(){RC.of={};RC.loaded=false;clearTimeout(rcT);rcBusy=false}
+let rcT=0,rcBusy=false;
+function rcSweepSoon(){clearTimeout(rcT);rcT=setTimeout(rcSweep,1500)}
+// money entries this person recorded that have no receipt yet
+function rcPending(){
+  const out=[];if(!me.id||!RC.loaded)return out;
+  (level==='rep'?[me.cls]:CLASSES).forEach(c=>{const P=LG.payments[c]||{};Object.entries(P).forEach(([sid,o])=>Object.entries(o||{}).forEach(([pid,x])=>{
+    if(!x||x.by!==me.id||!(Number(x.at)>=RCPT_START)||(x.kind!=='pay'&&x.kind!=='rev'))return;const src='ledger/payments/'+c+'/'+sid+'/'+pid;
+    if(!rcOf(c,src))out.push({src,scope:c,type:RC_TYPE[x.kind],amt:Number(x.amt)||0,at:Number(x.at)})}))});
+  if(isStaffAdmin()&&VT.loaded)Object.entries(VT.entries).forEach(([k,e])=>{if(!e||e.by!==me.id||e.kind==='opening'||!(Number(e.at)>=RCPT_START))return;const src='vault/entries/'+k;
+    if(!rcOf('vault',src))out.push({src,scope:'vault',type:RC_TYPE[e.kind]||'Record',amt:Number(e.amt)||0,at:Number(e.at)})});
+  return out.sort((a,b)=>a.at-b.at);
+}
+async function rcIssue(p){
+  const y=String(new Date().getFullYear()),skey=rcKey(p.src);
+  for(let i=0;i<6;i++){
+    const c=(await get(ref(db,'receipts/counter/'+y))).val(),n=((c&&c.n)||0)+1,rid='AKB-'+y+'-'+String(n).padStart(4,'0'),m={};
+    m['receipts/counter/'+y]={n,rid};
+    m['receipts/docs/'+y+'/'+rid]={n,scope:p.scope,src:p.src,type:p.type.toUpperCase(),amt:p.amt,by:me.id,at:serverTimestamp()};
+    m['receipts/byScope/'+p.scope+'/'+skey]={rid,year:y};
+    try{await update(ref(db),m);((RC.of[p.scope]=RC.of[p.scope]||{})[skey])={rid,year:y};return rid}
+    catch(err){if(rcOf(p.scope,p.src))return null;await new Promise(r=>setTimeout(r,200+Math.random()*400))} // someone took that number: try the next one
+  }
+  return null;
+}
+async function rcSweep(){
+  if(rcBusy||!navigator.onLine)return;rcBusy=true;
+  try{for(const p of rcPending().slice(0,20)){if(!me.id)break;await rcIssue(p)}}catch(e){console.warn('receipts',e.message)}
+  rcBusy=false;
+}
+// amount in words, for the document
+function ugxWords(n){
+  n=Math.round(Math.abs(n));if(!n)return 'Zero Uganda shillings';
+  const a=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],t=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  const h=x=>{let s='';if(x>=100){s+=a[Math.floor(x/100)]+' hundred';x%=100;if(x)s+=' and '}if(x>=20){s+=t[Math.floor(x/10)];if(x%10)s+='-'+a[x%10]}else if(x)s+=a[x];return s};
+  const parts=[];[[1e9,'billion'],[1e6,'million'],[1e3,'thousand'],[1,'']].forEach(([v,w])=>{const q=Math.floor(n/v);if(q){parts.push(h(q)+(w?' '+w:''));n%=v}});
+  const s=parts.join(' ');return s.charAt(0).toUpperCase()+s.slice(1)+' Uganda shillings';
+}
+const rcWho=id=>{const t=team.find(x=>x.id===id);return t?t.name+' ('+({master:'Master admin',admin:'Admin',rep:'Class rep'}[t.level]||t.level)+')':'A team member'};
+const rcDate=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+function rcStudentName(c,sid){const al=LG.aliases[c]||{},r=roster.concat(archivedStu).find(x=>x.c===c&&al[x.k]===sid);return r?r.n:'Student '+sid}
+// builds the document for one receipt
+function rcSpec(src){
+  const parts=src.split('/'),isVault=parts[0]==='vault',scope=isVault?'vault':parts[2],x=rcOf(scope,src);if(!x)return null;
+  const rows=[],info=[['Number',x.rid]];let docType,title,amt,payer='',notes=[],authorized='',recorder='';
+  if(isVault){
+    const k=parts[2],e=VT.entries[k];if(!e)return null;amt=Number(e.amt)||0;docType=RC_TYPE[e.kind]||'Record';
+    const req=e.req&&VT.requests[e.req];recorder=rcWho(e.by);authorized=req&&req.decidedBy?rcWho(req.decidedBy):recorder;
+    info.push(['Date',e.date||rcDate(e.at)],['From',ACCT[e.from]||e.from],['To',ACCT[e.to]||e.to],...(e.party?[[e.kind==='withdrawal'?'Paid to':e.kind==='deposit'?'Received from':'Party',e.party]]:[]),...(e.ref||(VT.receipts[k]&&VT.receipts[k].ref)?[['Reference',e.ref||VT.receipts[k].ref]]:[]));
+    rows.push({cells:[(VKIND[e.kind]||e.kind)+' — '+(e.purpose||''),'UGX '+fmt(amt)]});
+    if(e.kind==='reversal'&&e.reverses){const o=VT.entries[e.reverses],ox=rcOf('vault','vault/entries/'+e.reverses);notes.push('This reverses an earlier entry'+(ox?' (receipt '+ox.rid+')':'')+(o?': '+(VKIND[o.kind]||o.kind)+' of UGX '+fmt(o.amt)+' on '+o.date:'')+'. The original stays in the ledger.')}
+    title=docType+' '+x.rid;payer=e.party||'';
+  }else{
+    const c=parts[2],sid=parts[3],pid=parts[4],p=((LG.payments[c]||{})[sid]||{})[pid];if(!p)return null;amt=Number(p.amt)||0;
+    const nm=rcStudentName(c,sid),ch=p.cid&&((LG.charges[c]||{})[sid]||{})[p.cid],ev=events.find(v=>v.id===(p.ev||(ch&&ch.ev)));
+    recorder=authorized=rcWho(p.by);payer=nm;
+    if(p.kind==='rev'){docType='Reversal note';const ox=rcOf(c,'ledger/payments/'+c+'/'+sid+'/'+p.of);notes.push('This cancels an earlier payment'+(ox?' (receipt '+ox.rid+')':'')+'. The original record stays in the ledger and is no longer counted.')}
+    else docType=/outside the app/i.test(p.note||'')?'Settlement record':'Receipt';
+    info.push(['Date',rcDate(p.at)],['Received from',nm],['Student ID',sid],['Class',c],...(ev?[['Event',ev.name]]:[]),['Method',(METHOD_LBL[p.method]||p.method||'—')+(p.ref?' · '+p.ref:'')]);
+    rows.push({cells:[(ev?ev.name:'Payment')+(ch?' — '+ch.label:'')+(p.kind==='rev'?' (reversal)':''),'UGX '+fmt(amt)]});
+    title=docType+' '+x.rid;
+  }
+  rows.push({total:true,cells:[docType==='Withdrawal record'||docType==='Reversal note'?'Total':'Total received','UGX '+fmt(amt)]});
+  return reportDocHtml({docType,code:'RCT',ref:x.rid,title,meta:(payer?payer+' · ':'')+'Issued automatically after the entry was saved',info,
+    due:{label:'Amount',value:'UGX '+fmt(amt)},
+    sections:[{heading:'Details',cols:[{h:'Description',w:.7},{h:'Amount',w:.3,a:'r'}],rows},{heading:'Amount in words',cols:[{h:'',w:1}],rows:[{cells:[ugxWords(amt)]}]},
+      {heading:'Recorded and authorized',cols:[{h:'Role',w:.4},{h:'Name',w:.6}],rows:[{cells:['Recorded by',recorder]},{cells:['Authorized by',authorized]}]}],
+    notes:[...notes,'Receipt numbers are unique and run in order through the year. This document was produced from the AKIBA ledger; it cannot be edited.']});
+}
+async function rcptDownload(src,btn){
+  const spec=rcSpec(src);if(!spec){alert('This receipt is not available yet. It is issued a moment after the entry is saved.');return}
+  const orig=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Preparing PDF…'}
+  try{await downloadReport(spec,spec.ref,'Downloaded '+spec.docType.toLowerCase(),spec.title,'')}catch(e){alert('Could not create the PDF: '+e.message)}
+  if(btn){btn.disabled=false;btn.textContent=orig}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rcpt]');if(!b)return;e.preventDefault();e.stopPropagation();rcptDownload(b.dataset.rcpt,b)},true);
 
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
@@ -4492,7 +4584,7 @@ function drawGrid(){
       :secLocked?`<input type="hidden" class="ns" value="${repSec()}"><p class="mute" style="font-size:12px;margin:0 0 4px">Adding to Section ${repSec()}</p>`:'';
     const sortOpts=Object.keys(SORT_LABELS).map(k=>`<option value="${k}"${ctl.sort===k?' selected':''}>${SORT_LABELS[k]}</option>`).join('');
     const filterOpts=Object.keys(FILTER_LABELS).map(k=>`<option value="${k}"${ctl.filter===k?' selected':''}>${FILTER_LABELS[k]}</option>`).join('');
-    const toolbar=`<div class="sec-actions"><input class="srch" type="search" placeholder="Filter students in ${esc(c)}…" data-srch="${esc(c)}" aria-label="Filter students in class"><select class="srt" data-srt="${esc(c)}" aria-label="Sort students">${sortOpts}</select><select class="flt" data-flt="${esc(c)}" aria-label="Filter students by status">${filterOpts}</select><button class="tbtn" data-reset="${esc(c)}" type="button" title="Reset sort/filter">Reset</button><button class="cpylist btn ghost" data-cpylist="${esc(c)}" type="button" title="Copy class list to clipboard">Copy list</button></div>`;
+    const toolbar=`<div class="sec-actions"><input class="srch" type="search" placeholder="Filter students in ${esc(c)}…" data-srch="${esc(c)}" aria-label="Filter students in class"><select class="srt" data-srt="${esc(c)}" aria-label="Sort students">${sortOpts}</select><select class="flt" data-flt="${esc(c)}" aria-label="Filter students by status">${filterOpts}</select><button class="tbtn" data-reset="${esc(c)}" type="button" title="Reset sort/filter">Reset</button><button class="cpylist btn ghost" data-cpylist="${esc(c)}" type="button" title="Download this class list as a PDF">Class list PDF</button></div>`;
     return `<details data-k="${esc(c)}"${(only&&b.st.length>b.full)||openK.has(c)?' open':''}><summary>${sumText(e,c,d)}</summary>${toolbar}${rows||`<p class="mute" style="margin:8px 0">${only?'Everyone here is fully recorded.':list.length===0&&b.st.length?'No students match this filter.':b.ws.length&&!b.ns.length?'Everyone here is waived.':b.ns.length&&!b.ws.length?'Everyone else here is marked not participating.':'No students yet. Add names below.'}</p>`}<div class="addr" data-c="${esc(c)}">${secPicker}<div class="qadd"><input class="qn" list="allNames" placeholder="Type or pick an existing name…" autocomplete="off" aria-label="Add one existing or new student"><button class="btn ghost" data-qadd type="button">+ Add</button></div><p class="mute" style="font-size:12px;margin:2px 0 8px">Suggestions are every name already on record — pick one instead of retyping it.</p><textarea class="an" rows="3" placeholder="Or paste several new names, one per line"></textarea><button class="btn" data-add type="button">Add names</button></div></details>`;
   }).join('');
   // A fresh collection shows one calm summary instead of a wall of rows needing action.
@@ -4695,7 +4787,7 @@ function openManStu(){
     +'<label for="msCps" style="margin-top:10px">Cost per student you want to charge <span style="font-weight:400;color:var(--mute)">(optional — leave blank to split the budget evenly)</span></label>'
     +'<div class="mi"><span>UGX</span><input id="msCps" inputmode="numeric" autocomplete="off" placeholder="e.g. 5,000" value="'+(manStu.cps?cm(manStu.cps):'')+'"></div>'
     +'<div class="tiles" id="msTiles" style="margin-top:16px"></div><div id="msDist" style="margin-top:14px"></div>'
-    +'<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn" id="msCopy" type="button">Copy summary</button><button class="btn ghost" id="msDoc" type="button">Save as document</button><button class="btn ghost" id="msClear" type="button">Clear</button></div>'
+    +'<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn ghost" id="msDoc" type="button">Save as document</button><button class="btn ghost" id="msClear" type="button">Clear</button></div>'
     +'<p class="err" id="msMsg" style="margin-top:8px;min-height:18px"></p></div>';
   document.body.append(m);
   m.onclick=ev=>{if(ev.target===m||ev.target.id==='sx'){m.remove();drawGrid()}};
@@ -4723,20 +4815,6 @@ function openManStu(){
   $('msCps').addEventListener('input',()=>{manStu.cps=num($('msCps').value)||0;render()});
   $('msOn').addEventListener('change',()=>{manStu.on=$('msOn').checked;manStu.n=num($('msN').value)||0;render();drawGrid();updateManBadge()});
   $('msClear').onclick=()=>{manStu={on:false,n:0,cps:0};$('msN').value='';$('msCps').value='';$('msOn').checked=false;render();drawGrid();updateManBadge();$('msMsg').className='err ok';$('msMsg').textContent='Cleared.'};
-  $('msCopy').onclick=()=>{
-    const r=render();
-    let txt='Manual student count summary\nEvent: '+(e?e.name:'—')+'\nStudents (manual): '+(r.N||'—')+'\nTotal budget / target: UGX '+fmt(r.target)+'\nCost per student: '+(r.cps?'UGX '+fmt(r.cps):'—')+'\n';
-    if(r.typedCps)txt+=(r.toCover?'Still to be covered by us: UGX '+fmt(r.toCover):r.surplus?'Students cover UGX '+fmt(r.surplus)+' more than the target':'Fully covered by students')+'\n';
-    if(e&&e.cats&&e.cats.length&&r.target>0){
-      txt+='\nBudget split by category:\n';
-      const amts=split(r.target,e.cats);
-      e.cats.forEach((c,i)=>{txt+='- '+c.n+': UGX '+fmt(amts[i])+'\n'});
-    }
-    txt+='\n(Temporary manual figure — not saved to the database.)';
-    const b=$('msCopy');
-    navigator.clipboard.writeText(txt).then(()=>{b.textContent='Copied!';setTimeout(()=>b.textContent='Copy summary',2000)}).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.append(ta);ta.select();try{document.execCommand('copy')}catch(x){}ta.remove();b.textContent='Copied!';setTimeout(()=>b.textContent='Copy summary',2000)});
-    logActivity('Copied manual count summary',(e?e.name:'Event'),e?e.name:'');
-  };
   $('msDoc').onclick=async()=>{
     const r=render(),b=$('msDoc'),orig=b.textContent;
     const html=manStuDocHtml(e,r);
@@ -4897,9 +4975,10 @@ async function pdfMake(spec,ctx){
   // details panel (and an "amount due" box on the right, like an invoice)
   const info=(spec.info||[]).filter(r=>r&&r[1]!=null&&r[1]!=='');
   if(info.length||spec.due){
-    const dueW=spec.due?170:0,gap=spec.due?12:0,iw=CW-dueW-gap,half=info.length>4?2:1,cw=iw/half,rowsN=Math.ceil(info.length/half),h=Math.max(rowsN*15+14,spec.due?62:0);
+    const dueW=spec.due?170:0,gap=spec.due?12:0,iw=CW-dueW-gap,ncol=info.length<=2?1:spec.due?2:(info.length>4?3:2),cw=(iw-20)/ncol,rowsN=Math.ceil(info.length/ncol),h=Math.max(rowsN*26+12,spec.due?62:0);
     rect(M,y,iw,h,C.panel);
-    info.forEach(([k,v],i)=>{const cx=M+10+Math.floor(i/rowsN)*cw,cy=y+16+(i%rowsN)*15;text(cx,cy,k,8,'F1',C.mute);const vv=pdfWrap(pdfEnc(v),9,true,cw-92)[0];text(cx+84,cy,vv,9,'F2')});
+    // each item: a small label with its value underneath, inside its own column (never past the box edge)
+    info.forEach(([k,v],i)=>{const cx=M+10+Math.floor(i/rowsN)*cw,cy=y+14+(i%rowsN)*26,vw=cw-12;text(cx,cy,String(k).toUpperCase(),6.8,'F1',C.mute);let fs=9.5,ls=pdfWrap(pdfEnc(v),fs,true,vw);if(ls.length>1){fs=8.5;ls=pdfWrap(pdfEnc(v),fs,true,vw)}if(ls.length>1){fs=7.5;ls=pdfWrap(pdfEnc(v),fs,true,vw)}const vv=ls.length>1?ls[0].replace(/\s*\S*$/,'')+'…':ls[0];text(cx,cy+11.5,vv,fs,'F2')});
     if(spec.due){const dx=M+iw+gap;rect(dx,y,dueW,h,spec.due.hl?'0.992 0.949 0.945':C.head);text(dx+dueW/2,y+h/2-5,spec.due.label.toUpperCase(),8,'F2',C.mute,'c');text(dx+dueW/2,y+h/2+12,spec.due.value,15,'F2',spec.due.hl?C.red:C.ink,'c')}
     y+=h+16;
   }
@@ -4909,7 +4988,7 @@ async function pdfMake(spec,ctx){
     const cols=s.cols||(n===1?[{h:'Detail',w:1}]:n===2?[{h:'Detail',w:.62},{h:'Value',w:.38,a:'r'}]:n===3?[{h:'Item',w:.5},{h:'Share',w:.18,a:'r'},{h:'Amount',w:.32,a:'r'}]:Array.from({length:n},(_,i)=>({h:'',w:1/n,a:i===n-1?'r':'l'})));
     const tw=cols.reduce((t,c)=>t+c.w,0),cx=[];let acc=M;cols.forEach(c=>{cx.push(acc);acc+=c.w/tw*CW});const cwid=cols.map(c=>c.w/tw*CW);
     const secHead=cont=>{room(44);rect(M,y,3,13,C.gold);text(M+9,y+10,(s.heading||'')+(cont?' (continued)':''),10.5,'F2');y+=20;
-      rect(M,y,CW,16,C.head);cols.forEach((c,i)=>text(c.a==='r'?cx[i]+cwid[i]-5:cx[i]+5,y+11,(c.h||'').toUpperCase(),7.5,'F2',C.mute,c.a==='r'?'r':'l'));y+=16};
+      if(cols.some(c=>c.h)){rect(M,y,CW,16,C.head);cols.forEach((c,i)=>text(c.a==='r'?cx[i]+cwid[i]-5:cx[i]+5,y+11,(c.h||'').toUpperCase(),7.5,'F2',C.mute,c.a==='r'?'r':'l'));y+=16}};
     secHead(false);
     rows.forEach((r,ri)=>{
       const cells=(r.cells||r).map(v=>pdfEnc(v)),bold=!!r.total,lines=cells.map((v,i)=>pdfWrap(v,9,bold,Math.max(20,(cwid[i]||40)-10)));
@@ -4965,7 +5044,7 @@ async function downloadReport(spec,filenameBase,activityLabel,eventName,summary)
   if(level!=='master'){reason=await askDownloadReason('"'+spec.title+'" — '+spec.docType);if(reason===null)return false}
   const d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
   const rnd=[...crypto.getRandomValues(new Uint8Array(3))].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
-  const ref='AKB-'+(spec.code||'DOC')+'-'+stamp+'-'+rnd;
+  const ref=spec.ref||('AKB-'+(spec.code||'DOC')+'-'+stamp+'-'+rnd);
   const who=(me&&me.name)||'Unknown',whenTxt=d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const code=pdfHex(pdfMd5(ref+'|'+who+'|'+JSON.stringify(spec.sections||[]).slice(0,200000))).slice(0,8).toUpperCase().replace(/(.{4})/,'$1-');
   const bytes=await pdfMake(spec,{ref,code,who,whoId:(me&&me.id)||'',when:whenTxt,reason});
@@ -5123,12 +5202,15 @@ $('cls').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-cpylist]');if(!b)return;
   const c=b.dataset.cpylist,e=curE();if(!c||!e)return;
   const d=sheetData(e);const by=d.by[c];if(!by)return;
-  const lines=[c+' — '+e.name];
-  by.st.forEach(r=>{const k=CK(c,r.n),a=d.amt[k]||0,w=d.wv[k];lines.push(r.n+(r.s?' (Section '+r.s+')':'')+(w?' [Waived]':a?' UGX '+fmt(a):' —'))});
-  if(by.ws.length){lines.push('');lines.push('Waived:');by.ws.forEach(w=>lines.push(w.n+(w.a?' UGX '+fmt(w.a):'')))}
-  const txt=lines.join('\n');
-  navigator.clipboard.writeText(txt).then(()=>{b.textContent='Copied!';setTimeout(()=>b.textContent='Copy list',2000)}).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.append(ta);ta.select();try{document.execCommand('copy')}catch(x){}ta.remove();b.textContent='Copied!';setTimeout(()=>b.textContent='Copy list',2000)});
-  logActivity('Copied class list',c,e.name);
+  const rows=by.st.map(r=>{const k=CK(c,r.n),a=d.amt[k]||0,w=d.wv[k];return {cells:[r.n,r.s?'Section '+r.s:'—',w?'Waived':a?'UGX '+fmt(a)+' recorded':'Not yet recorded']}});
+  const sections=[{heading:c+' — '+by.st.length+' student'+(by.st.length===1?'':'s'),cols:[{h:'Student',w:.46},{h:'Section',w:.18},{h:'Status',w:.36,a:'r'}],rows}];
+  if(by.ws.length)sections.push({heading:'Waived',cols:[{h:'Student',w:.64},{h:'Recorded',w:.36,a:'r'}],rows:by.ws.map(w=>({cells:[w.n,w.a?'UGX '+fmt(w.a):'—']}))});
+  const spec=reportDocHtml({docType:'Class list',code:'CLS',title:e.name+' — '+c,meta:'Class list for '+c+' · '+genMeta(),
+    info:[['Event',e.name],['Class',c],['Students',String(by.st.length)],['Fully recorded',String(by.full||0)]],sections,
+    notes:['Statuses follow the neutral recording model: "Not yet recorded" is not a debt or a failure.','Confidential — for the treasury team only.']});
+  const orig=b.textContent;b.disabled=true;b.textContent='Preparing PDF…';
+  downloadReport(spec,(e.name+'-'+c+'-class-list').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-'),'Downloaded class list PDF',e.name,c)
+    .catch(()=>{}).finally(()=>{b.disabled=false;b.textContent=orig});
 },true);
 
 const LV={master:'Master admin',admin:'Admin panel',rep:'Class rep panel'};
@@ -5285,7 +5367,7 @@ async function downloadStudentProfile(cls,name,section,recs,total){
   const lines=[];let charged=0,paid=0,adj=0;
   M.list.forEach(({e,s})=>{
     s.ch.forEach(([,c])=>{charged+=Number(c.amt)||0;lines.push({t:c.at||0,cells:[dt(c.at),e.name+' — '+c.label+(c.kind==='midyear'?' (mid-year)':''),'UGX '+fmt(c.amt),'']})});
-    s.pays.forEach(([k,p])=>{const rv=s.rev[k];if(!rv)paid+=Number(p.amt)||0;lines.push({t:p.at||0,cells:[dt(p.at),'Payment — '+e.name+' · '+(METHOD_LBL[p.method]||p.method)+(p.ref?' · '+p.ref:'')+(rv?' (reversed, not counted)':''),'',rv?'—':'UGX '+fmt(p.amt)]})});
+    s.pays.forEach(([k,p])=>{const rv=s.rev[k],rx=rcOf(cls,'ledger/payments/'+cls+'/'+sid+'/'+k);if(!rv)paid+=Number(p.amt)||0;lines.push({t:p.at||0,cells:[dt(p.at),'Payment — '+e.name+' · '+(METHOD_LBL[p.method]||p.method)+(p.ref?' · '+p.ref:'')+(rx?' · '+rx.rid:'')+(rv?' (reversed, not counted)':''),'',rv?'—':'UGX '+fmt(p.amt)]})});
     s.adj.forEach(a=>{adj+=Number(a.amt)||0;lines.push({t:a.at||0,cells:[dt(a.at),(a.type==='writeoff'?'Written off':'Correction')+' — '+e.name+(a.reason?' · '+a.reason:''),'','UGX '+fmt(a.amt)]})});
   });
   lines.sort((a,b)=>a.t-b.t);
@@ -5297,8 +5379,8 @@ async function downloadStudentProfile(cls,name,section,recs,total){
     {heading:'Earlier events (before the new system)',cols:[{h:'Event',w:.62},{h:'Result',w:.38,a:'r'}],
       rows:recs.length?[...recs.map(r=>{const ev=r.ev,w=ev&&ev.date?dt(ev.date):'';return {cells:[(ev?ev.name:'Deleted event')+(w?' ('+w+')':'')+(r.note?' — Note: '+r.note:''),r.w?'Waived':r.np?'Not participating':r.a>0?'Paid UGX '+fmt(r.a):'Not yet recorded']}}),{total:true,cells:['Total contributed (earlier events)','UGX '+fmt(total)]}]:[]}
   ];
-  const spec=reportDocHtml({docType:'Statement of account',title:name,meta:'Statement for '+name+' · '+cls+(section?' · Section '+section:''),
-    info:[['Student',name],['Student ID',sid||'Not assigned'],['Class',cls],['Section',section||'—'],['Statement date',dt(Date.now())],['Events',String(M.list.length+recs.length)]],
+  const spec=reportDocHtml({docType:'Statement of account',title:name,meta:'Statement for '+name+' · '+cls+(section?' · Section '+String(section).replace(/^Section\s+/i,''):''),
+    info:[['Student',name],['Student ID',sid||'Not assigned'],['Class',cls],['Section',section?String(section).replace(/^Section\s+/i,''):'—'],['Statement date',dt(Date.now())],['Events',String(M.list.length+recs.length)]],
     due:{label:'Balance due',value:'UGX '+fmt(M.owed),hl:M.owed>0},sections,
     notes:['Charges are what the student was asked to pay. Payments are money recorded by a class rep or the treasury; reversed payments are listed but not counted.','Please quote the Student ID when paying.']});
   const btn=document.getElementById('ppDownload'),orig=btn?btn.textContent:'';
