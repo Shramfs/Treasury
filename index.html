@@ -856,6 +856,18 @@ body:has(#cookieBanner.show) #nt{bottom:calc(96px + env(safe-area-inset-bottom,0
 .nt-more[hidden]{display:none}
 .nt-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* ── G5 search ── */
+.top-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
+.bell{position:relative;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.bell svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bell:active{transform:scale(.95)}
+.bell-n{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg)}
+.bell-n[hidden]{display:none}
+.bell-p{position:fixed;top:calc(env(safe-area-inset-top,0px) + 70px);right:16px;width:min(380px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;overscroll-behavior:contain;z-index:9400;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.22);padding:8px 8px 10px;animation:gsIn .16s ease-out;transform-origin:top right}
+.bell-h{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 4px 10px}
+.bell-q{margin:4px 8px 8px;padding:8px 10px;border-radius:10px;background:var(--panel);font-size:13px;color:var(--mute)}
+.bell-i{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px}.bell-i+.bell-i{border-top:1px solid var(--line)}
+.bell-i>div{flex:1;min-width:0;display:grid;gap:2px}.bell-i span{font-size:14px;color:var(--mute)}.bell-i.u b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bright);margin-right:7px;vertical-align:middle}
+.bell-e{padding:18px 10px;color:var(--mute);font-size:14px}
 .gs-trig{display:inline-flex;align-items:center;gap:8px}.gs-trig svg,.gs-field svg,.gs-in svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}
 .gs-trig kbd,.gs-in kbd{font:inherit;font-size:11px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:var(--panel)}
 .gs-field{display:none;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--mute);font:inherit;font-size:16px;text-align:left;cursor:pointer}
@@ -952,7 +964,8 @@ body.gs-lock{overflow:hidden}
 <section id="admin" hidden>
   <div class="top">
     <div><p class="eyebrow" id="pEy">AKIBA · AKHS Student Council</p><h1 id="pTitle">Dashboard</h1></div>
-    <div class="pinfo"><span><b id="pWho"></b> <span class="mute" id="pRole"></span></span><div class="acts"><button class="btn ghost gs-trig" type="button" data-gs aria-keyshortcuts="Control+K Meta+K"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search<kbd>Ctrl K</kbd></button><button class="btn ghost" id="bSet" type="button">Settings</button><button class="btn ghost" data-out>Log Out</button></div></div>
+    <div class="top-tools"><button class="btn ghost gs-trig" type="button" data-gs aria-keyshortcuts="Control+K Meta+K"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search<kbd>Ctrl K</kbd></button><button class="bell" id="bell" type="button" aria-label="Notifications" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bell-n" hidden>0</span></button></div>
+    <div class="pinfo"><span><b id="pWho"></b> <span class="mute" id="pRole"></span></span><div class="acts"><button class="btn ghost" id="bSet" type="button">Settings</button><button class="btn ghost" data-out>Log Out</button></div></div>
   </div>
   <div class="rb" id="rbar" hidden>Your account is restricted by the master admin. You can look, but not make changes.</div>
   <div data-page="home" id="pgHome"></div>
@@ -1687,7 +1700,7 @@ function showLogin(msg){
 // (at most 4 seconds), then draws once, instead of redrawing as each piece arrives.
 let bootDone=true,bootWait=new Set(),bootTimer=0;
 function bootArrive(p){if(bootDone||!bootWait.delete(p)||bootWait.size)return;bootFinish()}
-function bootFinish(){if(bootDone)return;bootDone=true;clearTimeout(bootTimer);if(curPage==='home')drawHome()}
+function bootFinish(){if(bootDone)return;bootDone=true;clearTimeout(bootTimer);if(curPage==='home')drawHome();setTimeout(()=>{try{rmBell();rmTick()}catch(e){}},400)}
 const bind=(path,fn)=>{if(!bootDone)bootWait.add(path);unsubs.push(onValue(ref(db,path),s=>{fn(s.val());bootArrive(path)},e=>{console.warn(path,e.message);bootArrive(path)}))};
 function stopSession(){
   unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[];chatPairs.clear();chatMsgsData=[];typingData={};sendTyping(false);
@@ -1698,7 +1711,7 @@ function stopSession(){
   // Screen memory belongs to the account that was using it: close Settings and forget
   // the tab, sub-tab, chat view, search and unsent chat drafts so the next account
   // to sign in on this device starts clean and never inherits them.
-  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();resetVault();resetReceipts();resetApprovals();resetSite();v2Open=null;
+  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();resetVault();resetReceipts();resetApprovals();resetSite();resetReminders();v2Open=null;
   sTab='me';notifSub='prefs';chatView='list';chatSearchQ='';chatDrafts={};
   idsUI.status=null;idsUI.preview=null;idsUI.msg='';idsUI.kind='';idsUI.result=null;idsUI.busy=false;idsUI.fpVal='';idsUI.phraseVal='';idsUI.undoVal='';
 }
@@ -1761,7 +1774,7 @@ function startSession(uid,p){
     bind('treasury/roster/'+c,v=>{setRoster(c,v);drawAll()});
     bind('treasury/contribs/'+c,v=>{setContribs(c,v);drawAll()});
   });
-  bindLedger();bindVault();bindReceipts();bindApprovals();bindSite();
+  bindLedger();bindVault();bindReceipts();bindApprovals();bindSite();bindReminders();
   if(level==='master'||level==='admin'){
     bind('presence',v=>{presence=v||{};drawPeople()});
     bootWait.add('log');unsubs.push(onValue(query(ref(db,'treasury/log'),limitToLast(500)),
@@ -2732,7 +2745,7 @@ function drawHomeNow(){
   let recent='';
   if(a){const L=Object.values(logRaw).filter(l=>l&&(l.role!=='file'||level==='master')).sort((x,y)=>(Date.parse(y.time)||0)-(Date.parse(x.time)||0)).slice(0,6);
     recent=`<div class="card recent"><h2>Recent changes</h2>${L.length?'<ul>'+L.map(l=>`<li><b>${esc(l.who||'')}</b> · ${esc(l.action||'')}${l.event?' · '+esc(l.event):''}${l.summary?'<br><span class="mute">'+esc(l.summary)+'</span>':''}<br><span class="mute">${esc(when(Date.parse(l.time)||0))}</span></li>`).join('')+'</ul>':'<p class="mute">No changes recorded yet.</p>'}<div class="acts"><a class="btn ghost" href="#/activity">All activity</a></div></div>`}
-  hmPut('hmSide',side+recent+(a?pubCardHtml():''));
+  hmPut('hmSide',side+recent+(a?pubCardHtml()+rmCardHtml():''));
 }
 $('pgHome').addEventListener('click',e=>{
   const r=e.target.closest('[data-hmr]');if(r){hmRange=r.dataset.hmr;document.querySelectorAll('#pgHome [data-hmr]').forEach(b=>{const on=b===r;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});hmChart(hmSeries(),!vtSkip());return}
@@ -4199,6 +4212,7 @@ function apStatus(r){const now=Date.now();
   if(r.status==='pending')return 'Waiting · asked '+apAgo(r.at)+(apHours('pendingHours')===0?'':' · expires in '+apLeft(r.at+apMs('pendingHours')));
   return AP_STATE[r.status]||r.status}
 function apDraw(){
+  rmBell();
   const box=$('apBox');if(!box)return;
   if(!AP.loaded){box.innerHTML='';return}
   const all=apList().sort((a,b)=>(b.decidedAt||b.at)-(a.decidedAt||a.at));
@@ -4561,6 +4575,128 @@ function gsGo(x){
 }
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='k'||e.key==='K')){if(!me.id||level==='student'||$('admin').hidden)return;e.preventDefault();document.getElementById('gs')?gsClose():gsOpen()}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-gs]')){e.preventDefault();gsOpen()}});
+
+// ── G5 Rep reminders and the notification centre (bell) ──
+// Automatic reminders are worked out on the rep's own device when the app is open (free plan: no server).
+// They follow the neutral 284-flags rules: a student who has not been recorded at all is never a reminder,
+// nothing is said before deadline + grace, events with no deadline are never overdue, and each event gives
+// one short summary a day. Quiet hours, exam week, holidays and "pause" silence them; nudges wait until allowed.
+const RM={cfg:null,mine:{},sent:{},loaded:false};
+function bindReminders(){
+  bind('reminderSettings',v=>{RM.cfg=v||null;rmTick();if(curPage==='home')drawHome()});
+  if(level==='rep')bind('nudges/'+me.id,v=>{RM.mine=v||{};RM.loaded=true;rmTick();rmBell()});
+  else if(isStaffAdmin())bind('nudges',v=>{RM.sent=v||{};RM.loaded=true;if(curPage==='home')drawHome()});
+  clearInterval(RM.iv);RM.iv=setInterval(rmTick,10*60e3);
+}
+function resetReminders(){Object.assign(RM,{cfg:null,mine:{},sent:{},loaded:false});clearInterval(RM.iv);rmShown=new Set()}
+const rmCfg=()=>({paused:false,mode:'normal',modeUntil:'',quietFrom:'20:00',quietTo:'07:00',...(RM.cfg||{})});
+// why reminders are quiet right now ('' = they may show)
+function rmQuiet(){
+  const c=rmCfg(),t=today();
+  if(c.paused)return 'Reminders are paused by the master admin';
+  if(c.mode!=='normal'&&(!c.modeUntil||t<=c.modeUntil))return (c.mode==='exam'?'Exam week':'Holiday')+' quiet mode'+(c.modeUntil?' until '+c.modeUntil:'');
+  const d=new Date(),m=d.getHours()*60+d.getMinutes(),hm=s=>{const [a,b]=s.split(':').map(Number);return a*60+b},f=hm(c.quietFrom),to=hm(c.quietTo);
+  if(f!==to&&(f<to?(m>=f&&m<to):(m>=f||m<to)))return 'Quiet hours ('+c.quietFrom+'–'+c.quietTo+')';
+  return '';
+}
+// students with a real balance after deadline + grace (never untouched students)
+function rmBalances(e,cls,sec){
+  let n=0,amt=0;
+  (rosterByCls[cls]||[]).forEach(r=>{if(sec&&SPL_CLS(cls)&&r.s!==sec)return;const sid=(LG.aliases[cls]||{})[r.k];if(!sid)return;
+    const s=v2Stu(e,cls,sid);if(s.part||(!s.ch.length&&!s.paid))return;if(s.owed>0){n++;amt+=s.owed}});
+  return {n,amt};
+}
+function rmFollowups(){
+  if(level!=='rep')return [];
+  return events.filter(e=>isV2(e)&&!e.archived&&e.stage!=='draft'&&isOverdue(e)&&(e.classes||[]).includes(me.cls)).map(e=>({e,...rmBalances(e,me.cls,repSec())})).filter(x=>x.n>0);
+}
+let rmShown=new Set();
+function rmTick(){
+  if(level!=='rep'||!me.id||!bootDone)return;
+  rmBell();if(rmQuiet())return;
+  const day=today(),key=(k)=>'akiba.rm.'+me.id+'.'+k+'.'+day;
+  rmFollowups().forEach(x=>{const k=key(x.e.id);let seen=false;try{seen=localStorage.getItem(k)==='1'}catch(err){}
+    if(seen||rmShown.has(k))return;rmShown.add(k);try{localStorage.setItem(k,'1')}catch(err){}
+    toast({msg:x.e.name+': '+x.n+' student'+(x.n===1?' has':'s have')+' a balance',sub:'UGX '+fmt(x.amt)+' in your class. Late payments can still be recorded.',kind:'info',dur:12000,action:{label:'Open',fn:()=>rmOpenEv(x.e.id)}})});
+  Object.entries(RM.mine).filter(([,n])=>n&&!n.read).sort((a,b)=>a[1].at-b[1].at).forEach(([id,n])=>{if(rmShown.has(id))return;rmShown.add(id);
+    toast({msg:'Message from '+vtWho(n.by),sub:n.msg,kind:'info',dur:0,action:{label:'Got it',fn:()=>rmRead(id)}})});
+}
+function rmOpenEv(id){location.hash='#/contributions';setTimeout(()=>{const s=$('ce');if(s&&[...s.options].some(o=>o.value===id)){s.value=id;s.dispatchEvent(new Event('change',{bubbles:true}))}},60)}
+async function rmRead(id){const n=RM.mine[id];if(!n||n.read)return;try{await set(ref(db,'nudges/'+me.id+'/'+id),{...n,read:true})}catch(e){}}
+// ---- the bell ----
+function rmItems(){
+  const out=[];
+  if(level==='rep'){
+    Object.entries(RM.mine).filter(([,n])=>n).sort((a,b)=>b[1].at-a[1].at).slice(0,15).forEach(([id,n])=>out.push({unread:!n.read,t:n.at,title:'Message from '+vtWho(n.by),body:n.msg,act:n.read?null:['Got it','rmread:'+id]}));
+    rmFollowups().forEach(x=>out.push({unread:true,t:Date.now(),title:x.e.name,body:x.n+' student'+(x.n===1?' has':'s have')+' a balance in your class (UGX '+fmt(x.amt)+'). Late payments can still be recorded.',act:['Open','ev:'+x.e.id]}));
+  }else if(level==='master'&&AP.loaded){
+    apPending().forEach(r=>out.push({unread:true,t:r.at,title:'Download request',body:vtWho(r.uid)+' asked for '+r.label,act:['Review','go:#/activity']}));
+  }else if(level==='admin'&&AP.loaded){
+    apList().filter(r=>r.uid===me.id&&r.status==='approved'&&apLiveU(r)).forEach(r=>out.push({unread:true,t:r.decidedAt,title:'Approved',body:r.label+' is ready to download.',act:['Open','go:#/activity']}));
+    apList().filter(r=>r.uid===me.id&&r.status==='denied'&&Date.now()-(r.decidedAt||0)<7*864e5).forEach(r=>out.push({unread:false,t:r.decidedAt,title:'Declined',body:r.label+(r.denyReason?' — “'+r.denyReason+'”':''),act:null}));
+  }
+  return out.sort((a,b)=>(b.unread-a.unread)||(b.t-a.t));
+}
+function rmBell(){const b=$('bell');if(!b)return;const n=rmItems().filter(i=>i.unread).length,bd=b.querySelector('.bell-n');bd.textContent=n>9?'9+':String(n);bd.hidden=!n;b.setAttribute('aria-label','Notifications'+(n?', '+n+' new':''))}
+function rmPanel(){
+  const old=document.getElementById('bellP');if(old){old.remove();return}
+  const it=rmItems(),q=level==='rep'?rmQuiet():'';
+  const p=document.createElement('div');p.id='bellP';p.className='bell-p';p.setAttribute('role','dialog');p.setAttribute('aria-label','Notifications');
+  p.innerHTML=`<div class="bell-h"><b>Notifications</b><button type="button" class="nt-x" data-bellx aria-label="Close">×</button></div>${q?`<p class="bell-q">${esc(q)} — reminders will pop up later.</p>`:''}
+    ${it.length?it.map(x=>`<div class="bell-i${x.unread?' u':''}"><div><b>${esc(x.title)}</b><span>${esc(x.body)}</span></div>${x.act?`<button type="button" class="nt-btn" data-bella="${esc(x.act[1])}">${esc(x.act[0])}</button>`:''}</div>`).join(''):'<p class="bell-e">You are all caught up.</p>'}`;
+  document.body.append(p);
+  const close=()=>{p.remove();document.removeEventListener('pointerdown',out,true);document.removeEventListener('keydown',esc_,true);$('bell')?.focus()};
+  const out=e=>{if(!p.contains(e.target)&&!e.target.closest('#bell'))close()};
+  const esc_=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+  setTimeout(()=>{document.addEventListener('pointerdown',out,true);document.addEventListener('keydown',esc_,true)},0);
+  p.addEventListener('click',async e=>{if(e.target.closest('[data-bellx]'))return close();const a=e.target.closest('[data-bella]');if(!a)return;const v=a.dataset.bella;
+    if(v.startsWith('rmread:')){a.disabled=true;await rmRead(v.slice(7));close();return}
+    if(v.startsWith('ev:')){close();rmOpenEv(v.slice(3));return}
+    if(v.startsWith('go:')){close();location.hash=v.slice(3)}});
+  p.querySelector('button')?.focus();
+}
+document.addEventListener('click',e=>{if(e.target.closest('#bell')){e.preventDefault();rmPanel()}});
+// ---- Dashboard card: status, the master's switches, and "Nudge reps" ----
+function rmCardHtml(){
+  const c=rmCfg(),q=rmQuiet(),master=level==='master';
+  const sent=Object.values(RM.sent).flatMap(o=>Object.values(o||{})).filter(n=>n&&Date.now()-n.at<7*864e5).length;
+  return `<div class="card rm-card"><h2>Rep reminders</h2>
+    <div class="hm-row"><span>Status</span><b>${q?esc(q):'On'}</b></div>
+    <div class="hm-row"><span>Quiet hours</span><b>${esc(c.quietFrom)}–${esc(c.quietTo)}</b></div>
+    <div class="hm-row"><span>Nudges sent (7 days)</span><b>${sent}</b></div>
+    ${master?`<details class="ap-hist"><summary>Settings</summary><div class="ap-cfg-g">
+      <label for="rmMode">Mode</label><select id="rmMode"><option value="normal"${c.mode==='normal'?' selected':''}>Normal</option><option value="exam"${c.mode==='exam'?' selected':''}>Exam week (quiet)</option><option value="holiday"${c.mode==='holiday'?' selected':''}>Holiday (quiet)</option></select>
+      <label for="rmUntil">Quiet mode until</label><input id="rmUntil" type="date" value="${esc(c.modeUntil||'')}">
+      <label for="rmFrom">Quiet from</label><input id="rmFrom" type="time" value="${esc(c.quietFrom)}">
+      <label for="rmTo">Quiet until</label><input id="rmTo" type="time" value="${esc(c.quietTo)}">
+      <label for="rmPause">Pause all reminders</label><select id="rmPause"><option value="0"${c.paused?'':' selected'}>No</option><option value="1"${c.paused?' selected':''}>Yes, pause</option></select></div>
+      <div class="acts" style="margin-top:10px"><button class="btn ghost" type="button" data-rmsave>Save settings</button></div><p class="err" id="rmMsg" role="status"></p></details>`:''}
+    <div class="acts"><button class="btn ghost" type="button" data-rmnudge${c.paused&&!master?' disabled title="Reminders are paused by the master admin"':''}>Nudge reps…</button></div></div>`;
+}
+// who would be nudged: reps of classes whose students have a real balance after deadline + grace
+function rmNudgePlan(){
+  const reps=team.filter(a=>a.level==='rep'&&!a.restricted),out=[],day=864e5;
+  events.filter(e=>isV2(e)&&!e.archived&&e.stage!=='draft'&&isOverdue(e)).forEach(e=>{
+    reps.filter(a=>(e.classes||[]).includes(a.cls)).forEach(a=>{const b=rmBalances(e,a.cls,a.sec||'');if(!b.n)return;
+      const recent=Object.values(RM.sent[a.id]||{}).some(n=>n&&n.ev===e.id&&Date.now()-n.at<day);
+      out.push({e,a,...b,recent})})});
+  return out;
+}
+async function rmNudge(){
+  const plan=rmNudgePlan(),go=plan.filter(x=>!x.recent),skip=plan.length-go.length;
+  if(!go.length){await apDialog('Nobody to nudge',`<p>No class has students with a balance after the deadline and grace period${skip?' (or their reps were already nudged in the last 24 hours)':''}.</p><p>Students who have not been recorded at all are never counted as owing.</p>`,[['no','OK',1]]);return}
+  const d=await apDialog('Nudge '+go.length+' rep'+(go.length===1?'':'s')+'?',`<p>Each rep gets one in-app message about their own class:</p><div class="pub-prev"><table><thead><tr><th>Rep</th><th>Event</th><th>Students</th><th>Balance</th></tr></thead><tbody>${go.map(x=>`<tr><td>${esc(x.a.name)}</td><td>${esc(x.e.name)}</td><td class="num">${x.n}</td><td class="num">UGX ${fmt(x.amt)}</td></tr>`).join('')}</tbody></table></div>${skip?`<p>${skip} rep${skip===1?' was':'s were'} nudged about the same event in the last 24 hours and ${skip===1?'is':'are'} skipped.</p>`:''}<p>Reason: follow-up after the deadline and grace period. Reps see it outside quiet hours.</p>`,[['no','Cancel'],['ok','Send nudges',1]]);
+  if(d.v!=='ok')return;
+  const m={};go.forEach(x=>{m['nudges/'+x.a.id+'/'+push(ref(db,'nudges/'+x.a.id)).key]={by:me.id,at:serverTimestamp(),ev:x.e.id,msg:(x.e.name+': '+x.n+' student'+(x.n===1?' in your class has':'s in your class have')+' a balance (UGX '+fmt(x.amt)+'). Late payments can still be recorded — please follow up kindly.').slice(0,300),reason:'Follow-up after deadline + grace'}});
+  if(level!=='master'){const id=String(Date.now()*1000+(wSeq++%1000));m['treasury/log/'+id]={time:new Date().toISOString(),at:serverTimestamp(),who_id:me.id,who:me.name,role:level,action:'Nudged reps',summary:go.map(x=>x.a.name+' · '+x.e.name+' ('+x.n+')').join('; ').slice(0,500),undo:'',undo_text:'',status:'',event:'',scope:''}}
+  try{await update(ref(db),m);toast({msg:'Nudges sent to '+go.length+' rep'+(go.length===1?'':'s'),kind:'ok'})}catch(e){toast({msg:'Could not send nudges',sub:e.message,kind:'err',dur:0})}
+}
+document.addEventListener('click',async e=>{
+  const n=e.target.closest('[data-rmnudge]');if(n){n.disabled=true;try{await rmNudge()}finally{n.disabled=false}return}
+  if(e.target.closest('[data-rmsave]')){const q=id=>$(id).value,mm=$('rmMsg');
+    try{await set(ref(db,'reminderSettings'),{paused:q('rmPause')==='1',mode:q('rmMode'),modeUntil:q('rmUntil')||'',quietFrom:q('rmFrom')||'20:00',quietTo:q('rmTo')||'07:00',by:me.id,at:serverTimestamp()});toast({msg:'Reminder settings saved',kind:'ok'})}
+    catch(err){if(mm){mm.className='err';mm.textContent='Could not save: '+err.message}}}
+});
 
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
