@@ -833,6 +833,46 @@ body.boot-anim #pgHome .card{animation:none}
 .dlr-box{width:min(420px,100%);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.3)}.dlr-box h3{margin:0 0 6px}.dlr-box p.mute{margin:0 0 10px;font-size:14px}.dlr-box textarea{width:100%;min-height:76px}
 @keyframes dlrIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.pin-dots.shake{animation:none}.dlr-ov{animation:none}}
+/* ── G5 notification stack ── */
+#nt{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(356px,calc(100vw - 32px));z-index:9000;pointer-events:none}
+body.shell #nt{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+@media(max-width:860px){body.shell #nt{bottom:calc(80px + env(safe-area-inset-bottom,0px))}}
+body:has(#cookieBanner.show) #nt{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+@media(max-width:860px){body:has(#cookieBanner.show) #nt{bottom:calc(80px + env(safe-area-inset-bottom,0px))}}
+.nt-list{list-style:none;margin:0;padding:0;position:relative;transition:height .25s cubic-bezier(.2,.8,.2,1)}
+.nt-i{position:absolute;left:0;right:0;bottom:0;transform-origin:50% 100%;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .25s;opacity:0;pointer-events:auto}
+.nt-i.in{opacity:1}.nt-i.out{opacity:0!important;transition:opacity .2s}
+.nt-c{display:flex;align-items:center;gap:10px;padding:12px 10px 12px 14px;min-height:56px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(23,22,18,.16),0 2px 6px rgba(23,22,18,.08);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.nt-c.dragging{cursor:grabbing;transition:none}
+.nt-ic{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--panel);color:var(--mute)}
+.nt-ic svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.k-ok .nt-ic{background:#e7f3ec;color:var(--pos)}.k-err .nt-ic{background:var(--warnbg);color:var(--bad)}.k-pending .nt-ic{background:var(--accentsoft);color:var(--bright)}
+:root[data-theme="dark"] .k-ok .nt-ic{background:rgba(127,212,160,.14)}
+.nt-t{flex:1;min-width:0;display:grid;gap:1px}.nt-t b{font-size:14px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.nt-t small{font-size:13px;color:var(--mute);line-height:1.3}
+.nt-a{flex:none}.nt-btn{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.nt-btn:active{transform:scale(.97)}.nt-btn:disabled{opacity:.6}
+.nt-x{flex:none;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:22px;line-height:1;border-radius:10px;cursor:pointer}.nt-x:hover{background:var(--panel);color:var(--ink)}
+.nt-more{pointer-events:auto;display:block;margin:8px auto 0;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mute);font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.nt-more[hidden]{display:none}
+.nt-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ── G5 search ── */
+.gs-trig{display:inline-flex;align-items:center;gap:8px}.gs-trig svg,.gs-field svg,.gs-in svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}
+.gs-trig kbd,.gs-in kbd{font:inherit;font-size:11px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:var(--panel)}
+.gs-field{display:none;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--mute);font:inherit;font-size:16px;text-align:left;cursor:pointer}
+@media(max-width:860px){.gs-field{display:flex}.gs-trig{display:none}}
+.gs-ov{position:fixed;inset:0;z-index:9500;background:rgba(17,16,14,.4);display:flex;justify-content:center;align-items:flex-start;padding:max(10vh,16px) 16px 16px;animation:dlrIn .16s ease-out}
+.gs-box{width:min(620px,100%);max-height:min(70vh,620px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.3);overflow:hidden;animation:gsIn .18s ease-out}
+@keyframes gsIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.gs-in{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--mute)}
+.gs-in input{flex:1;border:0;background:none;padding:8px 0;font-size:17px;box-shadow:none!important;min-width:0}.gs-in input:focus{outline:none}
+#gsL{overflow:auto;padding:6px;overscroll-behavior:contain}
+.gs-h{margin:10px 10px 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.gs-o{display:grid;gap:1px;padding:10px 12px;border-radius:10px;cursor:pointer;min-height:44px}.gs-o small{color:var(--mute);font-size:13px}
+.gs-o.on,.gs-o:hover{background:var(--accentsoft)}
+.gs-e{padding:18px 14px;color:var(--mute);font-size:14px}.gs-c{margin:0;padding:6px 14px 10px;font-size:12px;color:var(--mute)}
+body.gs-lock{overflow:hidden}
+@media(max-width:600px){.gs-ov{padding:8px}.gs-box{max-height:calc(100dvh - 16px)}}
+@media(prefers-reduced-motion:reduce){.nt-i,.nt-list,.nt-c{transition:opacity .1s!important}.gs-ov,.gs-box{animation:none}}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -912,7 +952,7 @@ body.boot-anim #pgHome .card{animation:none}
 <section id="admin" hidden>
   <div class="top">
     <div><p class="eyebrow" id="pEy">AKIBA · AKHS Student Council</p><h1 id="pTitle">Dashboard</h1></div>
-    <div class="pinfo"><span><b id="pWho"></b> <span class="mute" id="pRole"></span></span><div class="acts"><button class="btn ghost" id="bSet" type="button">Settings</button><button class="btn ghost" data-out>Log Out</button></div></div>
+    <div class="pinfo"><span><b id="pWho"></b> <span class="mute" id="pRole"></span></span><div class="acts"><button class="btn ghost gs-trig" type="button" data-gs aria-keyshortcuts="Control+K Meta+K"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search<kbd>Ctrl K</kbd></button><button class="btn ghost" id="bSet" type="button">Settings</button><button class="btn ghost" data-out>Log Out</button></div></div>
   </div>
   <div class="rb" id="rbar" hidden>Your account is restricted by the master admin. You can look, but not make changes.</div>
   <div data-page="home" id="pgHome"></div>
@@ -1010,7 +1050,7 @@ body.boot-anim #pgHome .card{animation:none}
     </div>
   </div>
   </div>
-  <div data-page="contributions" hidden>
+  <div data-page="contributions" hidden><button type="button" class="gs-field" data-gs style="margin-bottom:14px"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search students, events, classes</button>
   <div class="card">
     <h2>Student contributions</h2>
     <p class="mute">Not shown on the student dashboard. Every change is saved as soon as you make it.</p>
@@ -1264,8 +1304,9 @@ const readOutbox=()=>{try{return JSON.parse(localStorage.getItem(OUT_KEY))||[]}c
 const writeOutbox=q=>{try{localStorage.setItem(OUT_KEY,JSON.stringify(q))}catch(e){}};
 let flushing=false;
 function queueWrite(op){
-  writeOutbox([...readOutbox(),{...op,id:Date.now()+'-'+Math.random().toString(36).slice(2,8)}]);
-  flushOutbox();
+  const id=Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  writeOutbox([...readOutbox(),{...op,id}]);
+  flushOutbox();return id;
 }
 async function flushOutbox(){
   if(flushing||!auth.currentUser)return;
@@ -1277,10 +1318,12 @@ async function flushOutbox(){
         if(op.kind==='remove')await remove(r);
         else if(op.kind==='update')await update(r,op.value);
         else await set(r,op.value);
+        window.dispatchEvent(new CustomEvent('akiba:sync',{detail:{id:op.id,ok:true}}));
       }catch(e){
         
         if(!/PERMISSION_DENIED/.test(String(e.message)))throw e;
         console.warn('Write refused by rules:',op.path,e.message);
+        window.dispatchEvent(new CustomEvent('akiba:sync',{detail:{id:op.id,ok:false}}));
         const mm=document.getElementById('cmsg');if(mm){mm.className='err';mm.textContent='A change was refused by the database rules and not saved.'}
       }
       writeOutbox(readOutbox().filter(x=>x.id!==op.id));
@@ -1567,8 +1610,9 @@ function wCommit(r){
     m['treasury/log/'+id]={time:new Date().toISOString(),at:serverTimestamp(),who_id:me.id,who:me.name,role:level,action:r.log.act,summary:r.log.summary||'',
       undo:r.log.undo&&r.log.undo.length?JSON.stringify(r.log.undo).slice(0,40000):'',undo_text:r.log.text||'',status:'',event:r.log.event||'',scope:r.log.scope||''};
   }
-  if(Object.keys(m).length)queueWrite({path:'',kind:'update',value:m});
+  let qid='';if(Object.keys(m).length)qid=queueWrite({path:'',kind:'update',value:m});
   update(ref(db,'presence/'+me.id),{doing:String(doing||'').slice(0,100),seen:serverTimestamp()}).catch(()=>{});
+  return qid;
 }
 async function wBackup(){
   if(level!=='master')return {ok:false,error:'auth'};
@@ -1583,9 +1627,14 @@ async function api(d,pl){
   let r=pl;
   if(!r){try{r=wPlan(d)}catch(x){return {ok:false,error:'Could not prepare that change: '+x.message}}}
   if(r.error)return {ok:false,error:r.error};
-  wCommit(r);
+  const qid=wCommit(r);
+  if(!ntQuiet&&r.log&&!['uisave','profile','account','setup','backup','restrict','removeacc'].includes(d.action)){
+    const und=r.log.undo&&r.log.undo.length?r.log.undo:null;
+    ntSaving(r.log.act+(r.log.scope?' · '+r.log.scope:r.log.event?' · '+r.log.event:''),qid,und?{label:r.log.text||'Undo',fn:async()=>{ntQuiet=true;try{for(const op of und){const x=await api(op);if(!x.ok)throw new Error(x.error)}toast({msg:'Undone',kind:'ok'})}catch(err){toast({msg:'Could not undo',sub:err.message,kind:'err',dur:0})}finally{ntQuiet=false}}}:null);
+  }
   return Object.assign({ok:true},r.out||{});
 }
+let ntQuiet=false;
 function setData(){}                 
 async function refresh(){}           
 
@@ -2620,7 +2669,7 @@ function drawHomeNow(){
   if(!bootDone){if(!el.querySelector('.hm-skel'))el.innerHTML=hmSkeleton();return}
   const a=isStaffAdmin(),first=!$('hmRoot');
   if(first){
-    el.innerHTML=`<div class="hm${vtSkip()?'':' hm-in'}" id="hmRoot"><p class="mute hm-intro" id="hmIntro"></p><div id="hmNow"></div>
+    el.innerHTML=`<div class="hm${vtSkip()?'':' hm-in'}" id="hmRoot"><button type="button" class="gs-field" data-gs><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search students, events, classes</button><p class="mute hm-intro" id="hmIntro"></p><div id="hmNow"></div>
       <div class="hm-top"><section class="card hm-chart" id="hmChartCard" aria-labelledby="hmChartT"><div class="hm-ch"><div><h2 id="hmChartT">Money over time</h2><p class="mute">${a?'Vault money and payments recorded for collections':'Payments recorded for your class'}</p></div>
         <div class="hm-rng" role="group" aria-label="Time range">${[['m1','1M'],['m3','3M'],['y1','1Y'],['all','All']].map(([k,t])=>`<button type="button" data-hmr="${k}"${hmRange===k?' class="on"':''} aria-pressed="${hmRange===k}">${t}</button>`).join('')}</div></div>
         <div class="hm-legend" id="hmLegend"></div><div class="hm-plot"></div><details class="hm-det"><summary>Show the numbers</summary><div id="hmTable"></div></details></section>
@@ -2938,30 +2987,32 @@ async function v2Save(e,c,sid,mode){
     cid=push(ref(db,'ledger/charges/'+c+'/'+sid)).key;label=ch.label;owedAfter=ch.amt;
     m['ledger/charges/'+c+'/'+sid+'/'+cid]={ev:e.id,amt:ch.amt,label:ch.label,kind:ch.kind,...(ch.tier?{tier:ch.tier}:{}),...(ch.qty?{qty:ch.qty}:{}),by:me.id,at:now};
   }
-  let amt=0;
+  let amt=0,pidOut='';
   if(mode==='pay'){
     const v=v2Ugx(d.received||String(owedAfter||''));if(v.err||!v.n){v2Say('',v.err||'Enter the amount received.');return}
     amt=v.n;const pid=push(ref(db,'ledger/payments/'+c+'/'+sid)).key,refTxt=d.method!=='cash'?wClean(d.ref,60):'';
-    m['ledger/payments/'+c+'/'+sid+'/'+pid]={amt,kind:'pay',method:d.method,ev:e.id,cid,...(refTxt?{ref:refTxt}:{}),by:me.id,at:now};
+    pidOut=pid;m['ledger/payments/'+c+'/'+sid+'/'+pid]={amt,kind:'pay',method:d.method,ev:e.id,cid,...(refTxt?{ref:refTxt}:{}),by:me.id,at:now};
   }
   v2Log(m,mode==='pay'?'Payment':'Charge (pay later)',e,x.r.n+' · '+c,mode==='pay'?'UGX '+fmt(amt)+' '+METHOD_LBL[d.method]+(label?' · '+label:''):label+' · UGX '+fmt(owedAfter));
   v2Say('ok','Saving…');
   try{await update(ref(db),m)}
   catch(err){v2Say('',/PERMISSION_DENIED/i.test(String(err.message))?(p.model==='tiers'?'That ticket tier just sold out or changed. Check the price and try again. Nothing was saved.':'The database refused this save. Nothing was saved.'):'Could not save: '+err.message);return}
   v2Say('ok','Saved: '+x.r.n+' — '+(mode==='pay'?'UGX '+fmt(amt)+' '+METHOD_LBL[d.method]:'owes UGX '+fmt(owedAfter)+' (pay later)')+'.');
+  if(mode==='pay'&&pidOut){const mth=METHOD_LBL[d.method];toast({msg:'Payment recorded · '+x.r.n,sub:'UGX '+fmt(amt)+' '+mth+' — saved',kind:'ok',dur:10000,action:{label:'Reverse',fn:()=>v2Reverse(e,c,sid,pidOut,true)}})}
+  else toast({msg:'Pay later saved · '+x.r.n,sub:'Owes UGX '+fmt(owedAfter),kind:'ok'});
   // Move straight on to the next student in the list.
   const ids=[...document.querySelectorAll('#v2list .v2row[data-sid]')].map(n=>n.dataset.sid),i=ids.indexOf(sid);
   v2Open=ids[i+1]||null;v2ResetDraft(v2Open||'');drawV2(e,true);
   const nb=v2Open&&document.querySelector('#v2list .v2row.open [data-v2pick],#v2list .v2row.open #v2rec');if(nb)nb.focus();
 }
-async function v2Reverse(e,c,sid,pid){
+async function v2Reverse(e,c,sid,pid,quick){
   const pm=(((LG.payments[c]||{})[sid])||{})[pid];if(!pm)return;
-  if(!confirm('Reverse this payment of UGX '+fmt(pm.amt)+'?\n\nA reversal is added and the original stays on record. This cannot be undone.'))return;
+  if(!quick&&!confirm('Reverse this payment of UGX '+fmt(pm.amt)+'?\n\nA reversal is added and the original stays on record. This cannot be undone.'))return;
   const m={},rid=push(ref(db,'ledger/payments/'+c+'/'+sid)).key,x=v2Roster(e).find(r=>r.sid===sid);
   m['ledger/payments/'+c+'/'+sid+'/'+rid]={amt:pm.amt,kind:'rev',of:pid,by:me.id,at:serverTimestamp()};
   m['ledger/reversed/'+c+'/'+sid+'/'+pid]=rid;
   v2Log(m,'Payment reversed',e,(x?x.r.n:sid)+' · '+c,'UGX '+fmt(pm.amt));
-  try{await update(ref(db),m);v2Say('ok','Payment reversed. The original stays on record.')}
+  try{await update(ref(db),m);v2Say('ok','Payment reversed. The original stays on record.');toast({msg:'Payment reversed',sub:'A reversal was added; the original stays on record.',kind:'ok'})}
   catch(err){v2Say('','Could not reverse: '+(/PERMISSION_DENIED/i.test(String(err.message))?'the database refused it.':err.message))}
 }
 async function v2SetPart(e,c,sid,state){
@@ -3710,6 +3761,9 @@ async function vtSave(){
   say('Saving…');
   try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}
   vtForm=null;drawVault('force');const n=$('vtMsg');if(n){n.className='err ok';n.textContent=master||f.type!=='withdraw'?'Saved.':'Request sent. The master will see it in the Vault.'}
+  const eids=Object.keys(m).filter(k=>k.startsWith('vault/entries/')).map(k=>k.split('/')[2]),en=eids.length?m['vault/entries/'+eids[eids.length-1]]:null;
+  if(en)toast({msg:(VKIND[en.kind]||'Entry')+' saved · UGX '+fmt(en.amt),sub:master?'Reversing adds a linked reversal; the entry stays in the ledger.':'',kind:'ok',dur:10000,action:master&&eids.length===1?{label:'Reverse',fn:()=>vtReverse(eids[0],true)}:null});
+  else toast({msg:'Withdrawal request sent',sub:'The master will see it in the Vault.',kind:'ok'});
 }
 async function vtReq(action,id){
   const r=VT.requests[id];if(!r)return;const m={},now=serverTimestamp(),say=t=>{const n=$('vtMsg');if(n){n.className='err'+(t.startsWith('Saved')||t.startsWith('Approved')||t.startsWith('Rejected')||t.startsWith('Paid')||t.startsWith('Cancelled')?' ok':'');n.textContent=t}};
@@ -3724,9 +3778,9 @@ async function vtReq(action,id){
     m[base+'status']='paid';m[base+'entryId']=eid;m[base+'paidAt']=now;vtLog(m,'Vault withdrawal paid out','UGX '+fmt(r.amt)+' to '+r.party,r.purpose)}
   try{await update(ref(db),m);drawVault('force');say({approve:'Approved.',reject:'Rejected.',cancel:'Cancelled.',paid:'Paid out and recorded.'}[action])}catch(err){say('Could not save: '+err.message)}
 }
-async function vtReverse(id){
+async function vtReverse(id,quick){
   const e=VT.entries[id];if(!e)return;
-  if(!confirm('Reverse this '+(VKIND[e.kind]||'entry').toLowerCase()+' of UGX '+fmt(e.amt)+'?\n\nA mirror entry is added and the original stays in the ledger. This cannot be undone.'))return;
+  if(!quick&&!confirm('Reverse this '+(VKIND[e.kind]||'entry').toLowerCase()+' of UGX '+fmt(e.amt)+'?\n\nA mirror entry is added and the original stays in the ledger. This cannot be undone.'))return;
   const rid=push(ref(db,'vault/entries')).key,m={};
   m['vault/entries/'+rid]={kind:'reversal',from:e.to,to:e.from,amt:e.amt,date:today2(),purpose:'Reversal of: '+String(e.purpose||'').slice(0,180),reverses:id,by:me.id,at:serverTimestamp()};
   m['vault/reversed/'+id]=rid;
@@ -4327,6 +4381,186 @@ function pubCardHtml(){
     <div class="acts" style="flex-wrap:wrap">${level==='master'?'<button class="btn" type="button" data-pubgo>Publish to public page</button>':''}<a class="btn ghost" href="${esc(pubUrl())}" target="_blank" rel="noopener">Open public page</a></div></div>`;
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-pubgo]');if(!b)return;b.disabled=true;await pubPublish();b.disabled=false});
+
+// ── G5 Notifications: a bottom stack of cards you can swipe away (Sonner-style) ──
+// At most 3 visible (newest in front), the rest wait. Timers pause while you hover, focus, drag, or while the
+// tab is hidden, and resume with the time that was left. Errors and anything unresolved stay until closed.
+// Swipe: a card is dismissed when dragged sideways at least 45px OR flicked faster than 0.11px/ms (110px/s),
+// measured over the last ~80ms. Vertical movement is left to the page so scrolling still works.
+const NT={items:[],seq:0,expanded:false,hover:false};
+const NT_MAX=3,NT_GAP=14,NT_DIST=45,NT_VEL=0.11;
+function ntBox(){
+  let b=document.getElementById('nt');
+  if(!b){b=document.createElement('div');b.id='nt';b.setAttribute('role','region');b.setAttribute('aria-label','Notifications');
+    b.innerHTML='<ol class="nt-list"></ol><button type="button" class="nt-more" hidden>Show all</button><div class="nt-live" aria-live="polite" role="status"></div>';
+    document.body.append(b);
+    b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){NT.hover=true;ntLayout()}});
+    b.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){NT.hover=false;ntLayout()}});
+    b.addEventListener('focusin',()=>{NT.hover=true;ntLayout()});b.addEventListener('focusout',e=>{if(!b.contains(e.relatedTarget)){NT.hover=false;ntLayout()}});
+    b.querySelector('.nt-more').onclick=()=>{NT.expanded=!NT.expanded;ntLayout()};
+    document.addEventListener('visibilitychange',ntLayout);
+  }
+  return b;
+}
+const NT_ICON={ok:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',err:'<path d="M12 7v6"/><path d="M12 16.5v.5"/>',pending:'<path d="M12 6v6l4 2"/>',info:'<path d="M12 11v6"/><path d="M12 7.5v.5"/>'};
+// toast({msg, sub, kind:'info'|'ok'|'err'|'pending', action:{label,fn}, dur:ms (0 = stays)}) → {update(o), close()}
+function toast(o){
+  const box=ntBox(),id=++NT.seq,it={id,o:{kind:'info',dur:4000,...o},left:0,el:null,t0:0,timer:0,gone:false};
+  const li=document.createElement('li');li.className='nt-i';li.dataset.id=id;
+  li.innerHTML='<div class="nt-c" tabindex="-1"><span class="nt-ic" aria-hidden="true"></span><div class="nt-t"><b></b><small></small></div><div class="nt-a"></div><button type="button" class="nt-x" aria-label="Close notification">×</button></div>';
+  it.el=li;box.querySelector('.nt-list').prepend(li);NT.items.unshift(it);
+  ntFill(it);ntDrag(it);
+  li.querySelector('.nt-x').onclick=()=>ntClose(it);
+  ntLayout();requestAnimationFrame(()=>li.classList.add('in'));
+  return {update:p=>{if(it.gone)return;Object.assign(it.o,p);ntFill(it);ntLayout()},close:()=>ntClose(it)};
+}
+function ntFill(it){
+  const o=it.o,c=it.el.querySelector('.nt-c');
+  c.className='nt-c k-'+o.kind;
+  it.el.querySelector('.nt-ic').innerHTML='<svg viewBox="0 0 24 24">'+(NT_ICON[o.kind]||NT_ICON.info)+'</svg>';
+  it.el.querySelector('.nt-t b').textContent=o.msg||'';
+  const sm=it.el.querySelector('.nt-t small');sm.textContent=o.sub||'';sm.hidden=!o.sub;
+  const a=it.el.querySelector('.nt-a');a.innerHTML='';
+  if(o.action){const bt=document.createElement('button');bt.type='button';bt.className='nt-btn';bt.textContent=o.action.label;
+    bt.onclick=async()=>{if(bt.disabled)return;bt.disabled=true;try{await o.action.fn()}finally{ntClose(it)}};a.append(bt)}
+  // announce politely, without the button text
+  const live=document.querySelector('#nt .nt-live');if(live){live.textContent='';setTimeout(()=>{live.textContent=(o.msg||'')+(o.sub?'. '+o.sub:'')},30)}
+  clearTimeout(it.timer);it.left=o.dur||0;it.t0=0;
+}
+function ntClose(it){
+  if(it.gone)return;it.gone=true;clearTimeout(it.timer);
+  it.el.classList.add('out');
+  setTimeout(()=>{it.el.remove();NT.items=NT.items.filter(x=>x!==it);if(NT.items.length<2)NT.expanded=false;ntLayout()},200);
+}
+function ntLayout(){
+  const box=document.getElementById('nt');if(!box)return;
+  const live=NT.items.filter(i=>!i.gone),open=NT.expanded||NT.hover,paused=open||document.hidden;
+  let y=0;
+  live.forEach((it,i)=>{
+    const vis=i<NT_MAX,li=it.el,h=li.offsetHeight||64;
+    li.style.zIndex=String(100-i);li.setAttribute('aria-hidden',vis?'false':'true');li.inert=!vis;
+    if(open){li.style.transform='translateY('+(-y)+'px)';li.style.opacity=vis?'1':'0';y+=h+NT_GAP}
+    else{li.style.transform='translateY('+(-i*NT_GAP)+'px) scale('+(1-i*0.05)+')';li.style.opacity=vis?(i?'.92':'1'):'0'}
+    // timers: only the front card counts down while collapsed; everything pauses while open, dragged or hidden
+    const run=it.o.dur>0&&!paused&&!it.drag&&(i===0||open)&&vis;
+    if(run&&!it.t0){it.t0=performance.now();it.timer=setTimeout(()=>ntClose(it),it.left)}
+    else if(!run&&it.t0){clearTimeout(it.timer);it.left=Math.max(600,it.left-(performance.now()-it.t0));it.t0=0}
+  });
+  const more=box.querySelector('.nt-more');more.hidden=live.length<2;more.textContent=NT.expanded?'Collapse':'Show all ('+live.length+')';
+  box.querySelector('.nt-list').style.height=(open?Math.max(0,y-NT_GAP):(live[0]?live[0].el.offsetHeight:0))+'px';
+}
+function ntDrag(it){
+  const c=it.el.querySelector('.nt-c');let st=null;
+  c.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button>0||e.target.closest('button,a'))return;
+    st={x:e.clientX,y:e.clientY,dx:0,lock:'',pts:[[performance.now(),e.clientX]],id:e.pointerId};
+  });
+  c.addEventListener('pointermove',e=>{
+    if(!st||e.pointerId!==st.id)return;
+    const dx=e.clientX-st.x,dy=e.clientY-st.y;
+    if(!st.lock){if(Math.abs(dx)<6&&Math.abs(dy)<6)return;
+      if(Math.abs(dy)>Math.abs(dx)){st=null;return} // vertical: let the page scroll
+      st.lock='x';try{c.setPointerCapture(e.pointerId)}catch(x){}it.drag=true;c.classList.add('dragging');ntLayout()}
+    st.dx=dx;const now=performance.now();st.pts.push([now,e.clientX]);st.pts=st.pts.filter(p=>now-p[0]<=100);
+    c.style.transform='translateX('+dx+'px)';c.style.opacity=String(Math.max(.35,1-Math.abs(dx)/260));
+  });
+  const end=e=>{
+    if(!st)return;const s=st;st=null;if(!s.lock)return;
+    it.drag=false;c.classList.remove('dragging');try{c.releasePointerCapture(s.id)}catch(x){}
+    const p=s.pts,v=p.length>1?(p[p.length-1][1]-p[0][1])/Math.max(1,p[p.length-1][0]-p[0][0]):0;
+    const cancelled=e.type==='pointercancel'||e.type==='lostpointercapture';
+    if(!cancelled&&(Math.abs(s.dx)>=NT_DIST||Math.abs(v)>NT_VEL)){
+      const dir=Math.sign(s.dx||v)||1;c.style.transition='transform .2s ease-out,opacity .2s ease-out';c.style.transform='translateX('+dir*(c.offsetWidth+40)+'px)';c.style.opacity='0';
+      c.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault()},{capture:true,once:true});
+      setTimeout(()=>ntClose(it),180);
+    }else{c.style.transition='transform .32s cubic-bezier(.34,1.4,.64,1),opacity .2s';c.style.transform='';c.style.opacity='';setTimeout(()=>{c.style.transition=''},340);ntLayout()}
+  };
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>c.addEventListener(t,end));
+}
+// ---- saving state that follows the database, not the screen ----
+// queueWrite() reports back through 'akiba:sync' when a change reaches the database or is refused.
+function ntSaving(msg,qid,undo){
+  if(!qid)return toast({msg,kind:'ok',dur:undo?8000:4000,action:undo});
+  const t=toast({msg,sub:navigator.onLine?'Saving…':'Pending sync — it will save when you are back online',kind:'pending',dur:0});
+  const on=e=>{if(e.detail.id!==qid)return;window.removeEventListener('akiba:sync',on);
+    if(e.detail.ok)t.update({sub:'Saved',kind:'ok',dur:undo?8000:4000,action:undo});
+    else t.update({sub:'Could not save — the database refused it. Nothing was changed.',kind:'err',dur:0,action:null})};
+  window.addEventListener('akiba:sync',on);
+  return t;
+}
+
+// ── G5 Global search (Ctrl/Cmd+K): students, events and classes you are allowed to see ──
+// Matching: whole word, then start of word, then one typing mistake for words of 4+ letters. Student IDs
+// (AKB-S-0001) only match exactly. Nothing opens until you choose a result.
+let gsSel=0,gsRes=[],gsT=0,gsRet=null;
+function gsScope(){
+  const stu=(level==='rep'?roster.filter(r=>r.c===me.cls&&(!repSec()||!SPL_CLS(r.c)||r.s===repSec())):roster.concat(isStaffAdmin()?archivedStu.map(r=>({...r,_arc:1})):[]));
+  const evs=events.filter(e=>isStaffAdmin()||!e.archived);
+  const cls=level==='rep'?[me.cls]:CLASSES;
+  return {stu,evs,cls};
+}
+function gsEdit1(a,b){ // true when a and b differ by at most one letter (added, removed or changed)
+  if(a===b)return true;const la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;
+  if(la===lb){const d=[];for(let k=0;k<la;k++)if(a[k]!==b[k])d.push(k);if(d.length===2&&d[1]===d[0]+1&&a[d[0]]===b[d[1]]&&a[d[1]]===b[d[0]])return true} // two neighbouring letters swapped
+  let i=0,j=0,d=0;while(i<la&&j<lb){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(la>lb)i++;else if(lb>la)j++;else{i++;j++}}
+  return d+(la-i)+(lb-j)<=1;
+}
+function gsScore(text,q){
+  const words=String(text).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean),toks=q.toLowerCase().split(/\s+/).filter(Boolean);let s=0;
+  for(const t of toks){let best=0;for(const w of words){if(w===t)best=Math.max(best,3);else if(w.startsWith(t))best=Math.max(best,2);else if(t.length>=4&&gsEdit1(w.slice(0,t.length+1),t)||t.length>=4&&gsEdit1(w,t))best=Math.max(best,1)}
+    if(!best)return 0;s+=best}
+  return s;
+}
+function gsFind(q){
+  q=q.trim();if(!q)return [];const S=gsScope(),out=[];
+  const idQ=/^akb-s-\d{1,6}$/i.test(q)?q.toUpperCase():'';
+  S.stu.forEach(r=>{const sid=(LG.aliases[r.c]||{})[r.k]||'';
+    const sc=idQ?(sid===idQ?9:0):gsScore(r.n,q);
+    if(sc)out.push({t:'stu',sc,label:r.n,sub:r.c+(r.s?' · Section '+r.s:'')+(sid?' · '+sid:'')+(r._arc?' · archived':''),r})});
+  S.evs.forEach(e=>{const sc=idQ?0:gsScore(e.name,q);if(sc)out.push({t:'ev',sc,label:e.name,sub:(e.archived?'Archived · ':'')+(e.date?e.date:'No date')+(e.deadline?' · pay by '+e.deadline:''),e})});
+  S.cls.forEach(c=>{const sc=idQ?0:gsScore(c,q);if(sc)out.push({t:'cls',sc,label:c,sub:'Class list',c})});
+  const order={stu:0,ev:1,cls:2};
+  return out.sort((a,b)=>order[a.t]-order[b.t]||b.sc-a.sc||a.label.localeCompare(b.label)).filter((x,i,arr)=>arr.filter(y=>y.t===x.t).indexOf(x)<8);
+}
+function gsOpen(){
+  if(!me.id||level==='student'||$('admin').hidden)return;
+  if(document.getElementById('gs'))return;
+  gsRet=document.activeElement;
+  const ov=document.createElement('div');ov.id='gs';ov.className='gs-ov';
+  ov.innerHTML=`<div class="gs-box" role="dialog" aria-modal="true" aria-label="Search">
+    <div class="gs-in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="gsQ" type="search" autocomplete="off" enterkeyhint="go" placeholder="Search students, events, classes${level==='rep'?' in '+esc(me.cls):''}" role="combobox" aria-expanded="true" aria-controls="gsL" aria-autocomplete="list"><kbd>Esc</kbd></div>
+    <div id="gsL" role="listbox" aria-label="Results"></div><p class="gs-c" id="gsC" role="status" aria-live="polite"></p></div>`;
+  document.body.append(ov);document.body.classList.add('gs-lock');
+  const q=$('gsQ');q.value=gsOpen.last||'';q.focus();q.select();gsRun();
+  q.addEventListener('input',()=>{clearTimeout(gsT);gsT=setTimeout(gsRun,150)});
+  q.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!gsRes.length)return;gsSel=(gsSel+(e.key==='ArrowDown'?1:-1)+gsRes.length)%gsRes.length;gsPaint()}
+    else if(e.key==='Enter'){e.preventDefault();if(gsRes[gsSel])gsGo(gsRes[gsSel])}
+    else if(e.key==='Escape'){e.preventDefault();gsClose()}
+  });
+  ov.addEventListener('pointerdown',e=>{if(e.target===ov)gsClose()});
+  $('gsL').addEventListener('click',e=>{const o=e.target.closest('[data-gi]');if(o)gsGo(gsRes[+o.dataset.gi])});
+}
+function gsRun(){const q=$('gsQ');if(!q)return;gsOpen.last=q.value;gsRes=gsFind(q.value);gsSel=0;gsPaint()}
+function gsPaint(){
+  const L=$('gsL'),C=$('gsC');if(!L)return;const q=($('gsQ').value||'').trim();
+  const head={stu:'Students',ev:'Events',cls:'Classes'};let last='';
+  L.innerHTML=gsRes.map((x,i)=>{const h=x.t!==last?`<p class="gs-h">${head[x.t]}</p>`:'';last=x.t;
+    return h+`<div class="gs-o${i===gsSel?' on':''}" role="option" id="gso${i}" aria-selected="${i===gsSel}" data-gi="${i}"><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></div>`}).join('')||(q?'<p class="gs-e">No matches. Try part of a name, or a full student ID like AKB-S-0042.</p>':'<p class="gs-e">Type a student’s name, an event or a class. ↑ ↓ to move, Enter to open.</p>');
+  C.textContent=q?gsRes.length+' result'+(gsRes.length===1?'':'s'):'';
+  $('gsQ').setAttribute('aria-activedescendant',gsRes.length?'gso'+gsSel:'');
+  const on=L.querySelector('.gs-o.on');if(on)on.scrollIntoView({block:'nearest'});
+}
+function gsClose(){const ov=document.getElementById('gs');if(!ov)return;ov.remove();document.body.classList.remove('gs-lock');if(gsRet&&gsRet.focus&&document.contains(gsRet))gsRet.focus()}
+function gsGo(x){
+  gsRet=null;gsClose();
+  if(x.t==='stu')openStudentProfile(x.r.c,x.r.n);
+  else if(x.t==='ev'){location.hash='#/contributions';setTimeout(()=>{const s=$('ce');if(s&&[...s.options].some(o=>o.value===x.e.id)){s.value=x.e.id;s.dispatchEvent(new Event('change',{bubbles:true}))}},60)}
+  else if(x.t==='cls'){location.hash='#/students';setTimeout(()=>{const s=$('stuCls');if(s&&[...s.options].some(o=>o.value===x.c)){s.value=x.c;s.dispatchEvent(new Event('change',{bubbles:true}))}},60)}
+}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='k'||e.key==='K')){if(!me.id||level==='student'||$('admin').hidden)return;e.preventDefault();document.getElementById('gs')?gsClose():gsOpen()}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-gs]')){e.preventDefault();gsOpen()}});
 
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
