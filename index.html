@@ -152,7 +152,7 @@ select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(169,130,47,.15
 @media(max-width:360px){.mi.suf span{flex:1 1 100%;border-left:0;border-top:1px solid var(--line);justify-content:flex-start}}
 .srow.wvd{background:var(--panel);border-left-color:var(--bright);border-radius:6px}
 .srow .wv{height:46px;width:100%;padding:0 8px;white-space:nowrap;font-size:14px;color:var(--accent);border-color:var(--accent)}.srow .wv:hover{background:var(--panel);filter:none}
-.tag{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;color:var(--accent);background:#fff;border:1px solid var(--line);border-radius:99px;padding:1px 9px}
+.tag{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:1px 9px}
 .tile small{display:block;color:var(--mute);font-size:11px;margin-top:2px}
 @media(max-width:620px){.srow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;gap:7px;padding-right:6px}.srow>div:first-child{grid-column:1/-1}.srow .mi{grid-column:1/-1}.srow .wv{grid-column:1}.srow .np{grid-column:2}.srow .x{grid-column:3;height:40px}.srow .wv,.srow .np{height:auto;min-height:40px;white-space:normal;font-size:12px;line-height:1.15;padding:7px 5px}}
 .chk .all{padding:7px 14px;border-radius:99px;font-size:14px;font-weight:600}
@@ -7429,7 +7429,7 @@ function drawSet(){
         return `<div class="acccard" data-id="${esc(a.id)}" style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;background:var(--panel)">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px">
             <span class="badge">${esc(LEVEL_LABELS[a.level]||a.level)}${isRep&&a.cls?' · '+esc(a.cls)+secLabel:''}</span>
-            <code style="font-size:11px;color:var(--mute);user-select:all;background:#fff;padding:1px 6px;border-radius:4px">${esc(a.id)}</code>
+            <code style="font-size:11px;color:var(--mute);user-select:all;background:var(--panel);border:1px solid var(--line);padding:1px 6px;border-radius:4px">${esc(a.id)}</code>
           </div>
           <label style="margin-top:0">Display name</label>
           <input class="acc-name" value="${esc(a.name)}" aria-label="Name for ${esc(a.name)}"${isMaster?' disabled':''}>
