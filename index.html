@@ -615,28 +615,27 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 /* ── Dashboard ── chart colours checked with the colour-blindness / contrast validator for both themes */
 :root{--s-vault:#a9822f;--s-coll:#2a78d6;--ac-cash:#a9822f;--ac-mtn:#2a78d6;--ac-airtel:#1baf7a;--ac-bank:#6250d6}
 :root[data-theme="dark"]{--s-vault:#b08a35;--s-coll:#3987e5;--ac-cash:#b08a35;--ac-mtn:#3987e5;--ac-airtel:#199e70;--ac-bank:#9085e9}
-.hm{display:grid;gap:16px;container-type:inline-size}.hm-intro{margin:0}
-.hm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@container (max-width:860px){.hm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.hm-kpi{position:relative;display:grid;gap:6px;align-content:start;padding:16px;margin:0;min-width:0}
-.hm-kh{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;font-weight:600;padding-right:44px}
-.hm-ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--accentsoft);color:var(--bright)}
-.hm-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.hm-kv{font-size:clamp(19px,2.3vw,26px);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}
-.hm-kpi small{color:var(--mute);font-size:13px}.hm-kpi .pbar{margin-top:4px}
+.hm{display:grid;gap:14px;container-type:inline-size}.hm-intro{margin:0;font-size:14px}.hm .now{padding:10px 16px}
+.hm-top{display:grid;grid-template-columns:minmax(0,2fr) minmax(290px,1fr);gap:16px;align-items:stretch}
+.hm-kpis{display:grid;grid-auto-rows:1fr;gap:12px;min-width:0}
+@container (max-width:860px){.hm-top{grid-template-columns:minmax(0,1fr)}.hm-kpis{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto}}
+.hm-kpi{position:relative;display:grid;gap:3px;align-content:center;padding:12px 16px;margin:0;min-width:0}
+.hm-kh{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;font-weight:600;padding-right:50px}
+.hm-ic{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--accentsoft);color:var(--bright)}
+.hm-ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hm-kv{font-size:clamp(19px,1.7vw,23px);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15;overflow-wrap:anywhere}
+.hm-kpi small{color:var(--mute);font-size:12.5px;line-height:1.35}.hm-kpi .pbar{margin-top:4px}
 .hm-kpi.warn .hm-ic{background:var(--fubg);color:var(--fu)}.hm-kpi.warn .hm-kv{color:var(--fu)}
 .hm-kpi.muted .hm-kv{font-size:18px;color:var(--mute)}
-.hm-ring{position:absolute;top:12px;right:12px;width:46px;height:46px}.hm-ring circle{fill:none;stroke:var(--line);stroke-width:3.4}
+.hm-ring{position:absolute;top:50%;right:14px;margin-top:-23px;width:46px;height:46px}.hm-ring circle{fill:none;stroke:var(--line);stroke-width:3.4}
 .hm-ring circle.on{stroke:var(--bright);stroke-linecap:round;transform:rotate(-90deg);transform-origin:18px 18px}.hm-ring text{font-size:8.5px;font-weight:700;fill:var(--ink)}
-.hm-main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:16px;align-items:start}
-@container (max-width:860px){.hm-main{grid-template-columns:minmax(0,1fr)}.hm-side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
-.hm-chart{margin:0;min-width:0}
-.hm-ch .seg.hm-rng{flex:none}.hm-ch .seg.hm-rng button{padding:5px 12px;min-height:32px;min-width:0;font-size:13px}.hm-ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.hm-ch h2{margin:0}.hm-ch p{margin:2px 0 0;font-size:14px}
+.hm-chart{margin:0;min-width:0;display:flex;flex-direction:column}
+.hm-rng{display:inline-flex;flex:none;gap:2px;padding:3px;border-radius:11px;background:var(--panel);border:1px solid var(--line)}.hm-rng button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:600;padding:6px 12px;min-height:32px;border-radius:8px;cursor:pointer;transition:background .15s,color .15s}.hm-rng button:hover{color:var(--ink)}.hm-rng button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}.hm-ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.hm-ch h2{margin:0}.hm-ch p{margin:2px 0 0;font-size:14px}
 .hm-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:13px;color:var(--mute)}.hm-lg{display:inline-flex;align-items:center;gap:6px}.hm-lg b{color:var(--ink);font-variant-numeric:tabular-nums}
 .hm-lg i,.hm-tip i{display:inline-block;width:14px;height:3px;border-radius:2px;flex:none}
 .sw-vault{background:var(--s-vault)}.sw-coll{background:var(--s-coll)}
-.hm-plot{position:relative;min-height:220px}
-.hm-svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.hm-plot{position:relative;flex:1 1 auto;min-height:230px}
+.hm-svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .hm-grid{stroke:var(--line);stroke-width:1}
 .hm-ax{fill:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
 .hm-line{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
@@ -651,27 +650,27 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 .hm-tip[hidden]{display:none}.hm-tip span{display:flex;align-items:center;gap:6px;color:var(--mute)}.hm-tip em{margin-left:auto;font-style:normal;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;padding-left:12px}
 .hm-anim .hm-area{animation:hmFade .9s .8s both}.hm-anim .hm-end,.hm-anim .hm-endl{animation:hmPop .45s 1.6s both}
 @keyframes hmFade{from{opacity:0}to{opacity:1}}@keyframes hmPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
-.hm-empty{display:grid;place-items:center;align-content:center;gap:4px;min-height:200px;text-align:center}
+.hm-empty{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:4px;min-height:200px;text-align:center}
 .hm-det{margin-top:8px;font-size:14px}.hm-det summary{cursor:pointer;color:var(--mute)}
 .hm-tbl{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}.hm-tbl th,.hm-tbl td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.hm-tbl th:first-child,.hm-tbl td:first-child{text-align:left}
-.hm-side{display:grid;gap:16px;min-width:0}.hm-side .card{margin:0}.hm-side h2{margin:0 0 8px}
+.hm-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;align-items:stretch}.hm-cards .card{margin:0;display:flex;flex-direction:column;min-width:0}.hm-cards h2{margin:0 0 8px}.hm-cards .acts{margin-top:auto;padding-top:12px}.hm-cards .recent ul{margin:0}
 .hm-stack{display:flex;gap:2px;height:14px;margin:4px 0 10px}.hm-stack i{display:block;min-width:4px;border-radius:2px}.hm-stack i:first-child{border-top-left-radius:7px;border-bottom-left-radius:7px}.hm-stack i:last-child{border-top-right-radius:7px;border-bottom-right-radius:7px}
 .ac-cash{background:var(--ac-cash)}.ac-mtn{background:var(--ac-mtn)}.ac-airtel{background:var(--ac-airtel)}.ac-bank{background:var(--ac-bank)}
-.hm-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
-.hm-row span{display:flex;align-items:center;gap:8px;color:var(--mute);min-width:0}.hm-row b{font-variant-numeric:tabular-nums;text-align:right}.hm-row small{color:var(--mute);min-width:34px;text-align:right}
+.hm-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.hm-row span{display:flex;align-items:center;gap:8px;color:var(--mute);min-width:0}.hm-row b{font-variant-numeric:tabular-nums;text-align:right}.hm-row small{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
 .hm-row .sw{width:10px;height:10px;border-radius:3px;flex:none}.hm-row.warn b{color:var(--fu)}.hm-sub{font-size:13px}
 .hm-h{margin:6px 0 -4px;font-size:18px}
-.hm-evs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}.hm-evs .card{margin:0}
-.hm-evh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.hm-evh h3{margin:0}
+.hm-evs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:stretch}.hm-evs .card{margin:0;display:flex;flex-direction:column}.hm-evs .card>.acts{margin-top:auto;padding-top:12px}
+.hm-evt{margin:0}.hm-dl{margin:2px 0 0;font-size:13px}
 .hm-evv{margin:10px 0 6px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.hm-evv b{font-size:22px;font-variant-numeric:tabular-nums}
 .hm-cls{margin-top:8px}.hm-cls summary{cursor:pointer;color:var(--mute);font-size:14px}
 body.boot-anim #pgHome .card{animation:none}
 .hm-in>*{animation:hmUp .5s cubic-bezier(.2,.7,.2,1) both}
 .hm-in>*:nth-child(2){animation-delay:.03s}.hm-in>*:nth-child(3){animation-delay:.07s}.hm-in>*:nth-child(4){animation-delay:.12s}.hm-in>*:nth-child(5){animation-delay:.17s}.hm-in>*:nth-child(6){animation-delay:.2s}.hm-in>*:nth-child(7){animation-delay:.23s}
 @keyframes hmUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.hm-skel .sk{position:relative;overflow:hidden;margin:0}.hm-kpi.sk{min-height:112px}
+.hm-skel .sk{position:relative;overflow:hidden;margin:0}.hm-kpi.sk{min-height:96px}
 .hm-kpi.sk i,.hm-kpi.sk b{display:block;border-radius:6px;background:var(--panel)}.hm-kpi.sk i{height:12px;width:55%}.hm-kpi.sk b{height:26px;width:75%;margin:6px 0}
-.sk-chart,.sk-side{min-height:320px}
+.sk-chart{min-height:430px}
 .sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);transform:translateX(-100%);animation:skSh 1.3s infinite}
 :root[data-theme="dark"] .sk::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent)}
 @keyframes skSh{to{transform:translateX(100%)}}
@@ -2527,7 +2526,9 @@ const HM_IC={
   coins:'<svg viewBox="0 0 24 24"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M9 15v2c0 1.7 2.7 3 6 3s6-1.3 6-3v-5c0-1.6-2.4-2.9-5.5-3"/></svg>',
   check:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.8"/></svg>',
   flag:'<svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>'};
-function hmSkeleton(){return `<div class="hm hm-skel" aria-busy="true" aria-label="Loading the dashboard"><div class="hm-kpis">${'<div class="card hm-kpi sk"><i></i><b></b><i></i></div>'.repeat(4)}</div><div class="hm-main"><div class="card sk sk-chart"></div><div class="card sk sk-side"></div></div></div>`}
+// collection cards fill balanced rows (4 cards → 2 + 2, not 3 + 1)
+function hmEvCols(){const el=$('hmEvents');if(!el||!el.children.length)return;const n=el.children.length,max=Math.max(1,Math.floor((el.clientWidth+16)/316)),rows=Math.ceil(n/max),cols=Math.ceil(n/rows);el.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))'}
+function hmSkeleton(){return `<div class="hm hm-skel" aria-busy="true" aria-label="Loading the dashboard"><div class="hm-top"><div class="card sk sk-chart"></div><div class="hm-kpis">${'<div class="card hm-kpi sk"><i></i><b></b><i></i></div>'.repeat(4)}</div></div></div>`}
 
 // ---- money over time: daily points; flat until something changes ----
 const HM_DAY=864e5;
@@ -2562,7 +2563,7 @@ const hmDate=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'sho
 function hmChart(series,animate){
   const card=$('hmChartCard');if(!card)return;
   const plot=card.querySelector('.hm-plot');const W=Math.max(260,Math.round((plot&&plot.clientWidth)||card.clientWidth-32));
-  const H=W<520?220:270,L=46,R=14,T=16,B=28,today0=hmDay(today());
+  const H=Math.max(200,Math.round((plot&&plot.clientHeight)||(W<520?220:270))),L=46,R=14,T=16,B=28,today0=hmDay(today());
   const from=hmRange==='all'?0:today0-({m1:30,m3:91,y1:365}[hmRange]||0)*HM_DAY;
   const S=series.map(s=>({...s,p:hmClip(s.p,from)})).filter(s=>s.p.length);
   const key=JSON.stringify([W,hmRange,S.map(s=>[s.k,s.p])]);if(key===hmChartKey&&!animate)return;hmChartKey=key;
@@ -2604,15 +2605,16 @@ function drawHomeNow(){
   if(!bootDone){if(!el.querySelector('.hm-skel'))el.innerHTML=hmSkeleton();return}
   const a=isStaffAdmin(),first=!$('hmRoot');
   if(first){
-    el.innerHTML=`<div class="hm${vtSkip()?'':' hm-in'}" id="hmRoot"><p class="mute hm-intro" id="hmIntro"></p><div id="hmNow"></div><div class="hm-kpis" id="hmKpi"></div>
-      <div class="hm-main"><section class="card hm-chart" id="hmChartCard" aria-labelledby="hmChartT"><div class="hm-ch"><div><h2 id="hmChartT">Money over time</h2><p class="mute">${a?'Money in the Vault accounts, and payments recorded for collections':'Payments recorded for your class'}</p></div>
-        <div class="seg small hm-rng" role="group" aria-label="Time range">${[['m1','1M'],['m3','3M'],['y1','1Y'],['all','All']].map(([k,t])=>`<button type="button" data-hmr="${k}"${hmRange===k?' class="on"':''} aria-pressed="${hmRange===k}">${t}</button>`).join('')}</div></div>
+    el.innerHTML=`<div class="hm${vtSkip()?'':' hm-in'}" id="hmRoot"><p class="mute hm-intro" id="hmIntro"></p><div id="hmNow"></div>
+      <div class="hm-top"><section class="card hm-chart" id="hmChartCard" aria-labelledby="hmChartT"><div class="hm-ch"><div><h2 id="hmChartT">Money over time</h2><p class="mute">${a?'Vault money and payments recorded for collections':'Payments recorded for your class'}</p></div>
+        <div class="hm-rng" role="group" aria-label="Time range">${[['m1','1M'],['m3','3M'],['y1','1Y'],['all','All']].map(([k,t])=>`<button type="button" data-hmr="${k}"${hmRange===k?' class="on"':''} aria-pressed="${hmRange===k}">${t}</button>`).join('')}</div></div>
         <div class="hm-legend" id="hmLegend"></div><div class="hm-plot"></div><details class="hm-det"><summary>Show the numbers</summary><div id="hmTable"></div></details></section>
-        <div class="hm-side" id="hmSide"></div></div>
-      <h2 class="hm-h">Collections</h2><div class="hm-evs" id="hmEvents"></div><div id="hmRecent"></div></div>`;
+        <div class="hm-kpis" id="hmKpi"></div></div>
+      <div class="hm-cards" id="hmSide"></div>
+      <h2 class="hm-h">Collections</h2><div class="hm-evs" id="hmEvents"></div></div>`;
     hmAnim=!vtSkip();hmChartKey='';hmKpiDone=false;
     if(hmRO)hmRO.disconnect();
-    if(window.ResizeObserver){let w=0;hmRO=new ResizeObserver(en=>{const nw=Math.round(en[0].contentRect.width);if(Math.abs(nw-w)>8){w=nw;requestAnimationFrame(()=>hmChart(hmSeries(),false))}});hmRO.observe($('hmChartCard'))}
+    if(window.ResizeObserver){let w=0,hh=0;const pl=$('hmChartCard').querySelector('.hm-plot');hmRO=new ResizeObserver(en=>{const r=en[0].contentRect,nw=Math.round(r.width),nh=Math.round(r.height);if(Math.abs(nw-w)>8||Math.abs(nh-hh)>8){w=nw;hh=nh;requestAnimationFrame(()=>{hmChart(hmSeries(),false);hmEvCols()})}});hmRO.observe(pl)}
   }
   const act=events.filter(e=>!e.archived&&e.classes);
   const D=act.filter(e=>!(level==='rep'&&isV2(e)&&e.stage==='draft')).map(e=>({e,d:isV2(e)?v2Summary(e):sheetData(e),dl:dlCountdown(e)}));
@@ -2637,37 +2639,35 @@ function drawHomeNow(){
     if(VB){
       const parts=LIQ.filter(k=>VB.b[k]>0),tot=parts.reduce((s,k)=>s+VB.b[k],0);
       side+=`<div class="card hm-where"><h2>Where the money is</h2>${parts.length?`<div class="hm-stack" role="img" aria-label="${esc(parts.map(k=>ACCT[k]+' UGX '+fmt(VB.b[k])).join(', '))}">${parts.map(k=>`<i class="ac-${k}" style="flex:${VB.b[k]}"></i>`).join('')}</div>`:''}
-        ${LIQ.map(k=>`<div class="hm-row"><span><i class="sw ac-${k}"></i>${ACCT[k]}</span><b>UGX ${fmt(VB.b[k])}</b><small>${tot&&VB.b[k]>0?Math.round(VB.b[k]/tot*100)+'%':'—'}</small></div>`).join('')}
-        <div class="hm-row hm-sub"><span>Owed to us (loans)</span><b>UGX ${fmt(VB.owedToUs)}</b><small></small></div><div class="hm-row hm-sub"><span>Prepaid deposits</span><b>UGX ${fmt(VB.prepaid)}</b><small></small></div></div>`;
+        ${LIQ.map(k=>`<div class="hm-row"><span><i class="sw ac-${k}"></i>${ACCT[k]}${tot&&VB.b[k]>0?` <small>${Math.round(VB.b[k]/tot*100)}%</small>`:''}</span><b>UGX ${fmt(VB.b[k])}</b></div>`).join('')}
+        <div class="hm-row hm-sub"><span>Owed to us (loans)</span><b>UGX ${fmt(VB.owedToUs)}</b></div><div class="hm-row hm-sub"><span>Prepaid deposits</span><b>UGX ${fmt(VB.prepaid)}</b></div></div>`;
       const pend=Object.values(VT.requests).filter(r=>r&&(r.status==='pending'||r.status==='approved')),miss=vtMissing().length,lc=vtLastCount(),mt=['mtn','airtel','bank'].filter(k=>vtLastRecon(k)).length;
       side+=`<div class="card hm-checks"><h2>Vault checks</h2>
         <div class="hm-row"><span>Withdrawals waiting</span><b>${pend.length?pend.length+' · UGX '+fmt(pend.reduce((s,r)=>s+(Number(r.amt)||0),0)):'None'}</b></div>
         <div class="hm-row${miss?' warn':''}"><span>Missing receipts</span><b>${miss||'None'}</b></div>
         <div class="hm-row"><span>Last cash count</span><b>${lc?esc(lc[1].date)+(lc[1].c2.total-lc[1].expected?' · '+vtSigned(lc[1].c2.total-lc[1].expected):' · matched'):'Not counted yet'}</b></div>
         <div class="hm-row"><span>Statements matched</span><b>${mt} of 3 accounts</b></div>
-        <div class="acts" style="margin-top:10px"><a class="btn ghost" href="#/vault">Open the Vault</a></div></div>`;
+        <div class="acts"><a class="btn ghost" href="#/vault">Open the Vault</a></div></div>`;
     }else side+=`<div class="card hm-where"><h2>Where the money is</h2><p class="mute">The Vault has no entries yet. Once the opening balances are recorded, this shows how much sits in cash, MoMo and the bank.</p><div class="acts"><a class="btn ghost" href="#/vault">Open the Vault</a></div></div>`;
   }else{
     side+=`<div class="card hm-where"><h2>Your class</h2><div class="hm-row"><span>Students included</span><b>${inc}</b></div><div class="hm-row"><span>Fully recorded</span><b>${full}</b></div><div class="hm-row${fu?' warn':''}"><span>Needs follow-up</span><b>${fu}</b></div><div class="hm-row"><span>Recorded</span><b>UGX ${fmt(rec)}</b></div>
-      <div class="acts" style="margin-top:10px;flex-wrap:wrap"><a class="btn" href="#/contributions">Record a payment</a><a class="btn ghost" href="#/students">Students</a></div></div>`;
+      <div class="acts" style="flex-wrap:wrap"><a class="btn" href="#/contributions">Record a payment</a><a class="btn ghost" href="#/students">Students</a></div></div>`;
   }
-  hmPut('hmSide',side);
   // collections
   const evHtml=D.map(({e,d,dl})=>{
     const tg=d.effectiveTarget,fresh=isV2(e)?!v2HasActivity(e):!contribs.some(x=>x.e===e.id&&(x.a>0||x.w||x.np));
     const classes=CL(e).map(c=>{const b=d.by[c];if(!b)return '';const n=b.st.length;
       return `<div class="prow"><b>${esc(c)}${level==='rep'&&repSec()&&SPL_CLS(c)?' · Section '+esc(repSec()):''}</b><span class="num">${b.full} of ${n} · UGX ${fmt(b.got)}</span><div class="pbar" aria-hidden="true"><i style="width:${n?b.full/n*100:0}%"></i></div></div>`}).join('');
-    return `<div class="card evc"><div class="hm-evh"><h3>${esc(e.name)}</h3><span class="badge">${esc(dl?dl.label:'No deadline')}</span></div>
-      ${fresh?`<p class="mute">No payments recorded yet · ${d.stN} student${d.stN===1?'':'s'} included</p>`
-        :`<p class="hm-evv"><b>UGX ${fmt(d.tot)}</b><span class="mute">${tg?' of UGX '+fmt(tg)+' target':' recorded'}</span></p>${tg?`<div class="pbar" aria-hidden="true"><i style="width:${Math.min(100,d.tot/tg*100)}%"></i></div>`:''}
-        <p class="mute" style="margin-top:8px">${d.full} fully recorded, ${d.stN-d.full} remaining${d.fuN?` · <span class="st-fu">${d.fuN} need${d.fuN===1?'s':''} follow-up</span>`:''}</p>`}
+    return `<div class="card evc"><h3 class="hm-evt">${esc(e.name)}</h3><p class="mute hm-dl">${esc(dl?dl.label:'No payment deadline')}</p>
+      <p class="hm-evv"><b>UGX ${fmt(d.tot)}</b><span class="mute">${tg?' of UGX '+fmt(tg)+' target':' recorded'}</span></p><div class="pbar" aria-hidden="true"><i style="width:${tg?Math.min(100,d.tot/tg*100):0}%"></i></div>
+      <p class="mute" style="margin-top:8px">${fresh?'No payments recorded yet · '+d.stN+' student'+(d.stN===1?'':'s')+' included':d.full+' fully recorded, '+(d.stN-d.full)+' remaining'+(d.fuN?` · <span class="st-fu">${d.fuN} need${d.fuN===1?'s':''} follow-up</span>`:'')}</p>
       <details class="hm-cls"><summary>By class</summary>${classes}</details>
       <div class="acts"><button class="btn${fresh?'':' ghost'}" type="button" data-home-ev="${esc(e.id)}">${fresh?'Record a payment':'Open in Contributions'}</button></div></div>`}).join('');
-  hmPut('hmEvents',evHtml||`<div class="card empty"><h2>No active collections</h2><p class="mute">${a?'Create an event to start a collection.':'There are no active collections for your class yet.'}</p>${a?'<a class="btn" href="#/events">Create an event</a>':''}</div>`);
+  hmPut('hmEvents',evHtml||`<div class="card empty"><h2>No active collections</h2><p class="mute">${a?'Create an event to start a collection.':'There are no active collections for your class yet.'}</p>${a?'<a class="btn" href="#/events">Create an event</a>':''}</div>`);hmEvCols();
   let recent='';
   if(a){const L=Object.values(logRaw).filter(l=>l&&(l.role!=='file'||level==='master')).sort((x,y)=>(Date.parse(y.time)||0)-(Date.parse(x.time)||0)).slice(0,6);
     recent=`<div class="card recent"><h2>Recent changes</h2>${L.length?'<ul>'+L.map(l=>`<li><b>${esc(l.who||'')}</b> · ${esc(l.action||'')}${l.event?' · '+esc(l.event):''}${l.summary?'<br><span class="mute">'+esc(l.summary)+'</span>':''}<br><span class="mute">${esc(when(Date.parse(l.time)||0))}</span></li>`).join('')+'</ul>':'<p class="mute">No changes recorded yet.</p>'}<div class="acts"><a class="btn ghost" href="#/activity">All activity</a></div></div>`}
-  hmPut('hmRecent',recent);
+  hmPut('hmSide',side+recent);
 }
 $('pgHome').addEventListener('click',e=>{
   const r=e.target.closest('[data-hmr]');if(r){hmRange=r.dataset.hmr;document.querySelectorAll('#pgHome [data-hmr]').forEach(b=>{const on=b===r;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});hmChart(hmSeries(),!vtSkip());return}
