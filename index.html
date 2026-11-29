@@ -933,6 +933,21 @@ svg.li{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
   body.chat-thread #sm,body.chat-thread .profile-modal{z-index:80}
   body.shell.on-chat:not(.chat-thread) #pgChat #chatPanel{height:calc(100dvh - 200px - env(safe-area-inset-bottom,0px));min-height:360px}
 }
+/* ── G6 keyboard shortcuts guide ── */
+.ks-box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.25);width:min(620px,100%);max-height:min(82vh,760px);overflow:auto;overscroll-behavior:contain;padding:16px 20px 18px;animation:gsIn .16s ease-out}
+.ks-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.ks-h h2{margin:0}
+.ks-h .btn{min-width:44px;min-height:44px;padding:0;display:grid;place-items:center}
+.ks-s{font-size:14px;margin:4px 0 6px}
+.ks-g{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:16px 0 4px}
+.ks-r{display:grid;grid-template-columns:128px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.ks-r small{font-size:13px;color:var(--mute);text-align:right}
+.ks-r.off>span:nth-child(2){color:var(--mute)}
+.ks-k{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ks-k i{font-style:normal;color:var(--mute);font-size:12px}
+.ks-k kbd,.ks-side kbd{font:600 12px/1 system-ui,sans-serif;min-width:24px;height:24px;padding:0 6px;display:inline-grid;place-items:center;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--panel);color:var(--ink)}
+.ks-side{margin-top:10px;border:0;background:none;width:100%;cursor:pointer;font:inherit;text-align:left}
+.ks-side kbd{margin-left:auto}
+body.side-mini .ks-side kbd{display:none}
+@media(max-width:560px){.ks-r{grid-template-columns:1fr;gap:4px}.ks-r small{text-align:left}}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -2567,6 +2582,7 @@ const ICONS={
   archive:'<rect x="3" y="4" width="18" height="5" rx="2"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
   back:'<path d="M14.5 5.5 8 12l6.5 6.5"/>',
   close:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  keys:'<rect x="2.75" y="6" width="18.5" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14.5h8"/>',
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
 const PAGES={balances:'Balances',archive:'Archive',chat:'Chat',home:'Dashboard',events:'Events',contributions:'Contributions',students:'Students',activity:'Activity',team:'Team',vault:'Vault',settings:'Settings'};
@@ -2581,7 +2597,7 @@ function buildNav(){
   const a=isStaffAdmin();
   const groups=a?[['',['home']],['Money',['events','contributions','balances','students']],['People',['activity','team','chat']],['Admin',['archive','vault','settings']]]
     :[['',['home']],['Money',['contributions','balances','students']],['People',['team','chat']],['',['archive','settings']]];
-  $('sideLinks').innerHTML=groups.map(([g,ks])=>(g?`<p class="nav-grp">${g}</p>`:'')+ks.map(k=>navLink(k)).join('')).join('');
+  $('sideLinks').innerHTML=groups.map(([g,ks])=>(g?`<p class="nav-grp">${g}</p>`:'')+ks.map(k=>navLink(k)).join('')).join('')+`<button class="nav-a ks-side" type="button" data-kshelp title="Keyboard shortcuts (?)">${ico('keys')}<span>Shortcuts</span><kbd>?</kbd></button>`;
   // Phone: at most five bottom tabs; Team, Chat, Settings (and Vault) live in More.
   const tabs=a?['home','events','contributions','activity']:['home','contributions','students'];
   $('tabbar').innerHTML=tabs.map(k=>navLink(k,k==='contributions'?'Collect':null)).join('')+`<button class="nav-a" type="button" data-nav-more aria-haspopup="dialog">${ico('more')}<span>More</span><i class="nb" data-chat-badge hidden></i></button>`;
@@ -4792,6 +4808,66 @@ document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest
   else{d._closing=true;d._an=kids.flatMap(k=>[k.animate([{transform:'none'},{transform:'translateY(-4px) scale(.99)'}],{duration:150,easing:'ease-in',fill:'forwards'}),k.animate([{opacity:1},{opacity:0}],{duration:150,easing:'ease-in',fill:'forwards'})]);
     d._an[0].onfinish=()=>{if(!d._closing)return;d._closing=false;d.open=false;(d._an||[]).forEach(a=>a.cancel());d._an=[]}}
 });
+
+// ── G6 Keyboard shortcuts (laptop; also Bluetooth keyboards) ──
+// Nothing here fires while you are typing in a box, and no single key deletes or changes money.
+// Every shortcut only opens or presses something that is also visible on screen.
+const KS_MAC=/Mac|iPhone|iPad/i.test(navigator.platform||navigator.userAgent||'');
+const KS_MOD=KS_MAC?'⌘':'Ctrl';
+const KS_GO={d:'home',e:'events',c:'contributions',b:'balances',s:'students',a:'activity',t:'team',m:'chat',r:'archive',v:'vault',o:'settings'};
+let ksG=0,ksRet=null;
+const ksOn=()=>!!(me&&me.id)&&level!=='student'&&!$('admin').hidden;
+function ksTyping(t){t=t||document.activeElement;if(!t||t===document.body||!t.tagName)return false;
+  return !!(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||(t.closest&&t.closest('[role=combobox],[contenteditable]')))}
+function ksModal(){if(!$('moreSheet').hidden)return true;return [...document.querySelectorAll('[aria-modal="true"],#sm,.dlr-ov,.gs-ov')].some(x=>x.offsetParent||x.getClientRects().length)}
+function ksList(){const a=isStaffAdmin(),pg=pagesFor(),M=KS_MOD;
+  const rows=[['Anywhere',[[['?'],'Show this list',true],[[M,'K'],'Search students, events and classes',true],[['Esc'],'Close a window, menu or search',true]]],
+    ['Money',[[['P'],'New payment: opens Collect and asks who is paying',true],[['N'],'New event',a,'Admins and master only'],[[M,'S'],'Save the open payment or event form',true],[[M,'Z'],'Undo the last action (same as its Undo button)',true]]],
+    ['Go to a page: press G, then',Object.entries(KS_GO).map(([k,p])=>[['G',k.toUpperCase()],PAGES[p],pg.includes(p),'Not available to class reps'])]];
+  return rows}
+function ksHelp(){if(!ksOn()||document.getElementById('ksH'))return;ksRet=document.activeElement;
+  const ov=document.createElement('div');ov.id='ksH';ov.className='gs-ov';
+  ov.innerHTML='<div class="ks-box" role="dialog" aria-modal="true" aria-labelledby="ksT" tabindex="-1"><div class="ks-h"><h2 id="ksT">Keyboard shortcuts</h2><button type="button" class="btn ghost" data-ksx aria-label="Close">'+'<svg class="li" viewBox="0 0 24 24" aria-hidden="true">'+ICONS.close+'</svg></button></div>'
+    +'<p class="mute ks-s">For laptops. They never fire while you are typing in a box, and everything here is also a button on screen. You are signed in as '+esc(ROLE_LBL[level]||level)+'.</p>'
+    +ksList().map(([g,rs])=>'<h3 class="ks-g">'+esc(g)+'</h3>'+rs.map(([keys,lbl,ok,why])=>'<div class="ks-r'+(ok?'':' off')+'"><span class="ks-k">'+keys.map(k=>'<kbd>'+esc(k)+'</kbd>').join('<i>+</i>')+'</span><span>'+esc(lbl)+'</span><small>'+(ok?'':esc(why||'Not for your role'))+'</small></div>').join('')).join('')+'</div>';
+  const close=()=>ksClose();ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-ksx]'))close()});
+  ov.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}else if(e.key==='Tab'){e.preventDefault();ov.querySelector('[data-ksx]').focus()}});
+  document.body.append(ov);setTimeout(()=>ov.querySelector('[data-ksx]').focus(),20)}
+function ksClose(){const o=document.getElementById('ksH');if(!o)return;o.remove();if(ksRet&&document.contains(ksRet))try{ksRet.focus()}catch(e){};ksRet=null}
+function ksVisible(el){return !!(el&&(el.offsetParent||el.getClientRects().length))}
+function ksSave(){
+  const pf=[...document.querySelectorAll('[data-pfsave],[data-v2save="pay"]')].find(ksVisible);
+  if(pf){pf.click();return}
+  if(curPage==='events'&&isStaffAdmin()&&!ksModal()&&ksVisible($('save'))){$('save').click();return}
+  toast({msg:'Nothing to save here',sub:KS_MOD+'+S saves an open payment form or the event form.',kind:'info',dur:3000})}
+function ksUndo(){
+  const it=NT.items.find(x=>!x.gone&&x.o.action&&/undo|reverse/i.test(x.o.action.label||''));
+  const b=it&&it.el.querySelector('.nt-btn');
+  if(b&&!b.disabled){b.click();return}
+  toast({msg:'Nothing to undo right now',sub:'Undo works while its message is still on screen.',kind:'info',dur:3000})}
+function ksPay(){if(curPage!=='contributions')location.hash='#/contributions';
+  setTimeout(()=>{gsOpen();const q=$('gsQ');if(q)q.placeholder='Who is paying? Type the student’s name'},80)}
+function ksNewEvent(){if(!isStaffAdmin()){toast({msg:'Only admins can create events',kind:'info',dur:3000});return}
+  if(curPage!=='events')location.hash='#/events';
+  setTimeout(()=>{const en=$('en');if(!en)return;en.scrollIntoView({block:'center',behavior:vtSkip()?'auto':'smooth'});en.focus({preventScroll:true});
+    if(ksVisible($('cancel')))toast({msg:'You are editing an event',sub:'Save it or press Cancel editing to start a new one.',kind:'info',dur:4000})},120)}
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.isComposing||e.repeat||!ksOn())return;
+  const k=e.key||'',lk=k.toLowerCase(),mod=KS_MAC?e.metaKey:e.ctrlKey;
+  if(mod&&!e.altKey&&!e.shiftKey&&lk==='s'){e.preventDefault();if(!document.getElementById('ksH'))ksSave();return}
+  if(mod&&!e.altKey&&!e.shiftKey&&lk==='z'){if(ksTyping(e.target)||ksModal())return;e.preventDefault();ksUndo();return}
+  if(e.ctrlKey||e.metaKey||e.altKey||ksTyping(e.target))return;
+  if(document.getElementById('ksH')){if(k==='?'){e.preventDefault();ksClose()}return}
+  if(ksModal()){ksG=0;return}
+  if(k==='?'){e.preventDefault();ksHelp();return}
+  if(ksG&&Date.now()-ksG<1500){ksG=0;const p=KS_GO[lk];if(!p)return;e.preventDefault();
+    if(pagesFor().includes(p))location.hash='#/'+p;else toast({msg:PAGES[p]+' isn’t available for your role',kind:'info',dur:2500});return}
+  ksG=0;if(e.shiftKey)return;
+  if(lk==='g'){ksG=Date.now();return}
+  if(lk==='p'){e.preventDefault();ksPay();return}
+  if(lk==='n'){e.preventDefault();ksNewEvent()}
+});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-kshelp]')){e.preventDefault();ksHelp()}});
 
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
