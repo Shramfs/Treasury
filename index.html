@@ -887,7 +887,7 @@ body.gs-lock{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.nt-i,.nt-list,.nt-c{transition:opacity .1s!important}.gs-ov,.gs-box{animation:none}}
 /* ── G5 chat containment + keyboard ── */
 @media(max-width:899px){body.on-chat{overflow:hidden;overscroll-behavior:none}
-  body.on-chat #pgChat #chatPanel{height:calc(var(--vvh,100dvh) - 200px - env(safe-area-inset-bottom,0px));min-height:300px}}
+}
 #chatMsgs,#chatListView,.bell-p,#gsL,.pub-prev{overscroll-behavior:contain}
 #chatIn{font-size:16px}
 /* ── G5 press, release and menu motion (transform/opacity only) ── */
@@ -907,6 +907,31 @@ details>summary{cursor:pointer}
 svg.li{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 #chatBack{display:grid;place-items:center;min-width:44px;min-height:44px}
 #chatClose svg.li{width:18px;height:18px}
+/* ── G5 chat, Instagram-style ── */
+#chatHead{justify-content:flex-start}
+#chatHead>span{flex:1 1 auto!important;min-width:0}
+#chatHeadInfo{min-width:0}#chatHeadTitle{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chatHeadAvatar{width:36px;height:36px;margin-right:8px}
+#chatMsgs{gap:3px;padding:12px 12px 8px}
+#chatMsgs>:first-child{margin-top:auto}
+.cmsg{font-size:15px;line-height:1.35;padding:8px 13px;border-radius:20px}
+.cmsg.mine{border-bottom-right-radius:6px}.cmsg.theirs{border-bottom-left-radius:6px}
+.cmsg+.cmsg,.cmsg-row+.cmsg-row,.cmsg+.cmsg-row,.cmsg-row+.cmsg{margin-top:3px}
+.cmsg .cw{font-size:11px}
+.cmsg-ava{width:26px;height:26px;font-size:10px}
+#chatFoot{gap:8px;padding:8px 10px;align-items:center;border-top:0}
+#chatIn{height:44px;border-radius:22px;padding:0 16px;font-size:16px;background:var(--panel);border:1px solid var(--line)}
+#chatSend{height:44px;border-radius:22px;padding:0 18px;font-size:15px}
+@media(max-width:899px){
+  body.shell.on-chat.chat-thread #chatPanel{position:fixed!important;left:0;right:0;top:var(--vvt,0px);height:var(--kbh,100dvh)!important;min-height:0!important;width:100%;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;z-index:60;padding-top:env(safe-area-inset-top,0px)}
+  body.shell.on-chat.chat-thread.kb-open #chatPanel{padding-top:0}
+  body.shell.on-chat.chat-thread #chatHead{padding:8px 12px 8px 4px;min-height:56px}
+  body.shell.on-chat.chat-thread #chatFoot{padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+  body.shell.on-chat.chat-thread.kb-open #chatFoot{padding-bottom:8px}
+  body.shell.on-chat.chat-thread #tabbar{visibility:hidden}
+  body.shell.on-chat.chat-thread #admin{transform:none!important;animation:none!important}
+  body.shell.on-chat:not(.chat-thread) #pgChat #chatPanel{height:calc(100dvh - 200px - env(safe-area-inset-bottom,0px));min-height:360px}
+}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -2324,6 +2349,7 @@ function openContact(id){
   $('chatTo').value=id;
   chatView='thread';
   $('chatListView').hidden=true;$('chatSearchWrap').hidden=true;$('chatThreadView').hidden=false;$('chatBack').style.display='flex';
+  document.body.classList.add('chat-thread');
   const a=team.find(x=>x.id===id);
   $('chatHeadTitle').textContent=id?(a?a.name:'Chat'):'Team broadcast';
   const av=$('chatHeadAvatar');
@@ -2341,11 +2367,12 @@ function openContact(id){
   unreadByContact[id]=0;
   sendTyping(false);renderChatMsgs();
   $('chatIn').value=chatDrafts[id]||'';
-  $('chatIn').focus();
+  if(!KB_COARSE)$('chatIn').focus();
 }
 function backToList(){
   chatView='list';
   $('chatThreadView').hidden=true;$('chatListView').hidden=false;$('chatSearchWrap').hidden=false;$('chatBack').style.display='none';
+  document.body.classList.remove('chat-thread');if(document.activeElement===$('chatIn'))$('chatIn').blur();
   $('chatHeadTitle').textContent='Messages';
   $('chatHeadAvatar').hidden=true;$('chatHead').querySelector('.hico').hidden=false;
   curSubStatus={cls:'',text:'',show:false};applySubStatus();
@@ -2584,7 +2611,7 @@ function route(){
   if(p==='settings'){if(!document.querySelector('#sm .sbox'))openSet();markNav(p);document.title='Settings · AKIBA';return}
   if(document.querySelector('#sm .sbox')){document.getElementById('sm').remove();applyBg(ui.bg)}
   // Chat is a page: the existing chat panel moves into it, and back out when you leave.
-  document.body.classList.toggle('on-chat',p==='chat');
+  document.body.classList.toggle('on-chat',p==='chat');if(p!=='chat')document.body.classList.remove('chat-thread');
   if(p==='chat'){mountChat(true);if(!chatOpen)openChat()}
   else if(curPage==='chat'){chatOpen=false;$('chatPanel').hidden=true;mountChat(false)}
   curPage=p;
@@ -4728,13 +4755,16 @@ document.addEventListener('click',async e=>{
 // Enter key says Next or Done sensibly, and nothing opens the keyboard by itself when a page loads.
 const KB_COARSE=matchMedia('(pointer:coarse)').matches;
 function kbReveal(el){const vv=window.visualViewport;if(!vv||!el||!document.contains(el))return;const r=el.getBoundingClientRect();if(r.bottom>vv.height-12||r.top<8)el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
-function kbViewport(){const vv=window.visualViewport;if(!vv)return;document.documentElement.style.setProperty('--vvh',Math.round(vv.height)+'px');const a=document.activeElement;if(KB_COARSE&&a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))kbReveal(a)}
-if(window.visualViewport){visualViewport.addEventListener('resize',kbViewport);kbViewport()}
+function kbViewport(){const vv=window.visualViewport;if(!vv)return;const st=document.documentElement.style,a=document.activeElement,typing=!!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)),kb=typing&&vv.height<innerHeight-80;
+  if(kb){st.setProperty('--kbh',Math.round(vv.height)+'px');st.setProperty('--vvt',Math.round(vv.offsetTop)+'px');document.body.classList.add('kb-open')}else{st.removeProperty('--kbh');st.removeProperty('--vvt');document.body.classList.remove('kb-open')}
+  if(KB_COARSE&&typing&&!a.closest('#chatPanel'))kbReveal(a)}
+if(window.visualViewport){visualViewport.addEventListener('resize',kbViewport);visualViewport.addEventListener('scroll',kbViewport);kbViewport()}
+document.addEventListener('focusout',()=>setTimeout(kbViewport,60));
 document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.matches||!t.matches('input,textarea'))return;
   if(!t.hasAttribute('enterkeyhint')&&!/^(checkbox|radio|range|color|file|hidden)$/.test(t.type)){
     const box=t.closest('form,.vt-form,.dlr-box,.v2pf-form,.card,.profile-card')||document.body,ins=[...box.querySelectorAll('input,textarea')].filter(x=>x.offsetParent&&!/^(checkbox|radio|hidden)$/.test(x.type)),i=ins.indexOf(t);
     t.setAttribute('enterkeyhint',t.tagName==='TEXTAREA'?'enter':t.type==='search'?'search':(i>=0&&i<ins.length-1?'next':'done'))}
-  if(KB_COARSE)setTimeout(()=>kbReveal(t),320)});
+  if(KB_COARSE&&!t.closest('#chatPanel'))setTimeout(()=>kbReveal(t),320)});
 
 // ── G5 Hold and expand motion ──
 // Holding a navigation/tool icon makes the icon (never its label) lean very slightly toward your finger; it settles
