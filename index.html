@@ -1724,7 +1724,7 @@ async function wBackup(){
   try{
     const KEYS=['treasury','users','public','ledger','vault','receipts','approvals','approvalSettings','site','reminderSettings','nudges','loginHistory'],data={},skipped=[];
     await Promise.all(KEYS.map(k=>get(ref(db,k)).then(x=>{data[k]=x.val()}).catch(()=>{skipped.push(k)})));
-    if(skipped.includes('treasury')||skipped.includes('ledger'))throw new Error('could not read '+skipped.join(', '));
+    if(['treasury','users','ledger','vault','receipts'].some(k=>skipped.includes(k)))throw new Error('could not read '+skipped.join(', ')+'. Publish the latest Firebase rules (rules.json), then try again');
     return {ok:true,backup:{app:'treasury',version:2,at:new Date().toISOString(),data,skipped}};
   }catch(e){return {ok:false,error:'Backup failed: '+e.message}}
 }
@@ -4963,14 +4963,18 @@ function roHistory(sid){
 function roPrevClasses(sid){const out=[];roRuns().forEach(r=>{const x=RO.recs[r.rid],mv=x&&x.rec&&x.rec.moves&&x.rec.moves[sid];if(mv&&!out.includes(mv.fromCls))out.push(mv.fromCls)});return out}
 // ── the plan (read-only) ──
 function roPlan(){
-  const from=roSY(),to=from+1,P={from,to,moves:[],carries:[],out:[],noId:[],undecided:[],dupes:[],events:[],blockers:[],warnings:[]};
+  const from=roSY(),to=from+1,P={from,to,moves:[],carries:[],out:[],noId:[],undecided:[],stay:[],dupes:[],events:[],blockers:[],warnings:[]};
   const taken={},names={};
   CLASSES.forEach(c=>{taken[c]=new Set((rosterAllByCls[c]||[]).map(r=>r.k).concat(Object.keys(LG.aliases[c]||{})));names[c]=new Set()});
+  // students repeating the year stay where they are; their names count for duplicate checks in that class
+  CLASSES.forEach(c=>(rosterByCls[c]||[]).forEach(r=>{const sid=(LG.aliases[c]||{})[r.k];if(sid&&RO.dec[sid]==='stay')names[c].add(r.n.trim().toLowerCase())}));
   CLASSES.forEach(c=>(rosterByCls[c]||[]).forEach(r=>{
     const sid=(LG.aliases[c]||{})[r.k];if(!sid){P.noId.push(r);return}
+    const d=RO.dec[sid]||'';if(d==='stay'){P.stay.push({r,sid});return}
     let kind='promote',toCls=RO_NEXT[c]||'';
     if(c==='IB2'){kind='graduate';toCls=''}
-    else if(c==='Year 11'){const d=RO.dec[sid];if(d==='ib1')toCls='IB1';else if(d==='leave'){kind='leave';toCls=''}else{P.undecided.push({r,sid});return}}
+    else if(c==='Year 11'){if(d==='ib1')toCls='IB1';else if(d==='leave'){kind='leave';toCls=''}else{P.undecided.push({r,sid});return}}
+    else if(d==='leave'){kind='leave';toCls=''}
     let toKey='';
     if(toCls){const base=(r.k+'~'+to).slice(0,200);toKey=base;let i=1;while(taken[toCls].has(toKey))toKey=base+'-'+(++i);taken[toCls].add(toKey);
       const nk=r.n.trim().toLowerCase();if(names[toCls].has(nk))P.dupes.push(r.n+' ('+toCls+')');names[toCls].add(nk)}
@@ -5025,7 +5029,7 @@ async function roCommit(){
       m['treasury/roster/'+x.fromCls+'/'+x.fromKey+'/moved']={to:x.toCls,toKey:x.toKey,rid,at:TS};
       m['treasury/studentAliases/'+x.toCls+'/'+x.toKey]=x.sid;
       m['treasury/studentPlace/'+x.sid]={cls:x.toCls,sec:'',key:x.toKey,rid,at:TS};
-    }else m['treasury/roster/'+x.fromCls+'/'+x.fromKey+'/archived']={at:TS,by:me.name||'Master',by_id:me.id,reason:x.kind==='graduate'?'Graduated ('+lbl+')':'Left after Year 11 ('+lbl+')',rid};
+    }else m['treasury/roster/'+x.fromCls+'/'+x.fromKey+'/archived']={at:TS,by:me.name||'Master',by_id:me.id,reason:x.kind==='graduate'?'Graduated ('+lbl+')':(x.fromCls==='Year 11'?'Left after Year 11 (':'Left the school at year end (')+lbl+')',rid};
   });
   let carriedUgx=0;
   P.carries.forEach(c=>{const k='rc-'+rid+'-'+c.ch.k,x=c.mv;carriedUgx+=c.amt;
@@ -5091,13 +5095,13 @@ function roSnapSpec(P){
   const B=VT.loaded?vtBalances():null,lbl=ayLbl(P.from);
   const pendAp=Object.values(AP.all||{}).flatMap(o=>Object.values(o||{})).filter(r=>r&&r.status==='pending').length;
   const pendW=Object.values(VT.requests||{}).filter(r=>r&&(r.status==='pending'||r.status==='approved')).length;
-  const cls=CLASSES.map(c=>{const L=P.moves.filter(x=>x.fromCls===c);return {cells:[c,String(L.length),c==='IB2'?'Graduate':c==='Year 11'?L.filter(x=>x.toCls).length+' to IB1, '+L.filter(x=>x.kind==='leave').length+' leaving':RO_NEXT[c]]}});
+  const cls=CLASSES.map(c=>{const L=P.moves.filter(x=>x.fromCls===c),st=P.stay.filter(x=>x.r.c===c).length,lv=L.filter(x=>x.kind==='leave').length;return {cells:[c,String(L.length+st),(c==='IB2'?'Graduate':c==='Year 11'?L.filter(x=>x.toCls).length+' to IB1':L.filter(x=>x.toCls).length+' to '+RO_NEXT[c])+(lv?', '+lv+' leaving':'')+(st?', '+st+' repeating':'')]}});
   const tot=P.carries.reduce((t,c)=>t+c.amt,0),outT=P.out.reduce((t,o)=>t+o.owed,0);
   return reportDocHtml({docType:'Year-end snapshot',code:'YRS',title:'Year-end snapshot '+lbl,meta:'Prepared before the rollover · '+genMeta(),
     info:[['School year',lbl],['Students',String(P.moves.length)],['Balances carried','UGX '+fmt(tot)],['Events to archive',String(P.events.length)]],
     due:{label:'Unpaid balances (carried + leaving)',value:'UGX '+fmt(tot+outT)},
     sections:[
-      {heading:'In plain words',cols:[{h:'',w:1}],rows:[{cells:['At the end of '+lbl+', '+P.moves.filter(x=>x.kind==='promote').length+' students move up a class with the same Student ID, '+P.moves.filter(x=>x.kind==='graduate').length+' graduate and '+P.moves.filter(x=>x.kind==='leave').length+' leave after Year 11.']},
+      {heading:'In plain words',cols:[{h:'',w:1}],rows:[{cells:['At the end of '+lbl+', '+P.moves.filter(x=>x.kind==='promote').length+' students move up a class with the same Student ID, '+P.moves.filter(x=>x.kind==='graduate').length+' graduate, '+P.moves.filter(x=>x.kind==='leave').length+' leave the school and '+P.stay.length+' repeat their year.']},
         {cells:['Unpaid balances of students who move up (UGX '+fmt(tot)+') are carried to their new class. Students who graduate or leave keep their unpaid balances (UGX '+fmt(outT)+'). Nothing is forgiven or deleted.']}]},
       {heading:'Classes',cols:[{h:'Class now',w:.3},{h:'Students',w:.2,a:'r'},{h:'Goes to',w:.5}],rows:cls},
       {heading:'Balances carried to the new class',cols:[{h:'Student',w:.3},{h:'From → to',w:.25},{h:'Event',w:.27},{h:'Amount',w:.18,a:'r'}],
@@ -5114,7 +5118,7 @@ function roRender(B){
   if(!B)return;const master=level==='master',L=roLast(),P=roPlan(),lbl=ayLbl(P.from);
   const msg=RO.msg?`<p class="ro-msg ${RO.kind}" role="status">${esc(RO.msg)}</p>`:'';
   const y11=(rosterByCls['Year 11']||[]).map(r=>({r,sid:(LG.aliases['Year 11']||{})[r.k]||''})).filter(x=>x.sid).sort((a,b)=>a.r.n.localeCompare(b.r.n));
-  const dec=y11.filter(x=>RO.dec[x.sid]).length;
+  const dec=y11.filter(x=>RO.dec[x.sid]).length,seg3=(sid,opts)=>{const d=RO.dec[sid]||'up';return `<div class="seg small" role="group">${opts.map(([v,t])=>`<button type="button" data-rodec="${v}" data-sid="${esc(sid)}"${d===v?' class="on"':''} aria-pressed="${d===v}">${t}</button>`).join('')}</div>`};
   const last=L?`<div class="ro-card ok"><b>Last rollover: ${esc(ayLbl(L.from))} → ${esc(ayLbl(L.to))}</b><span class="mute">${esc(when(L.at))} · ${L.counts?L.counts.promote+' moved up, '+L.counts.graduate+' graduated, '+L.counts.leave+' left, '+L.counts.carried+' balances carried (UGX '+fmt(L.counts.carriedUgx||0)+')':''}</span>
       ${master?`<details class="ro-undo"><summary>Undo this rollover</summary><p class="mute">Only possible while nothing new has been recorded for the students who moved. Balances are carried back with matching notes; nothing is deleted.</p>
       ${(()=>{const is=roUndoIssues(L);return is.length?`<p class="ro-msg bad">Cannot undo automatically: ${esc(is.slice(0,3).join('; '))}. Restore from the backup file instead (ask for help).</p>`:`<label for="roWhy">Why are you undoing it?</label><input id="roWhy" maxlength="200" autocomplete="off" placeholder="e.g. Year 11 list was wrong"><label for="roUndoPhrase">Type UNDO ROLLOVER</label><input id="roUndoPhrase" autocomplete="off" autocapitalize="characters"><div class="acts" style="margin-top:10px"><button class="btn danger" type="button" data-ro="undo"${RO.busy?' disabled':''}>Undo rollover</button></div>`})()}</details>`:''}</div>`:'';
@@ -5131,10 +5135,13 @@ function roRender(B){
     <h3 class="ro-h">${master?'2. ':''}Year 11: IB1 or leaving?</h3>
     <p class="mute">Most Year 11 students are admitted to IB1; some leave. Nobody moves until every student is decided. ${dec} of ${y11.length} decided.</p>
     ${master&&y11.length?`<div class="acts" style="margin-bottom:8px"><button class="btn ghost" type="button" data-ro="restib1">Mark the rest as IB1</button>${dec?'<button class="btn ghost" type="button" data-ro="clear">Clear decisions</button>':''}</div>`:''}
-    <div class="ro-y11">${y11.length?y11.map(x=>{const d=RO.dec[x.sid]||'';return `<div class="ro-row"><span>${esc(x.r.n)}${x.r.s?` <small class="mute">· ${esc(x.r.s)}</small>`:''}</span>${master?`<div class="seg small" role="group" aria-label="${esc(x.r.n)}"><button type="button" data-rodec="ib1" data-sid="${esc(x.sid)}"${d==='ib1'?' class="on"':''} aria-pressed="${d==='ib1'}">IB1</button><button type="button" data-rodec="leave" data-sid="${esc(x.sid)}"${d==='leave'?' class="on"':''} aria-pressed="${d==='leave'}">Leaving</button></div>`:`<small class="mute">${d==='ib1'?'IB1':d==='leave'?'Leaving':'Not decided'}</small>`}</div>`}).join(''):'<p class="mute">No Year 11 students.</p>'}</div>
+    <div class="ro-y11">${y11.length?y11.map(x=>{const d=RO.dec[x.sid]||'';return `<div class="ro-row"><span>${esc(x.r.n)}${x.r.s?` <small class="mute">· ${esc(x.r.s)}</small>`:''}</span>${master?seg3(x.sid,[['ib1','IB1'],['leave','Leaving'],['stay','Repeats']]):`<small class="mute">${d==='ib1'?'IB1':d==='leave'?'Leaving':d==='stay'?'Repeats Year 11':'Not decided'}</small>`}</div>`}).join(''):'<p class="mute">No Year 11 students.</p>'}</div>
     <h3 class="ro-h">${master?'3. ':''}Preview — nothing has changed yet</h3>
-    <div class="ro-tbl">${CLASSES.map(c=>{const Lc=P.moves.filter(x=>x.fromCls===c),u=P.undecided.filter(x=>x.r.c===c).length;
-      return `<div class="ro-row"><span><b>${esc(c)}</b> <small class="mute">${Lc.length+u} student${Lc.length+u===1?'':'s'}</small></span><span>${c==='IB2'?'Graduate → Archive':c==='Year 11'?`${Lc.filter(x=>x.toCls).length} → IB1 · ${Lc.filter(x=>x.kind==='leave').length} leaving${u?' · '+u+' undecided':''}`:'→ '+esc(RO_NEXT[c])+(SPL_CLS(RO_NEXT[c])?' <small class="mute">(no section until the school assigns one)</small>':'')}</span></div>`}).join('')}</div>
+    <div class="ro-tbl">${CLASSES.map(c=>{const Lc=P.moves.filter(x=>x.fromCls===c),u=P.undecided.filter(x=>x.r.c===c).length,st=P.stay.filter(x=>x.r.c===c).length,lv=Lc.filter(x=>x.kind==='leave').length,ex=(lv?' · '+lv+' leaving':'')+(st?' · '+st+' repeating':'');
+      return `<div class="ro-row"><span><b>${esc(c)}</b> <small class="mute">${Lc.length+u+st} student${Lc.length+u+st===1?'':'s'}</small></span><span>${c==='IB2'?Lc.filter(x=>x.kind==='graduate').length+' graduate → Archive'+ex:c==='Year 11'?`${Lc.filter(x=>x.toCls).length} → IB1${ex}${u?' · '+u+' undecided':''}`:Lc.filter(x=>x.toCls).length+' → '+esc(RO_NEXT[c])+ex+(SPL_CLS(RO_NEXT[c])?' <small class="mute">(no section until the school assigns one)</small>':'')}</span></div>`}).join('')}</div>
+    <details class="ro-det" data-k="ex"><summary>Students leaving or repeating a year${P.stay.length+P.moves.filter(x=>x.kind==='leave').length?' ('+(P.stay.length+P.moves.filter(x=>x.kind==='leave').length)+')':''}</summary><p class="mute">Everyone moves up by default. Change a student here if they are leaving the school or repeating their year. Year 11 is decided above.</p>
+      ${CLASSES.filter(c=>c!=='Year 11').map(c=>{const L=(rosterByCls[c]||[]).map(r=>({r,sid:(LG.aliases[c]||{})[r.k]||''})).filter(x=>x.sid).sort((a,b)=>a.r.n.localeCompare(b.r.n));if(!L.length)return '';
+        return `<details class="ro-det" data-k="${esc(c)}"><summary>${esc(c)} (${L.length})</summary>${L.map(x=>`<div class="ro-row"><span>${esc(x.r.n)}${x.r.s?` <small class="mute">· ${esc(x.r.s)}</small>`:''}</span>${master?seg3(x.sid,c==='IB2'?[['up','Graduates'],['stay','Repeats IB2']]:[['up','Moves up'],['stay','Repeats'],['leave','Leaving']]):`<small class="mute">${RO.dec[x.sid]==='stay'?'Repeats':RO.dec[x.sid]==='leave'?'Leaving':c==='IB2'?'Graduates':'Moves up'}</small>`}</div>`).join('')}</details>`}).join('')}</details>
     <div class="ro-sum">
       <div><b>${P.carries.length}</b><span>balance${P.carries.length===1?'':'s'} carried · UGX ${fmt(P.carries.reduce((t,c)=>t+c.amt,0))}</span></div>
       <div><b>${P.out.length}</b><span>leaving with balances · UGX ${fmt(P.out.reduce((t,o)=>t+o.owed,0))} (kept, not forgiven)</span></div>
@@ -5155,12 +5162,14 @@ function roRender(B){
 document.addEventListener('click',e=>{
   const t=e.target.closest&&e.target.closest('#roBox [data-ro],#roBox [data-rodec],#roBox [data-roy]');if(!t)return;
   if(t.dataset.roy){if(level!=='master'||RO.year)return;RO.from=Number(t.dataset.roy);roRender($('sbody'));return}
-  if(t.dataset.rodec){if(level!=='master')return;const s=t.dataset.sid;RO.dec[s]=RO.dec[s]===t.dataset.rodec?'':t.dataset.rodec;if(!RO.dec[s])delete RO.dec[s];roSaveDec();roRender($('sbody'));return}
+  if(t.dataset.rodec){if(level!=='master')return;const s=t.dataset.sid,v=t.dataset.rodec,open=[...document.querySelectorAll('#roBox details[open][data-k]')].map(d=>d.dataset.k),y=($('sbody')||{}).scrollTop;
+    if(v==='up'||RO.dec[s]===v)delete RO.dec[s];else RO.dec[s]=v;roSaveDec();roRender($('sbody'));
+    document.querySelectorAll('#roBox details[data-k]').forEach(d=>{if(open.includes(d.dataset.k))d.open=true});return}
   const a=t.dataset.ro;
   if(a==='ack'){RO.ack=t.checked;roRender($('sbody'));return}
   if(a==='bak')return roBackup();
   if(a==='restib1'){(rosterByCls['Year 11']||[]).forEach(r=>{const s=(LG.aliases['Year 11']||{})[r.k];if(s&&!RO.dec[s])RO.dec[s]='ib1'});roSaveDec();roRender($('sbody'));return}
-  if(a==='clear'){RO.dec={};roSaveDec();roRender($('sbody'));return}
+  if(a==='clear'){(rosterByCls['Year 11']||[]).forEach(r=>{const s=(LG.aliases['Year 11']||{})[r.k];if(s)delete RO.dec[s]});roSaveDec();roRender($('sbody'));return}
   if(a==='pdf'){const P=roPlan();downloadReport(roSnapSpec(P),'AKIBA-year-end-snapshot-'+ayLbl(P.from).replace('–','-'),'Downloaded year-end snapshot','Year-end rollover').catch(x=>alert('Could not create the PDF: '+x.message));return}
   if(a==='go')return roCommit();
   if(a==='undo')return roUndo();
