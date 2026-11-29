@@ -443,7 +443,7 @@ mark.chq{background:rgba(58,171,162,.28);color:inherit;border-radius:3px;padding
 /* ── Student panel performance ──────────────────── */
 #cls details{contain:layout style}
 .srow{will-change:auto}
-details[open] summary~*{animation:detailFade .18s ease-out}
+html:not(.det-js) details[open] summary~*{animation:detailFade .18s ease-out}
 @keyframes detailFade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 
 /* ── Card entrance (first load only — see body.boot-anim toggle in JS;
@@ -901,6 +901,12 @@ body.gs-lock{overflow:hidden}
 .nav-a:active svg,#tabbar a:active svg,#tabbar button:active svg{transform:scale(.88);transition-duration:.08s}
 details>summary{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.btn:active,.nt-btn:active,.bell:active,.seg button:active,.hm-rng button:active,.chips .btn:active,.csel-trigger:active,.v2row:active,.srow:active,.vt-ent:active,.lg2>summary:active,.gs-o:active,.bell-i:active,.nav-a:active svg,#tabbar a:active svg,#tabbar button:active svg{transform:none}.csel-dropdown:not([hidden]){animation:none}}
+/* ── G5 held icons + line icons ── */
+.nav-a.holding>svg,.bell.holding>svg,.gs-trig.holding>svg,#chatBack.holding>svg,#chatClose.holding>svg{transform:translate(var(--hx,0),var(--hy,0)) scale(var(--sx,1),var(--sy,1))!important;transition:transform .22s cubic-bezier(.34,1.5,.64,1)!important}
+.bell>svg,.gs-trig>svg,#chatBack>svg,#chatClose>svg{transition:transform .3s cubic-bezier(.34,1.5,.64,1)}
+svg.li{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+#chatBack{display:grid;place-items:center;min-width:44px;min-height:44px}
+#chatClose svg.li{width:18px;height:18px}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -1234,10 +1240,10 @@ details>summary{cursor:pointer}
 <div id="chatWrap" hidden>
   <div id="chatPanel" hidden>
     <div id="chatHead">
-      <button id="chatBack" type="button" aria-label="Back to all chats">←</button>
+      <button id="chatBack" type="button" aria-label="Back to all chats"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
       <span style="display:flex;align-items:center;flex:none"><span class="hico"><svg class="msgico" viewBox="0 0 56 56" aria-hidden="true"><defs><linearGradient id="mg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d9bb6e"/><stop offset="100%" stop-color="#8a6a22"/></linearGradient></defs><circle cx="28" cy="28" r="28" fill="url(#mg2)"/><rect x="14" y="15" width="28" height="20" rx="10" fill="rgba(255,255,255,.95)"/><path d="M21 34.2 L18.3 42 Q17.7 43.7 19.2 42.7 L29 34.2 Z" fill="rgba(255,255,255,.95)"/></svg></span><span id="chatHeadAvatar" hidden></span><button type="button" id="chatHeadInfo" style="display:flex;flex-direction:column;line-height:1.2;margin-left:2px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer"><span id="chatHeadTitle">Messages</span><span id="chatSub"></span></button></span>
       <select id="chatTo" aria-label="Send to" style="display:none"></select>
-      <button class="btn ghost" id="chatClose" style="padding:4px 10px;font-size:13px;flex:none;margin-left:auto">✕</button>
+      <button class="btn ghost" id="chatClose" type="button" aria-label="Close chat" style="padding:4px 10px;flex:none;margin-left:auto;min-width:44px;min-height:44px"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
     </div>
     <div id="chatSearchWrap">
       <div id="chatSearchBox">
@@ -2309,7 +2315,7 @@ function renderChatList(){
     const preview=lm?((lm.fromId===me.id?'You: ':'')+mark(lm.msg,q)):'<span class="mute">No messages yet</span>';
     const tm=lm?new Date(lm.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
     const un=unreadByContact[r.id]||0;
-    return `<button class="chatrow" type="button" data-cid="${esc(r.id)}"><span class="cav" style="background:${r.everyone?'var(--accent)':avatarColor(r.id)}" data-${r.everyone?'group':'person'}="${esc(r.id)}">${r.everyone?'👥':avatarInner(r,r.name,r.id)}</span><span class="crow-mid"><span class="crow-name">${mark(r.name,q)}</span><span class="crow-prev">${preview}</span></span><span class="crow-side">${tm?`<span class="crow-tm">${tm}</span>`:''}${un?`<span class="crow-badge">${un}</span>`:''}</span></button>`;
+    return `<button class="chatrow" type="button" data-cid="${esc(r.id)}"><span class="cav" style="background:${r.everyone?'var(--accent)':avatarColor(r.id)}" data-${r.everyone?'group':'person'}="${esc(r.id)}">${r.everyone?'<svg class="li" viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px">'+ICONS.students+'</svg>':avatarInner(r,r.name,r.id)}</span><span class="crow-mid"><span class="crow-name">${mark(r.name,q)}</span><span class="crow-prev">${preview}</span></span><span class="crow-side">${tm?`<span class="crow-tm">${tm}</span>`:''}${un?`<span class="crow-badge">${un}</span>`:''}</span></button>`;
   }).join('')||'<p class="mute" style="text-align:center;padding:24px 14px">No one else on the team yet.</p>';
 }
 function openContact(id){
@@ -2322,7 +2328,7 @@ function openContact(id){
   $('chatHeadTitle').textContent=id?(a?a.name:'Chat'):'Team broadcast';
   const av=$('chatHeadAvatar');
   av.style.background=id?avatarColor(id):'var(--accent)';
-  av.innerHTML=id?avatarInner(a,a?a.name:'',id):'👥';
+  av.innerHTML=id?avatarInner(a,a?a.name:'',id):'<svg class="li" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;color:var(--on,#fff)">'+ICONS.students+'</svg>';
   av.hidden=false;$('chatHead').querySelector('.hico').hidden=true;
   if(id&&presence[id]){
     curSubStatus={cls:presence[id].online?'':'offline',text:presence[id].online?'Active now':'Active '+ago(presence[id].seen),show:true};
@@ -2520,17 +2526,19 @@ function view(v){['login','boot','admin','dash'].forEach(x=>$(x).hidden=x!==v);d
 
 // ── G1 navigation: one route per primary view (#/home, #/events …), browser Back works ──
 const ICONS={
-  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-  events:'<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
-  contributions:'<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10.5h19M6.5 15h4"/>',
+  home:'<path d="M4 10.4 12 4l8 6.4V18.5a2 2 0 0 1-2 2h-3.5v-5a1.5 1.5 0 0 0-1.5-1.5h-2A1.5 1.5 0 0 0 9.5 15.5v5H6a2 2 0 0 1-2-2z"/>',
+  events:'<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  contributions:'<rect x="2.75" y="5.75" width="18.5" height="12.5" rx="3.5"/><path d="M2.75 10h18.5M7 14.5h3.5"/>',
   students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>',
-  activity:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  activity:'<path d="M3 12.5h3.5l2.5-6 4.5 11.5 2.5-5.5H21"/>',
   team:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.7 3.4-5.7 7-5.7s6.3 2 7 5.7"/>',
-  chat:'<path d="M4 5h16v11H9l-5 4z"/>',
-  vault:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V7M15.5 12H17"/>',
+  chat:'<path d="M7 4h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-4 3.5V17a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/>',
+  vault:'<rect x="3" y="4" width="18" height="15.5" rx="3.5"/><circle cx="12" cy="11.75" r="3.5"/><path d="M12 8.25V6.5M15.5 11.75h1.75M7 19.5V21M17 19.5V21"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
   balances:'<path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0zM8 21h8"/>',
-  archive:'<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
+  archive:'<rect x="3" y="4" width="18" height="5" rx="2"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
+  back:'<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+  close:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
 const PAGES={balances:'Balances',archive:'Archive',chat:'Chat',home:'Dashboard',events:'Events',contributions:'Contributions',students:'Students',activity:'Activity',team:'Team',vault:'Vault',settings:'Settings'};
@@ -4728,6 +4736,32 @@ document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.matches||!t.m
     t.setAttribute('enterkeyhint',t.tagName==='TEXTAREA'?'enter':t.type==='search'?'search':(i>=0&&i<ins.length-1?'next':'done'))}
   if(KB_COARSE)setTimeout(()=>kbReveal(t),320)});
 
+// ── G5 Hold and expand motion ──
+// Holding a navigation/tool icon makes the icon (never its label) lean very slightly toward your finger; it settles
+// back on release. It is decoration only: the tap still does what it always did. Sections (details) open and close
+// with a gentle spring that can be reversed mid-way. Reduced-motion turns both off.
+const MO_RED=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+let HOLD=null;
+function holdEnd(){if(!HOLD)return;clearTimeout(HOLD.t);HOLD.el.classList.remove('holding');HOLD=null}
+document.addEventListener('pointerdown',e=>{holdEnd();if(MO_RED()||e.button>0)return;const el=e.target.closest&&e.target.closest('.nav-a,.bell,.gs-trig,#chatBack,#chatClose');if(!el||!el.querySelector('svg'))return;
+  const x0=e.clientX,y0=e.clientY;HOLD={el,x0,y0,t:setTimeout(()=>{if(!HOLD||HOLD.el!==el)return;const r=el.querySelector('svg').getBoundingClientRect(),dx=x0-(r.left+r.width/2),dy=y0-(r.top+r.height/2),d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,ax=Math.abs(ux)>=Math.abs(uy);
+    el.style.setProperty('--hx',(ux*Math.min(2,d/6)).toFixed(2)+'px');el.style.setProperty('--hy',(uy*Math.min(2,d/6)).toFixed(2)+'px');
+    el.style.setProperty('--sx',ax?'1.03':'1.01');el.style.setProperty('--sy',ax?'1.01':'1.03');el.classList.add('holding')},320)}},{passive:true});
+document.addEventListener('pointermove',e=>{if(HOLD&&Math.hypot(e.clientX-HOLD.x0,e.clientY-HOLD.y0)>10)holdEnd()},{passive:true});
+['pointerup','pointercancel','scroll','blur'].forEach(n=>addEventListener(n,holdEnd,{passive:true,capture:true}));
+const DET_SPRING=(()=>{const w=Math.sqrt(300),z=30/(2*w),wd=w*Math.sqrt(1-z*z),T=.42,p=[];for(let i=0;i<=24;i++){const t=T*i/24;p.push((1-Math.exp(-z*w*t)*(Math.cos(wd*t)+z*w/wd*Math.sin(wd*t))).toFixed(4))}p[24]='1';
+  try{return CSS.supports('animation-timing-function','linear(0, 1)')?{e:'linear('+p.join(',')+')',d:420}:{e:'cubic-bezier(.3,1.25,.5,1)',d:320}}catch(x){return{e:'ease-out',d:240}}})();
+document.documentElement.classList.add('det-js');
+document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('summary');if(!s||e.defaultPrevented)return;const d=s.parentElement;if(!d||d.tagName!=='DETAILS'||MO_RED()||!d.animate)return;
+  if(e.target.closest('a,button,input,select,textarea,label')&&e.target.closest('a,button,input,select,textarea,label')!==s)return;
+  const kids=[...d.children].filter(c=>c!==s);if(!kids.length)return;e.preventDefault();
+  (d._an||[]).forEach(a=>a.cancel());
+  const opening=!d.open||d._closing;d._closing=false;
+  if(opening){d.open=true;d._an=kids.flatMap(k=>[k.animate([{transform:'translateY(-6px) scale(.985)'},{transform:'none'}],{duration:DET_SPRING.d,easing:DET_SPRING.e,fill:'none'}),k.animate([{opacity:0},{opacity:1}],{duration:150,easing:'ease-out'})])}
+  else{d._closing=true;d._an=kids.flatMap(k=>[k.animate([{transform:'none'},{transform:'translateY(-4px) scale(.99)'}],{duration:150,easing:'ease-in',fill:'forwards'}),k.animate([{opacity:1},{opacity:0}],{duration:150,easing:'ease-in',fill:'forwards'})]);
+    d._an[0].onfinish=()=>{if(!d._closing)return;d._closing=false;d.open=false;(d._an||[]).forEach(a=>a.cancel());d._an=[]}}
+});
+
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
   const sel=$('stuCls'),cls=level==='rep'?[me.cls]:CLASSES,keep=sel.value;
@@ -5987,7 +6021,7 @@ function openGroupInfo(){
   m.innerHTML=`<div class="profile-card" role="dialog" aria-modal="true" aria-label="Team broadcast info">
     <button id="sx" class="profile-close" type="button" aria-label="Close">×</button>
     <div class="profile-identity">
-      <div class="pav-lg" style="background:var(--accent);font-size:30px">👥</div>
+      <div class="pav-lg" style="background:var(--accent);color:var(--on,#fff)"><svg class="li" viewBox="0 0 24 24" aria-hidden="true" style="width:34px;height:34px">${ICONS.students}</svg></div>
       <h2 class="profile-name">Team broadcast</h2>
       <p class="profile-role">${all.length} member${all.length===1?'':'s'} · Master admins, admins and class reps</p>
     </div>
