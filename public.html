@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AKIBA · Public treasury summary</title>
+<meta name="description" content="AKHS Student Council treasury: event totals and progress. No names, no individual payments.">
+<meta name="theme-color" content="#f7f6f3">
+<style>
+/* AKIBA public summary — totals only. System fonts, no libraries, no images. */
+:root{color-scheme:light;--bg:#f7f6f3;--card:#fff;--panel:#f2f0eb;--ink:#1a1814;--mute:#5c584f;--line:#e3dfd6;--gold:#a9822f;--soft:#f4eddc;--bad:#b42318}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#11100e;--card:#1a1916;--panel:#22201c;--ink:#f3f0e8;--mute:#b1ab9e;--line:#34312a;--gold:#d4b25e;--soft:rgba(212,178,94,.16);--bad:#f28b82}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--gold);padding-bottom:14px;margin-bottom:16px}
+.brand{font-weight:800;letter-spacing:.2em;font-size:22px;margin:0}
+.sub{margin:2px 0 0;color:var(--mute);font-size:14px}
+.health{font-size:14px;color:var(--mute);margin:0 0 18px;padding:10px 14px;border-radius:12px;background:var(--panel)}
+.health.warn{color:var(--ink);background:var(--soft)}
+h2{font-size:18px;margin:26px 0 10px}
+.ev{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 12px}
+.ev h3{margin:0;font-size:18px;line-height:1.3}
+.when{margin:2px 0 10px;color:var(--mute);font-size:14px}
+.big{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:0}
+.big b{font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.bar{height:10px;border-radius:99px;background:var(--panel);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.meta{margin:0;color:var(--mute);font-size:14px}
+.cats{list-style:none;padding:0;margin:12px 0 0;border-top:1px solid var(--line)}
+.cats li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cats li span:last-child{color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}
+.hist{font-size:14px;color:var(--mute);padding-left:18px}
+.hist li{margin:6px 0}
+footer{margin-top:30px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}
+a{color:var(--ink)}
+.empty{color:var(--mute)}
+.tog{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+/* assembly display: large type for a projector */
+body.show main{max-width:1200px}body.show .ev h3{font-size:30px}body.show .big b{font-size:44px}body.show .bar{height:18px}body.show .meta,body.show .cats li,body.show .when{font-size:20px}body.show .hist,body.show footer{display:none}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><p class="brand">AKIBA</p><p class="sub">AKHS Student Council · Treasury · Public summary</p></div>
+  <button class="tog" type="button" id="tog">Assembly view</button>
+</header>
+<noscript><p class="health warn">This page needs JavaScript switched on to load the latest published figures.</p></noscript>
+<p class="health" id="health" role="status">Loading the latest published figures…</p>
+<div id="out"></div>
+<footer>
+  This page shows <b>totals only</b>, as published by the Student Council treasury. It never shows names, who has or has not paid, class rankings or bank details.
+  Visits are counted anonymously (time of day and device type only).
+</footer>
+</main>
+<script>
+(function(){
+  var DB='https://treasury-52334-default-rtdb.europe-west1.firebasedatabase.app';
+  var $=function(id){return document.getElementById(id)};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var fmt=function(n){return Math.round(Number(n)||0).toLocaleString('en-US')};
+  var dt=function(s){if(!s)return '';var p=String(s).split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);return d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})};
+  var dtt=function(t){return new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+  function card(e){
+    var pct=e.target?Math.min(100,Math.round(e.collected/e.target*100)):0,w=[];
+    if(e.date)w.push((e.status==='done'?'Held ':'Event date ')+dt(e.date));
+    if(e.deadline&&e.status!=='done')w.push('Pay by '+dt(e.deadline));
+    var h='<article class="ev"><h3>'+esc(e.name)+'</h3>'+(w.length?'<p class="when">'+esc(w.join(' · '))+'</p>':'');
+    if(e.status!=='upcoming'||e.collected){
+      h+='<p class="big"><b>UGX '+fmt(e.collected)+'</b><span class="meta">'+(e.target?'collected of UGX '+fmt(e.target)+' ('+pct+'%)':'collected')+'</span></p>';
+      if(e.target)h+='<div class="bar" role="img" aria-label="'+pct+'% of the target collected"><i style="width:'+pct+'%"></i></div>';
+      if(e.total)h+='<p class="meta">'+fmt(e.full)+' of '+fmt(e.total)+' students fully recorded</p>';
+    }else if(e.target)h+='<p class="big"><b>UGX '+fmt(e.target)+'</b><span class="meta">target</span></p>';
+    var c=e.cats||[];if(c.length){h+='<ul class="cats" aria-label="Where the money goes">';for(var i=0;i<c.length;i++){var cc=c[i];if(!cc)continue;h+='<li><span>'+esc(cc.n)+'</span><span>'+(+cc.p).toFixed(0)+'%'+(e.target?' · UGX '+fmt(e.target*cc.p/100):'')+'</span></li>'}h+='</ul>'}
+    return h+'</article>';
+  }
+  function draw(snap,hist,fresh){
+    var evs=snap&&snap.events?Object.keys(snap.events).map(function(k){return snap.events[k]}):[],out='';
+    var groups=[['collecting','Collecting now'],['upcoming','Coming up'],['done','Completed']];
+    for(var g=0;g<groups.length;g++){var l=evs.filter(function(e){return e.status===groups[g][0]});if(l.length){out+='<h2>'+groups[g][1]+'</h2>';for(var i=0;i<l.length;i++)out+=card(l[i])}}
+    if(!evs.length)out='<p class="empty">Nothing has been published yet.</p>';
+    var hs=hist?Object.keys(hist).map(function(k){return hist[k]}).filter(Boolean).sort(function(a,b){return b.at-a.at}).slice(0,8):[];
+    if(hs.length){out+='<h2>Publication history</h2><ul class="hist">';for(var j=0;j<hs.length;j++)out+='<li>'+esc(dtt(hs[j].at))+(hs[j].changes?' — '+esc(hs[j].changes):'')+'</li>';out+='</ul>'}
+    $('out').innerHTML=out;
+    var hl=$('health');
+    if(snap&&snap.at){hl.className='health'+(fresh?'':' warn');hl.textContent=fresh?'Figures published on '+dtt(snap.at)+'.':'Could not reach the server just now. Showing the figures published on '+dtt(snap.at)+'.'}
+    else{hl.className='health warn';hl.textContent=fresh?'Nothing has been published yet.':'Could not reach the server, and there is nothing saved on this device yet. Please try again later.'}
+  }
+  function get(p){return fetch(DB+p+'.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+  var cached=null;try{cached=JSON.parse(localStorage.getItem('akiba.pub')||'null')}catch(e){}
+  if(cached)draw(cached.snap,cached.hist,false);
+  Promise.all([get('/site/snap'),get('/site/history')]).then(function(r){draw(r[0],r[1],true);try{localStorage.setItem('akiba.pub',JSON.stringify({snap:r[0],hist:r[1]}))}catch(e){}})
+    .catch(function(){draw(cached&&cached.snap,cached&&cached.hist,false)});
+  // anonymous visit count: day, hour and device type only
+  try{
+    var d=new Date(),day=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),hr=('0'+d.getHours()).slice(-2);
+    var w=Math.min(screen.width||innerWidth,innerWidth),dev=w<600?'phone':w<1024?'tablet':'desktop',INC={'.sv':{increment:1}},body={views:INC};
+    body['hours/'+hr]=INC;body['dev/'+dev]=INC;
+    var seen=false;try{seen=localStorage.getItem('akiba.pub.day')===day;localStorage.setItem('akiba.pub.day',day)}catch(e){}
+    if(!seen)body.sessions=INC;
+    fetch(DB+'/site/stats/days/'+day+'.json',{method:'PATCH',body:JSON.stringify(body),keepalive:true}).catch(function(){});
+  }catch(e){}
+  $('tog').onclick=function(){document.body.classList.toggle('show');this.textContent=document.body.classList.contains('show')?'Normal view':'Assembly view'};
+  if(/[?&]display=1/.test(location.search)){document.body.classList.add('show');$('tog').textContent='Normal view'}
+})();
+</script>
+</body>
+</html>

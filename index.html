@@ -819,6 +819,7 @@ body.boot-anim #pgHome .card{animation:none}
 .ap-card{margin-bottom:16px}.ap-card h2 .badge{vertical-align:middle}.ap-scope{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:8px 0}.ap-scope small{color:var(--mute)}.ap-body p{margin:0 0 8px}
 .ap-cfg-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,200px);gap:8px 12px;align-items:center;margin-top:10px}.ap-cfg-g label{margin:0;font-size:14px}
 @media(max-width:560px){.ap-cfg-g{grid-template-columns:minmax(0,1fr)}}
+.pub-prev{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0}.pub-prev table{width:100%;border-collapse:collapse;font-size:13px}.pub-prev th,.pub-prev td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.pub-prev .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ap-hist{margin-top:10px}.ap-hist summary{cursor:pointer;color:var(--mute)}.now.ap{background:var(--accentsoft);color:var(--ink)}
 .rc-link{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}.rc-btn{font-variant-numeric:tabular-nums;font-size:13px}
 .vt-req,.vt-ent{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
@@ -873,6 +874,7 @@ body.boot-anim #pgHome .card{animation:none}
     <label class="show"><input type="checkbox" id="showpw"> Show password</label>
     <p id="err" class="err" role="alert"></p>
     <button class="btn" id="go" style="width:100%">Enter</button>
+    <p class="mute" style="text-align:center;margin:14px 0 0;font-size:14px"><a href="public.html">See the public treasury summary</a> — no sign-in needed</p>
   </div>
 </section>
 
@@ -1647,7 +1649,7 @@ function stopSession(){
   // Screen memory belongs to the account that was using it: close Settings and forget
   // the tab, sub-tab, chat view, search and unsent chat drafts so the next account
   // to sign in on this device starts clean and never inherits them.
-  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();resetVault();resetReceipts();resetApprovals();v2Open=null;
+  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();resetVault();resetReceipts();resetApprovals();resetSite();v2Open=null;
   sTab='me';notifSub='prefs';chatView='list';chatSearchQ='';chatDrafts={};
   idsUI.status=null;idsUI.preview=null;idsUI.msg='';idsUI.kind='';idsUI.result=null;idsUI.busy=false;idsUI.fpVal='';idsUI.phraseVal='';idsUI.undoVal='';
 }
@@ -1710,7 +1712,7 @@ function startSession(uid,p){
     bind('treasury/roster/'+c,v=>{setRoster(c,v);drawAll()});
     bind('treasury/contribs/'+c,v=>{setContribs(c,v);drawAll()});
   });
-  bindLedger();bindVault();bindReceipts();bindApprovals();
+  bindLedger();bindVault();bindReceipts();bindApprovals();bindSite();
   if(level==='master'||level==='admin'){
     bind('presence',v=>{presence=v||{};drawPeople()});
     bootWait.add('log');unsubs.push(onValue(query(ref(db,'treasury/log'),limitToLast(500)),
@@ -2681,7 +2683,7 @@ function drawHomeNow(){
   let recent='';
   if(a){const L=Object.values(logRaw).filter(l=>l&&(l.role!=='file'||level==='master')).sort((x,y)=>(Date.parse(y.time)||0)-(Date.parse(x.time)||0)).slice(0,6);
     recent=`<div class="card recent"><h2>Recent changes</h2>${L.length?'<ul>'+L.map(l=>`<li><b>${esc(l.who||'')}</b> · ${esc(l.action||'')}${l.event?' · '+esc(l.event):''}${l.summary?'<br><span class="mute">'+esc(l.summary)+'</span>':''}<br><span class="mute">${esc(when(Date.parse(l.time)||0))}</span></li>`).join('')+'</ul>':'<p class="mute">No changes recorded yet.</p>'}<div class="acts"><a class="btn ghost" href="#/activity">All activity</a></div></div>`}
-  hmPut('hmSide',side+recent);
+  hmPut('hmSide',side+recent+(a?pubCardHtml():''));
 }
 $('pgHome').addEventListener('click',e=>{
   const r=e.target.closest('[data-hmr]');if(r){hmRange=r.dataset.hmr;document.querySelectorAll('#pgHome [data-hmr]').forEach(b=>{const on=b===r;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});hmChart(hmSeries(),!vtSkip());return}
@@ -4167,6 +4169,63 @@ document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-apgo]');if(g){g.disabled=true;await gatedDownload(g.dataset.apgo,g.dataset.ref);g.disabled=false}
 });
 
+// ── G4 Public page: the master publishes event totals to site/snap (an allowlist the rules enforce) ──
+// public.html reads only that summary. Nothing reaches the public page until the master presses Publish.
+const PUB={snap:null,hist:{},stats:{},loaded:false};
+function bindSite(){
+  if(!isStaffAdmin())return;
+  bind('site/snap',v=>{PUB.snap=v||null;PUB.loaded=true;if(curPage==='home')drawHome()});
+  bind('site/history',v=>{PUB.hist=v||{};if(curPage==='home')drawHome()});
+  bind('site/stats/days',v=>{PUB.stats=v||{};if(curPage==='home')drawHome()});
+}
+function resetSite(){PUB.snap=null;PUB.hist={};PUB.stats={};PUB.loaded=false}
+const pubUrl=()=>new URL('public.html',location.href.split('#')[0]).href;
+// what would be published now: totals only, events that students can see
+function pubBuild(){
+  const evs={},t0=today();
+  events.filter(e=>!e.archived&&e.vis&&e.vis.student&&e.stage!=='draft').forEach(e=>{
+    const d=isV2(e)?v2Summary(e):sheetData(e),tot=Math.round(d.tot||0);
+    const status=e.stage==='done'?'done':(e.date&&e.date>t0&&!tot?'upcoming':'collecting');
+    const o={name:String(e.name||'Event').slice(0,80),status,date:/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')?e.date:'',deadline:/^\d{4}-\d{2}-\d{2}$/.test(e.deadline||'')?e.deadline:'',
+      target:Math.max(0,Math.round(d.effectiveTarget||e.budget||0)),collected:Math.max(0,tot),cats:(e.cats||[]).filter(c=>c&&c.n).map(c=>({n:String(c.n).slice(0,40),p:Math.max(0,Math.min(100,Math.round((+c.p||0)*10)/10))}))};
+    if(d.stN>=10){o.full=Math.min(d.full,d.stN);o.total=d.stN} // small groups never show counts
+    evs[e.id]=o;
+  });
+  return evs;
+}
+function pubChanges(prev,next){
+  const p=(prev&&prev.events)||{},out=[];
+  Object.entries(next).forEach(([k,e])=>{const o=p[k];if(!o)out.push(e.name+' added');else{if(o.collected!==e.collected)out.push(e.name+': collected '+fmt(o.collected)+' → '+fmt(e.collected));if(o.target!==e.target)out.push(e.name+': target '+fmt(o.target)+' → '+fmt(e.target));if(o.status!==e.status)out.push(e.name+' now '+({collecting:'collecting',upcoming:'coming up',done:'completed'}[e.status]))}});
+  Object.entries(p).forEach(([k,e])=>{if(!next[k])out.push(e.name+' removed')});
+  return out.join('; ').slice(0,1500)||'No changes to the figures';
+}
+async function pubPublish(){
+  const next=pubBuild(),list=Object.values(next);
+  const rows=list.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc({collecting:'Collecting',upcoming:'Coming up',done:'Completed'}[e.status])}</td><td class="num">UGX ${fmt(e.collected)}${e.target?' / '+fmt(e.target):''}</td><td class="num">${e.total?e.full+' of '+e.total:'—'}</td></tr>`).join('');
+  const d=await apDialog('Publish to the public page?',`<p>Anyone with the link will see exactly this — totals only, no names:</p>${list.length?`<div class="pub-prev"><table><thead><tr><th>Event</th><th>Status</th><th>Collected / target</th><th>Fully recorded</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p><b>No events are visible to students</b>, so the page will say nothing has been published.</p>'}<p>Changes since last time: ${esc(pubChanges(PUB.snap,next))}.</p><p>Only events with “Students” switched on under Visibility are included. Participation counts are left out for events with fewer than 10 students.</p>`,[['no','Cancel'],['ok','Publish',1]]);
+  if(d.v!=='ok')return;
+  const hid=push(ref(db,'site/history')).key,m={};
+  m['site/snap']={at:serverTimestamp(),by:me.id,...(list.length?{events:next}:{})};
+  m['site/history/'+hid]={at:serverTimestamp(),by:me.id,events:list.length,changes:pubChanges(PUB.snap,next)};
+  try{await update(ref(db),m)}catch(e){await apDialog('Could not publish',`<p>${esc(e.message)}</p>`,[['no','Close',1]])}
+}
+function pubCardHtml(){
+  const s=PUB.snap,days=PUB.stats||{},k=n=>{const d=new Date(Date.now()-n*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+  const last7=[0,1,2,3,4,5,6].map(k).map(x=>days[x]||{}),sum=f=>last7.reduce((t,x)=>t+(Number(x[f])||0),0),td=days[k(0)]||{};
+  const hours={},dev={};last7.forEach(x=>{Object.entries(x.hours||{}).forEach(([h,n])=>hours[h]=(hours[h]||0)+n);Object.entries(x.dev||{}).forEach(([d,n])=>dev[d]=(dev[d]||0)+n)});
+  const peak=Object.entries(hours).sort((a,b)=>b[1]-a[1])[0],devT=Object.values(dev).reduce((a,b)=>a+b,0);
+  const stale=s&&pubChanges(s,pubBuild())!=='No changes to the figures';
+  return `<div class="card pub-card"><h2>Public page</h2>
+    <div class="hm-row"><span>Last published</span><b>${s&&s.at?esc(when(s.at)):'Never'}</b></div>
+    ${s?`<div class="hm-row${stale?' warn':''}"><span>Figures now</span><b>${stale?'Changed since publishing':'Up to date'}</b></div>`:''}
+    <div class="hm-row"><span>Visits today</span><b>${fmt(td.views||0)} views · ${fmt(td.sessions||0)} visitors</b></div>
+    <div class="hm-row"><span>Last 7 days</span><b>${fmt(sum('views'))} views · ${fmt(sum('sessions'))} visitors</b></div>
+    ${peak?`<div class="hm-row"><span>Busiest time</span><b>${esc(peak[0])}:00–${esc(String((+peak[0]+1)%24).padStart(2,'0'))}:00</b></div>`:''}
+    ${devT?`<div class="hm-row"><span>Devices</span><b>${['phone','tablet','desktop'].filter(d=>dev[d]).map(d=>Math.round(dev[d]/devT*100)+'% '+d).join(' · ')}</b></div>`:''}
+    <div class="acts" style="flex-wrap:wrap">${level==='master'?'<button class="btn" type="button" data-pubgo>Publish to public page</button>':''}<a class="btn ghost" href="${esc(pubUrl())}" target="_blank" rel="noopener">Open public page</a></div></div>`;
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-pubgo]');if(!b)return;b.disabled=true;await pubPublish();b.disabled=false});
+
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
   const sel=$('stuCls'),cls=level==='rep'?[me.cls]:CLASSES,keep=sel.value;
@@ -5373,7 +5432,7 @@ function drawPeople(){
 }
 function openPerson(id){
   const a=team.find(x=>x.id===id);if(!a||a.level==='student')return;
-  const p=presence[a.id],show=level==='master'||(level==='admin'&&a.level==='rep');
+  const p=presence[a.id],show=level==='master'||level==='admin';
   const classLabel=profileRoleLabel(a);
   const status=show&&p?(p.online?esc(p.doing||'Online'):'Last seen '+ago(p.seen)):'';
   document.getElementById('sm')?.remove();
@@ -5391,6 +5450,7 @@ function openPerson(id){
     ${status?`<div class="profile-status"><span class="profile-status-dot${p&&p.online?' online':''}"></span><span>${status}</span></div>`:''}
     <div class="profile-actions">
       <button class="btn" id="ppChat" type="button" data-id="${esc(a.id)}">Open chat</button>
+      ${(level==='master'||level==='admin')&&a.level!=='master'?`<button class="btn ghost" id="ppAct" type="button">See their activity${(()=>{const n=Object.values(logRaw).filter(l=>l&&l.who_id===a.id&&(l.role!=='file'||level==='master')&&((typeof l.at==='number'?l.at:Date.parse(l.time))||0)>Date.now()-7*864e5).length;return n?' ('+n+' this week)':''})()}</button>`:''}
       ${level==='master'&&a.level!=='master'?`<button class="btn ghost ${a.restricted?'':'danger'}" id="ppRes" type="button" data-res="${esc(a.id)}">${a.restricted?'Lift restriction':'Restrict account'}</button>`:''}
       ${level==='master'&&a.level!=='master'?`<button class="btn ghost danger" id="ppDel" type="button" data-del="${esc(a.id)}">Remove account</button>`:''}
     </div>
@@ -5400,6 +5460,7 @@ function openPerson(id){
   m.onclick=async e=>{
     if(e.target===m||e.target.id==='sx'){close();return}
     if(e.target.id==='ppChat'){close();openChatWith(a.id);return}
+    if(e.target.id==='ppAct'){close();lgF={who:a.id,cls:'',type:''};lgPage=0;location.hash='#/activity';setTimeout(loadLogs,50);return}
     if(e.target.id==='ppRes'){
       if(!a.restricted&&!confirm('Restrict '+a.name+'? They will not be able to change anything until you lift it.'))return;
       const r=await api({action:'restrict',id:a.id,restricted:!a.restricted});
