@@ -817,6 +817,8 @@ body.boot-anim #pgHome .card{animation:none}
 .lg2 time{flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
 .lg-d{padding:4px 0 12px}.lg-d dl{display:grid;grid-template-columns:80px minmax(0,1fr);gap:4px 12px;margin:0 0 10px;font-size:14px}.lg-d dt{color:var(--mute)}.lg-d dd{margin:0;overflow-wrap:anywhere}
 .ap-card{margin-bottom:16px}.ap-card h2 .badge{vertical-align:middle}.ap-scope{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:8px 0}.ap-scope small{color:var(--mute)}.ap-body p{margin:0 0 8px}
+.ap-cfg-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,200px);gap:8px 12px;align-items:center;margin-top:10px}.ap-cfg-g label{margin:0;font-size:14px}
+@media(max-width:560px){.ap-cfg-g{grid-template-columns:minmax(0,1fr)}}
 .ap-hist{margin-top:10px}.ap-hist summary{cursor:pointer;color:var(--mute)}.now.ap{background:var(--accentsoft);color:var(--ink)}
 .rc-link{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}.rc-btn{font-variant-numeric:tabular-nums;font-size:13px}
 .vt-req,.vt-ent{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
@@ -4054,17 +4056,23 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rcpt]');if
 // The master downloads directly. An approval is for one person, one report (as it was when approved),
 // is valid for 24 hours and can be used once — the database refuses a second use. Free-plan limit: the
 // approval controls the official PDF; it cannot stop someone who can already see the data on screen.
-const AP={all:{},loaded:false};
-const AP_DAY=864e5;
+const AP={all:{},loaded:false,cfg:null};
+// how long a request waits, and how long an approval stays usable: set by the master (0 = never)
+const apHours=k=>{const c=AP.cfg;return c&&typeof c[k]==='number'?c[k]:24};
+const apMs=k=>{const x=apHours(k);return x===0?Infinity:x*36e5};
+const apLiveP=r=>Date.now()<r.at+apMs('pendingHours'),apLiveU=r=>Date.now()<r.decidedAt+apMs('useHours');
+const apHrsTxt=x=>x===0?'no time limit':x%24===0?(x/24)+' day'+(x===24?'':'s'):x+' hour'+(x===1?'':'s');
+const apUseTxt=()=>apHours('useHours')===0?'once, with no time limit':'once, within '+apHrsTxt(apHours('useHours'));
 function bindApprovals(){
+  bind('approvalSettings',v=>{AP.cfg=v||null;apDraw()});
   if(level==='master')bind('approvals',v=>{AP.all=v||{};AP.loaded=true;apDraw();if(curPage==='home')drawHome()});
   else if(isStaffAdmin()||level==='rep')bind('approvals/'+me.id,v=>{AP.all={[me.id]:v||{}};AP.loaded=true;apDraw()});
 }
-function resetApprovals(){AP.all={};AP.loaded=false}
+function resetApprovals(){AP.all={};AP.loaded=false;AP.cfg=null}
 const apList=()=>Object.entries(AP.all).flatMap(([uid,o])=>Object.entries(o||{}).filter(([,r])=>r).map(([rid,r])=>({uid,rid,...r})));
 const apAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
 const apLeft=t=>{const m=Math.max(0,Math.round((t-Date.now())/6e4));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
-const apPending=()=>apList().filter(r=>r.status==='pending'&&Date.now()<r.at+AP_DAY).sort((a,b)=>a.at-b.at);
+const apPending=()=>apList().filter(r=>r.status==='pending'&&apLiveP(r)).sort((a,b)=>a.at-b.at);
 // what each gated report is, and how to build it again
 const AP_MAKE={
   attendance:ref=>{const e=events.find(x=>x.id===ref);if(!e)return null;const slug=String(e.name||'event').normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'event';
@@ -4091,24 +4099,24 @@ async function gatedDownload(type,rf){
   const mk=AP_MAKE[type]&&AP_MAKE[type](rf);if(!mk)return false;
   if(level==='master')return downloadReport(mk.spec,mk.file,mk.log,mk.ev);
   const ver=apVer(mk.spec),now=Date.now(),mine=apList().filter(r=>r.uid===me.id&&r.type===type&&r.ref===rf);
-  const ok=mine.find(r=>r.status==='approved'&&now<r.decidedAt+AP_DAY);
+  const ok=mine.find(r=>r.status==='approved'&&apLiveU(r));
   if(ok&&ok.ver===ver){
     const {uid,rid,...rec}=ok;
     try{await set(ref_(uid,rid),{...rec,status:'used',usedAt:serverTimestamp()})}catch(e){await apDialog('This approval cannot be used','<p>It may have been used already, withdrawn, or expired. Ask again if you still need the report.</p>',[['no','Close',1]]);return false}
     return downloadReport(mk.spec,mk.file,mk.log+' (approved request)',mk.ev,'',{reason:ok.reason});
   }
-  const pend=mine.find(r=>r.status==='pending'&&now<r.at+AP_DAY);
+  const pend=mine.find(r=>r.status==='pending'&&apLiveP(r));
   if(pend&&pend.ver===ver){const r=await apDialog('Waiting for approval',`<p>You asked ${esc(apAgo(pend.at))} for <b>${esc(mk.label)}</b>. The master admin will approve or decline it; you will see the result in Activity.</p>`,[['cancel','Cancel my request'],['no','OK',1]]);
     if(r.v==='cancel'){const {uid,rid,...rec}=pend;try{await set(ref_(uid,rid),{...rec,status:'cancelled'});apLog('Cancelled download request',mk.label)}catch(e){}}
     return false}
   const changed=ok&&ok.ver!==ver?'<p class="v2owe">The report has changed since it was approved (new records were saved), so it needs a fresh approval.</p>':'';
-  const r=await apDialog('This download needs approval',`${changed}<p>This action requires the master admin's approval.</p><div class="ap-scope"><b>${esc(mk.label)}</b><small>${type==='attendance'?'Every class in the event · student names and statuses':'Vault figures at handover'}</small></div><p>Say why you need it. Once approved you can download it once within 24 hours.</p>`,[['no','Cancel'],['ask','Send request',1]],'e.g. For the council meeting on Friday');
+  const r=await apDialog('This download needs approval',`${changed}<p>This action requires the master admin's approval.</p><div class="ap-scope"><b>${esc(mk.label)}</b><small>${type==='attendance'?'Every class in the event · student names and statuses':'Vault figures at handover'}</small></div><p>Say why you need it — the master admin sees your reason. Once approved you can download it ${apUseTxt()}.</p>`,[['no','Cancel'],['ask','Send request',1]],'e.g. For the council meeting on Friday');
   if(r.v!=='ask')return false;
   const rid=push(ref(db,'approvals/'+me.id)).key,m={};
   m['approvals/'+me.id+'/'+rid]={by:me.id,status:'pending',at:serverTimestamp(),type,ref:rf,label:mk.label.slice(0,160),reason:r.text,ver};
   apLog('Requested download approval',mk.label+' · Reason: '+r.text,m);
   try{await update(ref(db),m)}catch(e){await apDialog('Could not send the request',`<p>${esc(e.message)}</p>`,[['no','Close',1]]);return false}
-  await apDialog('Request sent','<p>The master admin will see it in Activity. When it is approved, a <b>Download</b> button appears there and on this page. It works once, within 24 hours.</p>',[['no','OK',1]]);
+  await apDialog('Request sent','<p>The master admin will see it in Activity. When it is approved, a <b>Download</b> button appears there and on this page. It works '+apUseTxt()+'.</p>',[['no','OK',1]]);
   return false;
 }
 const ref_=(uid,rid)=>ref(db,'approvals/'+uid+'/'+rid);
@@ -4117,18 +4125,18 @@ function apLog(act,summary,m){if(level==='master')return;const id=String(Date.no
 async function apDecide(uid,rid,approve){
   const r=(AP.all[uid]||{})[rid];if(!r)return;
   let extra={};
-  if(approve){const d=await apDialog('Approve this download?',`<p><b>${esc(vtWho(uid))}</b> asked for <b>${esc(r.label)}</b>.</p><p>Reason: “${esc(r.reason)}”</p><p>They can download it once within 24 hours.</p>`,[['no','Cancel'],['ok','Approve',1]]);if(d.v!=='ok')return}
+  if(approve){const d=await apDialog('Approve this download?',`<p><b>${esc(vtWho(uid))}</b> asked for <b>${esc(r.label)}</b>.</p><p>Reason: “${esc(r.reason)}”</p><p>They can download it ${apUseTxt()}.</p>`,[['no','Cancel'],['ok','Approve',1]]);if(d.v!=='ok')return}
   else{const d=await apDialog('Decline this request?',`<p>${esc(r.label)} — asked by ${esc(vtWho(uid))}.</p><p>Give a reason; they will see it.</p>`,[['no','Cancel'],['deny','Decline',1]],'Reason for declining');if(d.v!=='deny')return;extra={denyReason:d.text}}
-  try{await set(ref_(uid,rid),{...r,status:approve?'approved':'denied',decidedBy:me.id,decidedAt:serverTimestamp(),...extra})}catch(e){await apDialog('Could not save',`<p>${esc(e.message)}. A request can only be decided within 24 hours of being sent.</p>`,[['no','Close',1]])}
+  try{await set(ref_(uid,rid),{...r,status:approve?'approved':'denied',decidedBy:me.id,decidedAt:serverTimestamp(),...extra})}catch(e){await apDialog('Could not save',`<p>${esc(e.message)}. It may have expired under your time-limit setting.</p>`,[['no','Close',1]])}
 }
 async function apRevoke(uid,rid){const r=(AP.all[uid]||{})[rid];if(!r)return;const d=await apDialog('Withdraw this approval?',`<p>${esc(r.label)} — ${esc(vtWho(uid))} will no longer be able to download it.</p>`,[['no','Keep it'],['ok','Withdraw',1]]);if(d.v!=='ok')return;
   try{await set(ref_(uid,rid),{...r,status:'revoked'})}catch(e){await apDialog('Could not withdraw',`<p>It may already have been used.</p>`,[['no','Close',1]])}}
 const AP_STATE={pending:'Waiting for the master',approved:'Approved',denied:'Declined',cancelled:'Cancelled',revoked:'Withdrawn',used:'Downloaded'};
 function apStatus(r){const now=Date.now();
-  if(r.status==='pending'&&now>=r.at+AP_DAY)return 'Expired (not decided within 24 h)';
-  if(r.status==='approved'&&now>=r.decidedAt+AP_DAY)return 'Approval expired';
-  if(r.status==='approved')return 'Approved · download within '+apLeft(r.decidedAt+AP_DAY);
-  if(r.status==='pending')return 'Waiting · asked '+apAgo(r.at)+' · expires in '+apLeft(r.at+AP_DAY);
+  if(r.status==='pending'&&!apLiveP(r))return 'Expired (not decided in time)';
+  if(r.status==='approved'&&!apLiveU(r))return 'Approval expired';
+  if(r.status==='approved')return 'Approved · '+(apHours('useHours')===0?'ready to download':'download within '+apLeft(r.decidedAt+apMs('useHours')));
+  if(r.status==='pending')return 'Waiting · asked '+apAgo(r.at)+(apHours('pendingHours')===0?'':' · expires in '+apLeft(r.at+apMs('pendingHours')));
   return AP_STATE[r.status]||r.status}
 function apDraw(){
   const box=$('apBox');if(!box)return;
@@ -4136,14 +4144,23 @@ function apDraw(){
   const all=apList().sort((a,b)=>(b.decidedAt||b.at)-(a.decidedAt||a.at));
   if(level==='master'){
     const pend=apPending(),recent=all.filter(r=>r.status!=='pending').slice(0,8);
-    box.innerHTML=(pend.length||recent.length)?`<div class="card ap-card"><h2>Download requests${pend.length?` <span class="badge">${pend.length} waiting</span>`:''}</h2><p class="mute">Admins and class reps ask before downloading whole-event reports or Vault documents. Oldest first. Your decisions are stamped on the request, not added to the activity feed.</p>
-      ${pend.map(r=>`<div class="vt-req"><div><b>${esc(r.label)}</b><small>Asked by ${esc(vtWho(r.uid))} · ${esc(apAgo(r.at))} · decide within ${esc(apLeft(r.at+AP_DAY))}</small><small>Reason: “${esc(r.reason)}”</small></div><div class="acts"><button class="btn" type="button" data-apd="ok" data-u="${esc(r.uid)}" data-r="${esc(r.rid)}">Approve</button><button class="btn ghost danger" type="button" data-apd="no" data-u="${esc(r.uid)}" data-r="${esc(r.rid)}">Decline</button></div></div>`).join('')||'<p class="mute">Nothing waiting.</p>'}
-      ${recent.length?`<details class="ap-hist"><summary>Recent decisions</summary>${recent.map(r=>`<div class="vt-req"><div><b>${esc(r.label)}</b><small>${esc(vtWho(r.uid))} · ${esc(apStatus(r))}${r.denyReason?' · “'+esc(r.denyReason)+'”':''}${r.usedAt?' · downloaded '+esc(apAgo(r.usedAt)):''}</small></div>${r.status==='approved'&&Date.now()<r.decidedAt+AP_DAY?`<div class="acts"><button class="btn ghost" type="button" data-apw data-u="${esc(r.uid)}" data-r="${esc(r.rid)}">Withdraw</button></div>`:''}</div>`).join('')}</details>`:''}</div>`:'';
+    const hs=[[1,'1 hour'],[6,'6 hours'],[12,'12 hours'],[24,'24 hours'],[48,'2 days'],[72,'3 days'],[168,'7 days'],[0,'Never expire']],opt=k=>hs.map(([v,t])=>`<option value="${v}"${apHours(k)===v?' selected':''}>${t}</option>`).join('');
+    const cfgHtml=`<details class="ap-hist ap-cfg"${AP.cfgOpen?' open':''}><summary>Time limits</summary><div class="ap-cfg-g"><label for="apPH">A request waits for your decision for</label><select id="apPH">${opt('pendingHours')}</select><label for="apUH">Once approved, it can be downloaded for</label><select id="apUH">${opt('useHours')}</select></div><p class="mute" style="font-size:14px;margin:8px 0 0">With “Never expire”, a request only ends when you decline it (or they cancel it), and an approval only ends when it is used or you withdraw it.</p><p class="err ok" id="apCfgMsg" role="status">${esc(AP.cfgMsg||'')}</p></details>`;
+    box.innerHTML=`<div class="card ap-card"><h2>Download requests${pend.length?` <span class="badge">${pend.length} waiting</span>`:''}</h2><p class="mute">Admins and class reps ask before downloading whole-event reports or Vault documents. Oldest first. Your decisions are stamped on the request, not added to the activity feed.</p>
+      ${pend.map(r=>`<div class="vt-req"><div><b>${esc(r.label)}</b><small>Asked by ${esc(vtWho(r.uid))} · ${esc(apAgo(r.at))}${apHours('pendingHours')===0?'':' · decide within '+esc(apLeft(r.at+apMs('pendingHours')))}</small><small>Reason: “${esc(r.reason)}”</small></div><div class="acts"><button class="btn" type="button" data-apd="ok" data-u="${esc(r.uid)}" data-r="${esc(r.rid)}">Approve</button><button class="btn ghost danger" type="button" data-apd="no" data-u="${esc(r.uid)}" data-r="${esc(r.rid)}">Decline</button></div></div>`).join('')||'<p class="mute">Nothing waiting.</p>'}
+      ${recent.length?`<details class="ap-hist"><summary>Recent decisions</summary>${recent.map(r=>`<div class="vt-req"><div><b>${esc(r.label)}</b><small>${esc(vtWho(r.uid))} · ${esc(apStatus(r))}${r.denyReason?' · “'+esc(r.denyReason)+'”':''}${r.usedAt?' · downloaded '+esc(apAgo(r.usedAt)):''}</small></div>${r.status==='approved'&&apLiveU(r)?`<div class="acts"><button class="btn ghost" type="button" data-apw data-u="${esc(r.uid)}" data-r="${esc(r.rid)}">Withdraw</button></div>`:''}</div>`).join('')}</details>`:''}${cfgHtml}</div>`;
+    if(window.themeAllSelects)themeAllSelects(box);
   }else{
     const mine=all.slice(0,10);
-    box.innerHTML=mine.length?`<div class="card ap-card"><h2>Your download requests</h2>${mine.map(r=>{const can=r.status==='approved'&&Date.now()<r.decidedAt+AP_DAY;return `<div class="vt-req"><div><b>${esc(r.label)}</b><small>${esc(apStatus(r))}${r.denyReason?' · “'+esc(r.denyReason)+'”':''}</small></div>${can?`<div class="acts"><button class="btn" type="button" data-apgo="${esc(r.type)}" data-ref="${esc(r.ref)}">Download now</button></div>`:''}</div>`}).join('')}</div>`:'';
+    box.innerHTML=mine.length?`<div class="card ap-card"><h2>Your download requests</h2>${mine.map(r=>{const can=r.status==='approved'&&apLiveU(r);return `<div class="vt-req"><div><b>${esc(r.label)}</b><small>${esc(apStatus(r))}${r.denyReason?' · “'+esc(r.denyReason)+'”':''}</small></div>${can?`<div class="acts"><button class="btn" type="button" data-apgo="${esc(r.type)}" data-ref="${esc(r.ref)}">Download now</button></div>`:''}</div>`}).join('')}</div>`:'';
   }
 }
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='apPH'&&e.target.id!=='apUH')return;
+  const ph=Number($('apPH').value),uh=Number($('apUH').value),m=$('apCfgMsg');
+  AP.cfgOpen=true;try{await set(ref(db,'approvalSettings'),{pendingHours:ph,useHours:uh,by:me.id,at:serverTimestamp()});AP.cfgMsg='Saved. This applies to every request straight away.';const mm=$('apCfgMsg');if(mm){mm.className='err ok';mm.textContent=AP.cfgMsg}}
+  catch(err){if(m){m.className='err';m.textContent='Could not save: '+err.message}}
+});
 document.addEventListener('click',async e=>{
   const d=e.target.closest('[data-apd]');if(d){d.disabled=true;await apDecide(d.dataset.u,d.dataset.r,d.dataset.apd==='ok');d.disabled=false;return}
   const w=e.target.closest('[data-apw]');if(w){await apRevoke(w.dataset.u,w.dataset.r);return}
