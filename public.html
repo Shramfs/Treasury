@@ -120,6 +120,8 @@ body.boot-anim .badge,body.boot-anim .tag{animation:badgeIn .22s var(--ease-spri
 input,select{min-height:44px}
 .legacy-note{font-size:14px;color:var(--mute);margin:8px 0 4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.btn:active,.nt-btn:active,.bell:active,.seg button:active,.hm-rng button:active,.chips .btn:active,.csel-trigger:active{transform:scale(.97);transition-duration:.08s}
+.csel-dropdown:not([hidden]){animation:cselIn .16s ease-out;transform-origin:top center}
 /* public page additions */
 .ph{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .health{margin:-8px 0 16px;font-size:14px;color:var(--mute);padding:10px 14px;border-radius:12px;background:var(--panel)}

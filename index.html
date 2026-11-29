@@ -885,6 +885,22 @@ body:has(#cookieBanner.show) #nt{bottom:calc(96px + env(safe-area-inset-bottom,0
 body.gs-lock{overflow:hidden}
 @media(max-width:600px){.gs-ov{padding:8px}.gs-box{max-height:calc(100dvh - 16px)}}
 @media(prefers-reduced-motion:reduce){.nt-i,.nt-list,.nt-c{transition:opacity .1s!important}.gs-ov,.gs-box{animation:none}}
+/* ── G5 chat containment + keyboard ── */
+@media(max-width:899px){body.on-chat{overflow:hidden;overscroll-behavior:none}
+  body.on-chat #pgChat #chatPanel{height:calc(var(--vvh,100dvh) - 200px - env(safe-area-inset-bottom,0px));min-height:300px}}
+#chatMsgs,#chatListView,.bell-p,#gsL,.pub-prev{overscroll-behavior:contain}
+#chatIn{font-size:16px}
+/* ── G5 press, release and menu motion (transform/opacity only) ── */
+.btn,.nt-btn,.bell,.seg button,.hm-rng button,.pinpad button,.chips .btn,.csel-trigger{transition:transform .28s cubic-bezier(.34,1.5,.64,1),background-color .15s,color .15s,border-color .15s,box-shadow .2s,filter .15s}
+.btn:active,.nt-btn:active,.bell:active,.seg button:active,.hm-rng button:active,.chips .btn:active,.csel-trigger:active{transform:scale(.97);transition-duration:.08s}
+.v2row:active,.srow:active,.vt-ent:active,.lg2>summary:active,.gs-o:active,.bell-i:active{transform:scale(.995);transition:transform .08s}
+.v2row,.srow,.vt-ent,.lg2>summary,.gs-o,.bell-i{transition:transform .25s cubic-bezier(.34,1.5,.64,1)}
+.csel-dropdown:not([hidden]){animation:cselIn .16s ease-out;transform-origin:top center}
+@keyframes cselIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.nav-a svg,#tabbar svg{transition:transform .25s cubic-bezier(.34,1.5,.64,1)}
+.nav-a:active svg,#tabbar a:active svg,#tabbar button:active svg{transform:scale(.88);transition-duration:.08s}
+details>summary{cursor:pointer}
+@media(prefers-reduced-motion:reduce){.btn:active,.nt-btn:active,.bell:active,.seg button:active,.hm-rng button:active,.chips .btn:active,.csel-trigger:active,.v2row:active,.srow:active,.vt-ent:active,.lg2>summary:active,.gs-o:active,.bell-i:active,.nav-a:active svg,#tabbar a:active svg,#tabbar button:active svg{transform:none}.csel-dropdown:not([hidden]){animation:none}}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -1692,7 +1708,7 @@ async function logout(msg){
 function showLogin(msg){
   $('showpw').checked=false;$('pw').type='password';$('pw').value='';
   $('err').className='err';$('err').textContent=msg||'';
-  view('login');$('em').focus();
+  view('login');if(!KB_COARSE)$('em').focus();
 }
 
 
@@ -2414,10 +2430,10 @@ async function addMsg(key,m){
   if(m.enc){
     try{
       const pt=await decryptChatMessageWithRetry(m);
-      text=pt==null?'🔒 Unable to decrypt this message on this device.':pt;
+      text=pt==null?'🔒 This message can’t be shown on this device — it was sent before this device was set up for secure chat. Open it on the device you used then, or ask the sender to send it again.':pt;
     }catch(e){
       console.warn('Could not decrypt chat message:',e);
-      text='🔒 Unable to decrypt this message on this device.';
+      text='🔒 This message can’t be shown on this device — it was sent before this device was set up for secure chat. Open it on the device you used then, or ask the sender to send it again.';
     }
   }
   if(chatMsgsData.some(x=>x.id===key))return; // guard: another call may have landed while awaiting
@@ -2560,6 +2576,7 @@ function route(){
   if(p==='settings'){if(!document.querySelector('#sm .sbox'))openSet();markNav(p);document.title='Settings · AKIBA';return}
   if(document.querySelector('#sm .sbox')){document.getElementById('sm').remove();applyBg(ui.bg)}
   // Chat is a page: the existing chat panel moves into it, and back out when you leave.
+  document.body.classList.toggle('on-chat',p==='chat');
   if(p==='chat'){mountChat(true);if(!chatOpen)openChat()}
   else if(curPage==='chat'){chatOpen=false;$('chatPanel').hidden=true;mountChat(false)}
   curPage=p;
@@ -4697,6 +4714,19 @@ document.addEventListener('click',async e=>{
     try{await set(ref(db,'reminderSettings'),{paused:q('rmPause')==='1',mode:q('rmMode'),modeUntil:q('rmUntil')||'',quietFrom:q('rmFrom')||'20:00',quietTo:q('rmTo')||'07:00',by:me.id,at:serverTimestamp()});toast({msg:'Reminder settings saved',kind:'ok'})}
     catch(err){if(mm){mm.className='err';mm.textContent='Could not save: '+err.message}}}
 });
+
+// ── G5 Phone keyboard safety ──
+// The field you are typing in always ends up above the on-screen keyboard (iPhone and Android), the keyboard's
+// Enter key says Next or Done sensibly, and nothing opens the keyboard by itself when a page loads.
+const KB_COARSE=matchMedia('(pointer:coarse)').matches;
+function kbReveal(el){const vv=window.visualViewport;if(!vv||!el||!document.contains(el))return;const r=el.getBoundingClientRect();if(r.bottom>vv.height-12||r.top<8)el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+function kbViewport(){const vv=window.visualViewport;if(!vv)return;document.documentElement.style.setProperty('--vvh',Math.round(vv.height)+'px');const a=document.activeElement;if(KB_COARSE&&a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))kbReveal(a)}
+if(window.visualViewport){visualViewport.addEventListener('resize',kbViewport);kbViewport()}
+document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.matches||!t.matches('input,textarea'))return;
+  if(!t.hasAttribute('enterkeyhint')&&!/^(checkbox|radio|range|color|file|hidden)$/.test(t.type)){
+    const box=t.closest('form,.vt-form,.dlr-box,.v2pf-form,.card,.profile-card')||document.body,ins=[...box.querySelectorAll('input,textarea')].filter(x=>x.offsetParent&&!/^(checkbox|radio|hidden)$/.test(x.type)),i=ins.indexOf(t);
+    t.setAttribute('enterkeyhint',t.tagName==='TEXTAREA'?'enter':t.type==='search'?'search':(i>=0&&i<ins.length-1?'next':'done'))}
+  if(KB_COARSE)setTimeout(()=>kbReveal(t),320)});
 
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
