@@ -966,6 +966,19 @@ body.side-mini .ks-side kbd{display:none}
 #roBox .ro-msg.ok{border-left:4px solid var(--good,#2f7d4a)}#roBox .ro-msg.bad{border-left:4px solid var(--bad)}#roBox .ro-msg.warn{border-left:4px solid #b7892b}
 #roBox .ro-block{padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}#roBox .ro-block ul{margin:6px 0 0 18px;padding:0}#roBox .ro-block li{margin:3px 0;font-size:14px}
 #roBox .ro-undo{margin-top:8px}#roBox .ro-undo>summary{font-weight:600}
+/* ── G6 offline payments ── */
+.od-pill{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;max-width:46vw}
+.od-pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.od-pill svg.li{width:18px;height:18px;flex:none}
+.od-pill.rev{border-color:#b7892b}
+.od-pill[hidden]{display:none}
+.st-pend{color:var(--ink);background:var(--panel);border:1px dashed var(--mute);border-radius:999px;padding:1px 8px;font-size:12px}
+.od-box .od-st{font-size:14px;margin:6px 0}.od-st.on b{color:var(--pos)}.od-st.off b{color:var(--ink)}
+.od-i{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}.od-i b{font-size:15px;font-weight:600}.od-i small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.od-i.rev small{color:var(--ink)}
+.od-a{display:flex;flex-wrap:wrap;gap:6px}.od-a .btn{min-height:40px;padding:0 12px;font-size:13px}
+.od-prof{display:grid;gap:3px;padding:10px 12px;border-radius:12px;border:1px dashed var(--mute);margin-bottom:10px;font-size:14px}
+@media(max-width:560px){.od-pill{padding:0 10px}.od-pill span{max-width:28vw}}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -1045,7 +1058,7 @@ body.side-mini .ks-side kbd{display:none}
 <section id="admin" hidden>
   <div class="top">
     <div><p class="eyebrow" id="pEy">AKIBA · AKHS Student Council</p><h1 id="pTitle">Dashboard</h1></div>
-    <div class="top-tools"><button class="btn ghost gs-trig" type="button" data-gs aria-keyshortcuts="Control+K Meta+K"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search<kbd>Ctrl K</kbd></button><button class="bell" id="bell" type="button" aria-label="Notifications" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bell-n" hidden>0</span></button></div>
+    <div class="top-tools"><button class="btn ghost gs-trig" type="button" data-gs aria-keyshortcuts="Control+K Meta+K"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search<kbd>Ctrl K</kbd></button><button class="od-pill" id="odPill" type="button" hidden aria-haspopup="dialog"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.5a4.5 4.5 0 0 0 0 9z"/><path d="M12 11v4M12 17.5v.01"/></svg><span></span></button><button class="bell" id="bell" type="button" aria-label="Notifications" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="bell-n" hidden>0</span></button></div>
     <div class="pinfo"><span><b id="pWho"></b> <span class="mute" id="pRole"></span></span><div class="acts"><button class="btn ghost" id="bSet" type="button">Settings</button><button class="btn ghost" data-out>Log Out</button></div></div>
   </div>
   <div class="rb" id="rbar" hidden>Your account is restricted by the master admin. You can look, but not make changes.</div>
@@ -1399,14 +1412,16 @@ const writeOutbox=q=>{try{localStorage.setItem(OUT_KEY,JSON.stringify(q))}catch(
 let flushing=false;
 function queueWrite(op){
   const id=Date.now()+'-'+Math.random().toString(36).slice(2,8);
-  writeOutbox([...readOutbox(),{...op,id}]);
+  writeOutbox([...readOutbox(),{...op,id,uid:me.id||''}]);
   flushOutbox();return id;
 }
 async function flushOutbox(){
   if(flushing||!auth.currentUser)return;
   flushing=true;
   try{
-    for(let q=readOutbox();q.length;q=readOutbox()){
+    const uid=auth.currentUser.uid,legacy=readOutbox().filter(o=>!o.uid);
+    if(legacy.length){try{localStorage.setItem('tr.outbox.recovery',JSON.stringify(JSON.parse(localStorage.getItem('tr.outbox.recovery')||'[]').concat(legacy)))}catch(e){}writeOutbox(readOutbox().filter(o=>o.uid))}
+    for(let q=readOutbox().filter(o=>o.uid===uid);q.length;q=readOutbox().filter(o=>o.uid===uid)){
       const op=q[0],r=op.path?ref(db,op.path):ref(db);
       try{
         if(op.kind==='remove')await remove(r);
@@ -1417,6 +1432,7 @@ async function flushOutbox(){
         
         if(!/PERMISSION_DENIED/.test(String(e.message)))throw e;
         console.warn('Write refused by rules:',op.path,e.message);
+        try{const k='tr.outbox.refused.'+uid,a=JSON.parse(localStorage.getItem(k)||'[]');a.push({...op,refusedAt:Date.now()});localStorage.setItem(k,JSON.stringify(a.slice(-50)))}catch(x){}
         window.dispatchEvent(new CustomEvent('akiba:sync',{detail:{id:op.id,ok:false}}));
         const mm=document.getElementById('cmsg');if(mm){mm.className='err';mm.textContent='A change was refused by the database rules and not saved.'}
       }
@@ -1772,6 +1788,7 @@ async function setOffline(){
   ]);
 }
 async function logout(msg){
+  if(!msg&&typeof odMine==='function'&&odMine().length&&!confirm('You have '+odMine().length+' payment'+(odMine().length===1?'':'s')+' saved on this device that '+(odMine().length===1?'has':'have')+' not synced yet.\n\nIf you sign out '+(odMine().length===1?'it stays':'they stay')+' safely on this device and will sync the next time YOU sign in here. Nobody else can see or send '+(odMine().length===1?'it':'them')+'.\n\nSign out anyway?'))return;
   pendingMsg=msg||'';
   await Promise.race([recordSignIn('out'),new Promise(r=>setTimeout(r,1500))]);
   await setOffline();
@@ -1779,7 +1796,7 @@ async function logout(msg){
   // tr.sk.* chat private key (SK_PREFIX) — that is a long-lived per-device
   // key needed to read this user's own chat history next time they sign
   // in here, not session data.
-  try{localStorage.removeItem(OUT_KEY);localStorage.removeItem('tr.fcmToken')}catch(e){}
+  try{localStorage.removeItem('tr.fcmToken')}catch(e){} // unsent changes (OUT_KEY) are kept for their owner
   clearTimeout(window._bootAnimT);document.body.classList.add('boot-anim'); // replay entrance anims on next login
   await signOut(auth).catch(()=>{});
 }
@@ -1794,7 +1811,7 @@ function showLogin(msg){
 // (at most 4 seconds), then draws once, instead of redrawing as each piece arrives.
 let bootDone=true,bootWait=new Set(),bootTimer=0;
 function bootArrive(p){if(bootDone||!bootWait.delete(p)||bootWait.size)return;bootFinish()}
-function bootFinish(){if(bootDone)return;bootDone=true;clearTimeout(bootTimer);if(curPage==='home')drawHome();setTimeout(()=>{try{rmBell();rmTick()}catch(e){}},400)}
+function bootFinish(){if(bootDone)return;bootDone=true;clearTimeout(bootTimer);if(curPage==='home')drawHome();setTimeout(()=>{try{rmBell();rmTick()}catch(e){}},400);odLoad().then(()=>odSync())}
 const bind=(path,fn)=>{if(!bootDone)bootWait.add(path);unsubs.push(onValue(ref(db,path),s=>{fn(s.val());bootArrive(path)},e=>{console.warn(path,e.message);bootArrive(path)}))};
 function stopSession(){
   unsubs.forEach(f=>{try{f()}catch(e){}});unsubs=[];chatPairs.clear();chatMsgsData=[];typingData={};sendTyping(false);
@@ -3041,7 +3058,7 @@ function drawV2(e,force){
     if(x.noid)return ch+`<div class="v2row"><div class="v2main"><span class="v2name"><b>${esc(x.r.n)}</b><small>${sub}</small></span><span class="fl st-none">Needs a student ID first</span></div></div>`;
     const open=v2Open===x.sid;
     const amt=x.s.paid||x.s.expected?`UGX ${fmt(x.s.paid)}${x.s.expected?' / '+fmt(x.s.expected):''}`:'';
-    return ch+`<div class="v2row${x.st.k==='fu'?' fu':''}${open?' open':''}" data-sid="${esc(x.sid)}" data-c="${esc(x.c)}"><button type="button" class="v2main" data-v2open="${esc(x.sid)}" aria-expanded="${open}"><span class="v2name"><b>${esc(x.r.n)}</b><small>${sub}</small></span><span class="v2right"><span class="fl st-${x.st.k}">${esc(x.st.t)}</span><span class="v2amt">${amt}</span></span></button>${open?v2PanelHtml(e,x):''}</div>`;
+    return ch+`<div class="v2row${x.st.k==='fu'?' fu':''}${open?' open':''}" data-sid="${esc(x.sid)}" data-c="${esc(x.c)}"><button type="button" class="v2main" data-v2open="${esc(x.sid)}" aria-expanded="${open}"><span class="v2name"><b>${esc(x.r.n)}</b><small>${sub}</small></span><span class="v2right"><span class="fl st-${x.st.k}">${esc(x.st.t)}</span>${(()=>{const pd=odFor(e.id,x.sid);return pd.length?'<span class="fl st-pend">'+(pd.some(q=>q.state==='failed')?'Needs review':'Pending sync')+' · UGX '+fmt(pd.reduce((t,q)=>t+q.amt,0))+' not yet confirmed</span>':''})()}<span class="v2amt">${amt}</span></span></button>${open?v2PanelHtml(e,x):''}</div>`;
   }).join('')||'<p class="mute" style="margin-top:12px">No students match.</p>';
   const fresh=!v2HasActivity(e);
   box.innerHTML=head+(fresh&&e.stage!=='draft'?`<div class="onboard"><b>No payments recorded yet.</b> ${counted.length} student${counted.length===1?'':'s'} included · 0 fully recorded · UGX 0 recorded. Tap a student to record a payment.</div>`:'')+
@@ -3086,7 +3103,7 @@ function v2PanelHtml(e,x){
 async function v2Save(e,c,sid,mode){
   const x=v2Roster(e).find(r=>r.sid===sid);if(!x)return;
   const s=v2Stu(e,c,sid),p=v2Pricing(e),d=v2Draft,m={},now=serverTimestamp();
-  let cid=s.ch.length?s.ch[0][0]:'',label='',owedAfter=s.owed;
+  let cid=s.ch.length?s.ch[0][0]:'',label='',owedAfter=s.owed,tierInfo=null;
   if(!s.ch.length){
     let ch;
     if(p.model==='presets'){
@@ -3097,7 +3114,7 @@ async function v2Save(e,c,sid,mode){
         ch={amt:v.n,label:'Custom amount',kind:'custom'};}
       else{const o=(p.presets||{})[d.pick];if(!o)return;ch={amt:Number(o.amt)||0,label:o.label,kind:'preset'}}
     }else if(p.model==='tiers'){const t=v2NextTier(e);if(!t){v2Say('','All tickets are sold.');return}
-      ch={amt:t.price,label:t.label,kind:'tier',tier:t.k};m['ledger/tiers/'+e.id+'/'+t.k]=t.sold+1;}
+      ch={amt:t.price,label:t.label,kind:'tier',tier:t.k};m['ledger/tiers/'+e.id+'/'+t.k]=t.sold+1;tierInfo={k:t.k,price:t.price};}
     else ch={amt:(p.unit||0)*d.qty,label:d.qty+' × UGX '+fmt(p.unit||0),kind:'qty',qty:d.qty};
     cid=push(ref(db,'ledger/charges/'+c+'/'+sid)).key;label=ch.label;owedAfter=ch.amt;
     m['ledger/charges/'+c+'/'+sid+'/'+cid]={ev:e.id,amt:ch.amt,label:ch.label,kind:ch.kind,...(ch.tier?{tier:ch.tier}:{}),...(ch.qty?{qty:ch.qty}:{}),by:me.id,at:now};
@@ -3110,17 +3127,26 @@ async function v2Save(e,c,sid,mode){
   }
   v2Log(m,mode==='pay'?'Payment':'Charge (pay later)',e,x.r.n+' · '+c,mode==='pay'?'UGX '+fmt(amt)+' '+METHOD_LBL[d.method]+(label?' · '+label:''):label+' · UGX '+fmt(owedAfter));
   v2Say('ok','Saving…');
-  try{await update(ref(db),m)}
-  catch(err){v2Say('',/PERMISSION_DENIED/i.test(String(err.message))?(p.model==='tiers'?'That ticket tier just sold out or changed. Check the price and try again. Nothing was saved.':'The database refused this save. Nothing was saved.'):'Could not save: '+err.message);return}
+  const odId=mode==='pay'?pidOut:(s.ch.length?'':cid);
+  if(!odId){try{await update(ref(db),m)}catch(err){v2Say('','Could not save: '+err.message);return}}
+  else{
+    const r=await odSubmit({id:odId,kind:'collect',cls:c,sid,ev:e.id,evName:e.name,name:x.r.n,mode:mode==='pay'?'pay':'later',amt:mode==='pay'?amt:owedAfter,method:d.method,ref:d.method!=='cash'?wClean(d.ref,60):'',newCharge:!s.ch.length,cid,tier:tierInfo,m});
+    if(r.err){v2Say('',r.err);return}
+    if(r.failed){v2Say('','Not recorded: '+r.reason+' It is kept under “needs review” at the top of the page.');toast({msg:'Needs review · '+x.r.n,sub:r.reason,kind:'err',dur:9000});return}
+    if(r.pending){v2Say('ok','Saved on this device: '+x.r.n+' — PENDING SYNC, not yet confirmed.');OD.tst[odId]=toast({msg:'Pending sync · '+x.r.n,sub:'Saved on this device, not yet recorded. It syncs when you are online.',kind:'pending',dur:6000})}
+    else{
   v2Say('ok','Saved: '+x.r.n+' — '+(mode==='pay'?'UGX '+fmt(amt)+' '+METHOD_LBL[d.method]:'owes UGX '+fmt(owedAfter)+' (pay later)')+'.');
-  if(mode==='pay'&&pidOut){const mth=METHOD_LBL[d.method];toast({msg:'Payment recorded · '+x.r.n,sub:'UGX '+fmt(amt)+' '+mth+' — saved',kind:'ok',dur:10000,action:{label:'Reverse',fn:()=>v2Reverse(e,c,sid,pidOut,true)}})}
+  if(mode==='pay'&&pidOut){const mth=METHOD_LBL[d.method];toast({msg:'Payment recorded · '+x.r.n,sub:'UGX '+fmt(amt)+' '+mth+' — confirmed',kind:'ok',dur:10000,action:{label:'Reverse',fn:()=>v2Reverse(e,c,sid,pidOut,true)}})}
   else toast({msg:'Pay later saved · '+x.r.n,sub:'Owes UGX '+fmt(owedAfter),kind:'ok'});
+    }
+  }
   // Move straight on to the next student in the list.
   const ids=[...document.querySelectorAll('#v2list .v2row[data-sid]')].map(n=>n.dataset.sid),i=ids.indexOf(sid);
   v2Open=ids[i+1]||null;v2ResetDraft(v2Open||'');drawV2(e,true);
   const nb=v2Open&&document.querySelector('#v2list .v2row.open [data-v2pick],#v2list .v2row.open #v2rec');if(nb)nb.focus();
 }
 async function v2Reverse(e,c,sid,pid,quick){
+  if(!odOnline()){v2Say('','Reversing a payment needs an internet connection.');toast({msg:'Reversing needs an internet connection',kind:'err'});return}
   const pm=(((LG.payments[c]||{})[sid])||{})[pid];if(!pm)return;
   if(!quick&&!confirm('Reverse this payment of UGX '+fmt(pm.amt)+'?\n\nA reversal is added and the original stays on record. This cannot be undone.'))return;
   const m={},rid=push(ref(db,'ledger/payments/'+c+'/'+sid)).key,x=v2Roster(e).find(r=>r.sid===sid);
@@ -3282,7 +3308,7 @@ function v2ProfileHtml(cls,name){
     return `<div class="v2pf-ev"><div class="v2pf-evh"><b>${esc(e.name)}</b><span>${s.part?esc(PART_LBL[s.part]):owed?'UGX '+fmt(owed)+' owed':s.adj.some(a=>a.type==='carry')?'Carried to '+esc((s.adj.find(a=>a.type==='carry')||{}).to||''):'Settled'}</span></div>${lines.map(l=>`<div class="v2pf-line"><span>${l.h}</span><small>${l.t?esc(when(l.t)):''}</small></div>`).join('')}</div>`;
   }).join(''):'<p class="mute">No new-system money records yet.</p>';
   const hist=histOf(cls,M),earlier=isStaffAdmin()?roPrevClasses(sid).filter(c=>c!==cls).map(pc=>{const Mo=v2StudentMoney(pc,sid);return Mo.list.length?`<h3 style="margin-top:16px">In ${esc(pc)} (earlier year)</h3>`+histOf(pc,Mo):''}).join(''):'';
-  return `<div class="v2pf"><div class="v2pf-top"><span class="mute">Student ID ${esc(sid)}</span>${isStaffAdmin()&&roHistory(sid)?`<small class="mute">Class history: ${esc(roHistory(sid))}</small>`:''}${state}${M.last?`<small class="mute">Last payment UGX ${fmt(M.last.amt)} · ${esc(when(M.last.at))}</small>`:''}</div>${acts}${form}<h3 style="margin-top:16px">Charges and payments</h3>${hist}${earlier}</div>`;
+  return `<div class="v2pf">${odProfileHtml(sid)}<div class="v2pf-top"><span class="mute">Student ID ${esc(sid)}</span>${isStaffAdmin()&&roHistory(sid)?`<small class="mute">Class history: ${esc(roHistory(sid))}</small>`:''}${state}${M.last?`<small class="mute">Last payment UGX ${fmt(M.last.amt)} · ${esc(when(M.last.at))}</small>`:''}</div>${acts}${form}<h3 style="margin-top:16px">Charges and payments</h3>${hist}${earlier}</div>`;
 }
 function v2PfForm(open,mode){
   const types=mode==='pay'?[['pay','Payment']]:[['outside','Paid outside the app'],['writeoff','Write off'],['correction','Correction']];
@@ -3307,9 +3333,11 @@ async function v2PfSave(cls,name){
   if(v.err||!v.n)return say(v.err||'Enter an amount above 0.');
   if(f.type!=='pay'&&f.type!=='outside'&&v.n>ch.left)return say('That is more than the UGX '+fmt(ch.left)+' left on this charge.');
   if(f.type!=='pay'&&wClean(f.reason,200).length<3)return say('Please give a reason (at least 3 characters).');
-  const m={},now=serverTimestamp(),e=x.e,open=e.stage!=='done';
+  const m={},now=serverTimestamp(),e=x.e,open=e.stage!=='done';let odD=null;
+  if(f.type!=='pay'&&f.type!=='outside'&&!odOnline())return say('Write-offs and corrections need an internet connection. Nothing was saved.');
   if(f.type==='pay'||f.type==='outside'){
     const pid=push(ref(db,'ledger/payments/'+cls+'/'+sid)).key,refTxt=f.method!=='cash'?wClean(f.ref,60):'';
+    odD={id:pid,kind:'profile',cls,sid,ev:e.id,evName:e.name,name,mode:open?'pay':'tab',amt:v.n,method:f.method,ref:refTxt,newCharge:false,cid:f.cid,tier:null};
     m['ledger/payments/'+cls+'/'+sid+'/'+pid]={amt:v.n,kind:'pay',method:f.method,cid:f.cid,...(open?{ev:e.id}:{}),...(refTxt?{ref:refTxt}:{}),...(f.type==='outside'?{note:'Paid outside the app: '+wClean(f.reason,170)}:{}),by:me.id,at:now};
     v2Log(m,open?'Payment':'Tab payment',e,name+' · '+cls,'UGX '+fmt(v.n)+' '+METHOD_LBL[f.method]);
   }else{
@@ -3318,7 +3346,9 @@ async function v2PfSave(cls,name){
     v2Log(m,f.type==='writeoff'?'Balance written off':'Balance corrected',e,name+' · '+cls,'UGX '+fmt(v.n)+' · '+wClean(f.reason,120));
   }
   say('Saving…');
-  try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}
+  if(odD){const r=await odSubmit({...odD,m});if(r.err)return say(r.err);if(r.failed)return say('Not recorded: '+r.reason+' It is kept under “needs review”.');
+    if(r.pending)OD.tst[odD.id]=toast({msg:'Pending sync · '+name,sub:'Saved on this device, not yet recorded. It syncs when you are online.',kind:'pending',dur:6000});else toast({msg:'Payment recorded · '+name,sub:'UGX '+fmt(odD.amt)+' — confirmed',kind:'ok'})}
+  else{try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}}
   v2pf=null;openStudentProfile(cls,name);
 }
 // Profile clicks and typing (the profile is the #sm sheet).
@@ -5175,6 +5205,153 @@ document.addEventListener('click',e=>{
   if(a==='undo')return roUndo();
 });
 
+// ── G6 Offline-tolerant payment entry ──
+// Every payment (and pay-later charge) is first saved as a draft on THIS device (IndexedDB), then sent to the server.
+// Until the server accepts it, it is "PENDING SYNC — NOT YET CONFIRMED": not counted, no receipt, no "recorded".
+// Sending uses the REST API (no optimistic local copy), with the payment's own ID made on the device as the
+// idempotency key: the database accepts each ID once, so a retry or reload can never post it twice.
+// Drafts belong to the person who made them; nobody else's account can see or send them.
+const OD={tst:{},list:[],conn:false,syncing:false,lastSync:0,lastErr:'',loaded:false,retryT:0,dbp:null};
+const OD_DB='akiba-offline',OD_ST='drafts',OD_LS='akiba.od.fallback';
+function odIdb(){
+  if(OD.dbp)return OD.dbp;
+  OD.dbp=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('no-idb'));const q=indexedDB.open(OD_DB,1);
+    q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(OD_ST))q.result.createObjectStore(OD_ST,{keyPath:'id'})};q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();OD.dbp=null};res(d)};q.onerror=()=>rej(q.error||new Error('idb'));q.onblocked=()=>{}});
+  OD.dbp.catch(()=>{OD.dbp=null});return OD.dbp;
+}
+const odLs=()=>{try{return JSON.parse(localStorage.getItem(OD_LS)||'[]')||[]}catch(e){return []}};
+async function odTx(mode,fn){const d=await odIdb();return new Promise((res,rej)=>{const tx=d.transaction(OD_ST,mode),st=tx.objectStore(OD_ST);let out;const r=fn(st);if(r)r.onsuccess=()=>{out=r.result};tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error||new Error('save failed'));tx.onabort=()=>rej(tx.error||new Error('save aborted'))})}
+async function odAll(){let a=[];try{a=await odTx('readonly',st=>st.getAll())||[]}catch(e){}return a.concat(odLs())}
+async function odPut(x){try{await odTx('readwrite',st=>st.put(x))}catch(e){if(String(e.message)!=='no-idb')throw e;const a=odLs().filter(y=>y.id!==x.id);a.push(x);localStorage.setItem(OD_LS,JSON.stringify(a))}}
+async function odDel(id){try{await odTx('readwrite',st=>st.delete(id))}catch(e){}try{const a=odLs();if(a.some(y=>y.id===id))localStorage.setItem(OD_LS,JSON.stringify(a.filter(y=>y.id!==id)))}catch(e){}}
+const odMine=()=>OD.list.filter(d=>me&&me.id&&d.uid===me.id).sort((a,b)=>a.localAt-b.localAt);
+const odOnline=()=>window.__AKIBA_TEST_TRANSPORT?!window.__AKIBA_TEST_OFFLINE:(navigator.onLine!==false&&OD.conn);
+async function odLoad(){OD.list=await odAll();OD.loaded=true;odPaint()}
+function odPaint(){odPill();if(curPage==='contributions'){const e=curE();if(isV2(e))drawV2(e,true)}if(document.getElementById('odP'))odPanel(true)}
+// pending draft for a student in an event (for the chip on Collect rows and in the profile)
+const odFor=(ev,sid)=>odMine().filter(d=>d.sid===sid&&(!ev||d.ev===ev));
+
+// ── talking to the server ──
+async function odHttp(method,path,body){
+  if(window.__AKIBA_TEST_TRANSPORT)return window.__AKIBA_TEST_TRANSPORT(method,path,body);
+  const u=auth.currentUser;if(!u)throw new Error('signed-out');
+  const tok=await u.getIdToken(),ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+  const url=firebaseConfig.databaseURL+'/'+(path?path.split('/').map(encodeURIComponent).join('/'):'')+'.json?auth='+encodeURIComponent(tok);
+  try{return await fetch(url,{method,body:body?JSON.stringify(body):undefined,signal:ctl.signal,cache:'no-store'})}finally{clearTimeout(t)}
+}
+// Has this draft already reached the server (e.g. sent just before the connection dropped)?
+async function odLanded(d){
+  const p=d.mode==='later'?'ledger/charges/'+d.cls+'/'+d.sid+'/'+d.cid:'ledger/payments/'+d.cls+'/'+d.sid+'/'+d.id;
+  const local=d.mode==='later'?(((LG.charges[d.cls]||{})[d.sid])||{})[d.cid]:(((LG.payments[d.cls]||{})[d.sid])||{})[d.id];
+  if(local)return local.by===d.uid;
+  try{const r=await odHttp('GET',p);if(!r.ok)return false;const v=await r.json();return !!(v&&v.by===d.uid)}catch(e){return null}
+}
+// Check the draft against what the server says NOW. Returns '' when it is fine to send, otherwise the reason.
+function odCheck(d){
+  if(!me||me.id!==d.uid)return 'This was saved by another account.';
+  const e=events.find(x=>x.id===d.ev);if(!e)return 'The event no longer exists.';
+  if(level==='rep'&&me.cls!==d.cls)return 'You are no longer the class rep for '+d.cls+'.';
+  const sids=Object.values(LG.aliases[d.cls]||{});if(!sids.includes(d.sid))return d.name+' is no longer in '+d.cls+' (moved or archived).';
+  if(d.mode!=='tab'){
+    if(e.archived)return '"'+e.name+'" was archived while this was waiting.';
+    if(e.stage==='done')return '"'+e.name+'" was marked done while this was waiting. An admin needs to review it (it can be recorded as a tab payment).';
+  }
+  const s=v2Stu(e,d.cls,d.sid);
+  if(d.newCharge){
+    if(s.ch.some(([k])=>k!==d.cid))return 'Someone else recorded '+d.name+' for "'+e.name+'" while this was waiting. Check their record so it is not counted twice.';
+    if(s.part)return d.name+' was marked '+(PART_LBL[s.part]||'not participating')+' while this was waiting.';
+  }else if(!s.ch.some(([k])=>k===d.cid))return 'The charge this payment was for has changed.';
+  return '';
+}
+// Rebuild the parts that depend on live counters (ticket tiers) at send time.
+function odBuild(d){
+  const m=JSON.parse(JSON.stringify(d.m));
+  if(d.tier){const e=events.find(x=>x.id===d.ev),t=e&&v2NextTier(e);
+    if(!t||t.k!==d.tier.k||Number(t.price)!==Number(d.tier.price))return {err:'The ticket price changed while this was waiting (now '+(t?'UGX '+fmt(t.price)+' · '+t.label:'sold out')+').'};
+    m['ledger/tiers/'+d.ev+'/'+d.tier.k]=t.sold+1}
+  return {m};
+}
+// Send one draft. Result: {ok} confirmed · {pending} still waiting (no connection) · {failed,reason} needs review.
+async function odSend(d){
+  if(!me||me.id!==d.uid||!auth.currentUser||auth.currentUser.uid!==d.uid)return {pending:true};
+  if(!odOnline())return {pending:true};
+  const was=await odLanded(d);if(was===true)return odDone(d);
+  const why=odCheck(d);if(why)return odFail(d,why);
+  const b=odBuild(d);if(b.err)return odFail(d,b.err);
+  d.tries=(d.tries||0)+1;d.lastTry=Date.now();
+  let r;try{r=await odHttp('PATCH','',b.m)}catch(e){d.state='pending';await odPut(d).catch(()=>{});return {pending:true}}
+  if(r.ok)return odDone(d);
+  if(r.status===401||r.status===403){
+    const again=await odLanded(d);if(again===true)return odDone(d);
+    return odFail(d,odCheck(d)||'The database refused it (your permissions or the event changed). Nothing was recorded.');
+  }
+  d.state='pending';await odPut(d).catch(()=>{});return {pending:true};
+}
+async function odDone(d){try{OD.tst[d.id]&&OD.tst[d.id].close();delete OD.tst[d.id]}catch(e){}await odDel(d.id);OD.list=OD.list.filter(x=>x.id!==d.id);OD.lastSync=Date.now();return {ok:true}}
+async function odFail(d,reason){d.state='failed';d.reason=reason;await odPut(d).catch(()=>{});const i=OD.list.findIndex(x=>x.id===d.id);if(i>=0)OD.list[i]=d;else OD.list.push(d);return {failed:true,reason}}
+
+// Save a new draft and try to send it straight away. Returns the same result shapes as odSend, or {err}.
+async function odSubmit(d){
+  Object.assign(d,{uid:me.id,v:1,localAt:Date.now(),state:'pending',tries:0,reason:''});
+  try{await odPut(d)}catch(e){return {err:'Could not save on this device (storage may be full). Nothing was recorded — write it down and try again.'}}
+  OD.list=OD.list.filter(x=>x.id!==d.id).concat(d);odPaint();
+  const r=await odRun(()=>odSend(d));odPaint();return r||{pending:true};
+}
+// One sync at a time across tabs (Web Locks), oldest first.
+async function odRun(fn){if(navigator.locks&&navigator.locks.request)return navigator.locks.request('akiba-od-sync',fn);return fn()}
+async function odSync(manual){
+  if(OD.syncing||!me||!me.id||!bootDone)return;OD.syncing=true;clearTimeout(OD.retryT);
+  let ok=0,wait=0;
+  try{await odRun(async()=>{OD.list=await odAll();
+    for(const d of odMine()){if(d.state==='failed'&&!manual)continue;const r=await odSend(d);if(r.ok)ok++;else if(r.pending){wait++;break}}})}
+  catch(e){OD.lastErr=e.message}
+  finally{OD.syncing=false;odPaint()}
+  if(ok)toast({msg:ok+' payment'+(ok===1?'':'s')+' synced and confirmed',sub:'They now count in the totals.',kind:'ok'});
+  if(odMine().some(d=>d.state!=='failed'))OD.retryT=setTimeout(()=>odSync(),odOnline()?30000:60000);
+}
+async function odRetry(id){const d=OD.list.find(x=>x.id===id);if(!d)return;d.state='pending';d.reason='';await odPut(d).catch(()=>{});const r=await odRun(()=>odSend(d));odPaint();
+  if(r.ok)toast({msg:'Synced and confirmed · '+d.name,kind:'ok'});else if(r.failed)toast({msg:'Still needs review',sub:r.reason,kind:'err',dur:8000});else toast({msg:'Still waiting for a connection',kind:'pending'})}
+async function odDiscard(id){const d=OD.list.find(x=>x.id===id);if(!d)return;
+  if(!confirm('Discard this unsent '+(d.mode==='later'?'pay-later entry':'payment')+'?\n\n'+d.name+' · '+d.cls+' · '+d.evName+' · UGX '+fmt(d.amt)+'\n\nIt was never recorded on the server. This removes it from this device and cannot be undone.'))return;
+  await odDel(id);OD.list=OD.list.filter(x=>x.id!==id);odPaint();toast({msg:'Unsent entry discarded',kind:'info'})}
+const odLine=d=>`${d.name} · ${d.cls} · ${d.evName} — ${d.mode==='later'?'pay later, owes UGX '+fmt(d.amt):'UGX '+fmt(d.amt)+' '+(METHOD_LBL[d.method]||d.method)+(d.ref?' · '+d.ref:'')}`;
+
+// ── status pill (always visible while anything is waiting) and the panel ──
+function odPill(){
+  const b=$('odPill');if(!b)return;const L=odMine(),f=L.filter(d=>d.state==='failed').length,p=L.length-f;
+  b.hidden=!L.length;if(!L.length)return;
+  b.classList.toggle('rev',!!f);
+  b.querySelector('span').textContent=(p?p+' waiting to sync':'')+(p&&f?' · ':'')+(f?f+' need'+(f===1?'s':'')+' review':'');
+  b.title=odOnline()?'Pending sync — not yet confirmed':'Offline — saved on this device, not yet confirmed';
+}
+function odPanel(refresh){
+  let ov=document.getElementById('odP');if(!ov&&refresh)return;
+  if(!ov){ov=document.createElement('div');ov.id='odP';ov.className='gs-ov';document.body.append(ov);
+    ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-odx]'))ov.remove();const b=e.target.closest('[data-od]');if(!b)return;const a=b.dataset.od,id=b.dataset.id;
+      if(a==='sync')odSync(true);else if(a==='retry')odRetry(id);else if(a==='discard')odDiscard(id);
+      else if(a==='open'){const d=OD.list.find(x=>x.id===id);if(d){const r=roster.concat(archivedStu).find(x=>x.c===d.cls&&(LG.aliases[d.cls]||{})[x.k]===d.sid);ov.remove();if(r)openStudentProfile(d.cls,r.n)}}
+      else if(a==='copy'){const d=OD.list.find(x=>x.id===id);if(d&&navigator.clipboard)navigator.clipboard.writeText(odLine(d)+' · saved '+new Date(d.localAt).toLocaleString('en-GB')+' · problem: '+(d.reason||'')).then(()=>toast({msg:'Details copied',sub:'Paste them to an admin.',kind:'ok'})).catch(()=>{})}});
+    ov.addEventListener('keydown',e=>{if(e.key==='Escape')ov.remove()});}
+  const L=odMine(),P=L.filter(d=>d.state!=='failed'),F=L.filter(d=>d.state==='failed'),on=odOnline();
+  ov.innerHTML=`<div class="ks-box od-box" role="dialog" aria-modal="true" aria-labelledby="odT"><div class="ks-h"><h2 id="odT">Waiting to sync</h2><button type="button" class="btn ghost" data-odx aria-label="Close"><svg class="li" viewBox="0 0 24 24" aria-hidden="true">${ICONS.close}</svg></button></div>
+    <p class="od-st ${on?'on':'off'}"><b>${on?'Online':'Offline'}</b> · ${OD.lastSync?'last synced '+esc(ago(OD.lastSync)):'nothing synced yet this session'}</p>
+    <p class="mute ks-s">These are saved on this device only. They are <b>not yet recorded</b>: they do not count in totals and have no receipt until the server confirms them. They stay here if you close the app, and sync when you are back online.</p>
+    ${P.length?`<h3 class="ks-g">Pending sync — not yet confirmed (${P.length})</h3>${P.map(d=>`<div class="od-i"><div><b>${esc(odLine(d))}</b><small>Saved ${esc(new Date(d.localAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}${d.tries?' · tried '+d.tries+'×':''}</small></div></div>`).join('')}
+      <div class="acts" style="margin-top:8px"><button class="btn" type="button" data-od="sync"${on?'':' disabled'}>${on?'Sync now':'Waiting for internet…'}</button></div>`:''}
+    ${F.length?`<h3 class="ks-g">Needs review (${F.length})</h3>${F.map(d=>`<div class="od-i rev"><div><b>${esc(odLine(d))}</b><small>${esc(d.reason||'Refused')}</small></div><div class="od-a"><button class="btn ghost" type="button" data-od="retry" data-id="${esc(d.id)}">Check again</button><button class="btn ghost" type="button" data-od="open" data-id="${esc(d.id)}">Open record</button><button class="btn ghost" type="button" data-od="copy" data-id="${esc(d.id)}">Copy for admin</button><button class="btn ghost" type="button" data-od="discard" data-id="${esc(d.id)}">Discard…</button></div></div>`).join('')}`:''}
+    ${!L.length?'<p class="mute">Nothing is waiting. Everything on this device has synced.</p>':''}
+  </div>`;
+  if(!refresh)setTimeout(()=>{const b=ov.querySelector('[data-odx]');if(b)b.focus()},20);
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#odPill'))odPanel()});
+window.addEventListener('online',()=>{odPill();odSync()});window.addEventListener('offline',odPill);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&odMine().length)odSync()});
+onValue(ref(db,'.info/connected'),s=>{OD.conn=!!s.val();odPill();if(OD.conn)setTimeout(()=>odSync(),1500)});
+odLoad();
+
+// Unsent payments for one student, shown on their profile.
+function odProfileHtml(sid){const L=odFor('',sid);if(!L.length)return '';
+  return '<div class="od-prof" role="status"><b>Not yet confirmed — saved on this device</b>'+L.map(d=>'<span>'+esc(d.evName)+' · '+(d.mode==='later'?'pay later UGX '+fmt(d.amt):'UGX '+fmt(d.amt)+' '+esc(METHOD_LBL[d.method]||d.method))+' · '+(d.state==='failed'?'needs review: '+esc(d.reason):'pending sync')+'</span>').join('')+'</div>'}
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
   const sel=$('stuCls'),cls=level==='rep'?[me.cls]:CLASSES,keep=sel.value;
