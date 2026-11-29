@@ -7,6 +7,24 @@
 <title>AKIBA · AKHS Student Council Treasury</title>
 <meta name="theme-color" content="#f7f6f3" id="themeColor">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Crect%20width%3D'64'%20height%3D'64'%20rx%3D'14'%20fill%3D'%231a1814'%2F%3E%3Crect%20x%3D'4'%20y%3D'4'%20width%3D'56'%20height%3D'56'%20rx%3D'11'%20fill%3D'none'%20stroke%3D'%23d4b25e'%20stroke-opacity%3D'.45'%2F%3E%3Ctext%20x%3D'32'%20y%3D'46'%20text-anchor%3D'middle'%20font-family%3D'Georgia%2C%22Times%20New%20Roman%22%2Cserif'%20font-weight%3D'700'%20font-size%3D'40'%20fill%3D'%23d4b25e'%3EA%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style id="splashCss">
+#splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
+  background:radial-gradient(120% 80% at 50% 38%,#2a2418 0%,#1a1814 55%,#121110 100%);color:#d4b25e;transition:opacity .45s ease,visibility .45s;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#splash.out{opacity:0;visibility:hidden;pointer-events:none}
+#splash .sp-in{display:grid;justify-items:center;gap:14px;text-align:center;transform:translateY(-4%)}
+#splash .sp-logo{width:clamp(84px,22vw,116px);height:auto;border-radius:24px;box-shadow:0 0 0 1px rgba(212,178,94,.18),0 18px 60px rgba(212,178,94,.16),0 8px 24px rgba(0,0,0,.45);animation:spPop .5s cubic-bezier(.2,.9,.25,1.15) both}
+#splash .sp-name{margin:8px 0 0;font:700 clamp(30px,8vw,42px)/1 "Cormorant Garamond",Georgia,"Times New Roman",serif;letter-spacing:.32em;padding-left:.32em;
+  background:linear-gradient(180deg,#f0d78f,#c9a24f);-webkit-background-clip:text;background-clip:text;color:transparent;animation:spUp .45s .08s ease-out both}
+#splash .sp-rule{width:56px;height:1px;background:linear-gradient(90deg,transparent,#d4b25e,transparent);opacity:.7;animation:spUp .45s .14s ease-out both}
+#splash .sp-tag{margin:0;font-size:clamp(14px,3.6vw,16px);letter-spacing:.04em;color:#cdbf9c;animation:spUp .45s .2s ease-out both}
+#splash .sp-bar{margin-top:22px;width:min(160px,44vw);height:2px;border-radius:2px;background:rgba(212,178,94,.16);overflow:hidden;animation:spUp .45s .26s ease-out both}
+#splash .sp-bar i{display:block;width:40%;height:100%;border-radius:2px;background:linear-gradient(90deg,transparent,#e6c97a,transparent);animation:spRun 1.3s ease-in-out infinite}
+#splash .sp-slow{margin:6px 0 0;font-size:13px;color:#a99d80;min-height:1.4em}
+@keyframes spPop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+@keyframes spUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spRun{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+@media(prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash .sp-bar i{width:100%;opacity:.6}#splash{transition:opacity .1s}}
+</style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1000,6 +1018,10 @@ body.side-mini .ks-side kbd{display:none}
 </style>
 </head>
 <body class="boot-anim">
+<div id="splash" role="status" aria-live="polite" aria-label="Loading AKIBA"><div class="sp-in"><svg class="sp-logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="spG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6c97a"/><stop offset="1" stop-color="#b8923e"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="#1a1814"/><rect x="4" y="4" width="56" height="56" rx="11" fill="none" stroke="#d4b25e" stroke-opacity=".5"/><text x="32" y="46" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="40" fill="url(#spG)">A</text></svg><h1 class="sp-name">AKIBA</h1><div class="sp-rule"></div><p class="sp-tag">Treasury done efficiently.</p><div class="sp-bar" aria-hidden="true"><i></i></div><p class="sp-slow" id="spSlow"></p></div></div>
+<script>/* status bar matches the loading screen; a gentle note if loading is slow (e.g. weak signal) */
+(function(){var m=document.getElementById('themeColor');if(m){window.__spTheme=m.getAttribute('content');m.setAttribute('content','#1a1814')}window.__spAt=Date.now();
+setTimeout(function(){var s=document.getElementById('splash'),t=document.getElementById('spSlow');if(s&&!s.classList.contains('out')&&t)t.textContent=navigator.onLine===false?'You are offline. AKIBA opens when you are back online.':'Taking a little longer than usual…'},9000)})();</script>
   <!-- G1 shell: laptop sidebar, phone bottom tabs + More sheet. Links are drawn per role by buildNav(). -->
   <nav id="side" aria-label="Main">
     <div class="side-brand"><span class="mono sm" aria-hidden="true"><span>A</span></span><span class="side-name"><span class="wordmark">AKIBA</span><small>AKHS Student Council</small></span></div>
@@ -1947,6 +1969,7 @@ async function onUser(user){
 onAuthStateChanged(auth,onUser);
 // Opened with no signal: keep the person signed in, say so plainly, and open as soon as the connection is back.
 async function bootOffline(user){
+  splashHide();
   const bm=$('bootMsg');let n=0;try{n=(await odAll()).filter(d=>d.uid===user.uid).length}catch(e){}
   if(bm){bm.hidden=false;bm.textContent='You are offline. AKIBA will open as soon as you are back online.'+(n?' '+n+' payment'+(n===1?'':'s')+' saved on this device '+(n===1?'is':'are')+' safe and will sync then.':'')+' (Student and money data are never stored on the phone.)'}
   let done=false;const go=()=>{if(done||!auth.currentUser||auth.currentUser.uid!==user.uid)return;done=true;removeEventListener('online',go);clearInterval(t);onUser(auth.currentUser)};
@@ -2636,7 +2659,10 @@ function split(t,cats){
   return f;
 }
 
-function view(v){['login','boot','admin','dash'].forEach(x=>$(x).hidden=x!==v);document.body.classList.toggle('shell',v==='admin');scrollTo(0,0)}
+function view(v){if(v!=='boot')splashHide();['login','boot','admin','dash'].forEach(x=>$(x).hidden=x!==v);document.body.classList.toggle('shell',v==='admin');scrollTo(0,0)}
+function splashHide(){const s=document.getElementById('splash');if(!s||s.dataset.going)return;s.dataset.going='1';const wait=Math.max(0,1200-(Date.now()-(window.__spAt||0)));
+  setTimeout(()=>{s.classList.add('out');const m=document.getElementById('themeColor');if(m&&window.__spTheme&&m.getAttribute('content')==='#1a1814')m.setAttribute('content',window.__spTheme);setTimeout(()=>s.remove(),600)},wait)}
+setTimeout(splashHide,15000); // never stuck behind it
 
 // ── G1 navigation: one route per primary view (#/home, #/events …), browser Back works ──
 const ICONS={
