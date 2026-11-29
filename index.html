@@ -704,7 +704,9 @@ body.boot-anim #pgHome .card{animation:none}
 .cards4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(min-width:760px){.cards4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .mcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.mcard span{display:block;font-size:14px;color:var(--mute)}.mcard b{display:block;font-size:22px;margin-top:4px;font-variant-numeric:tabular-nums}.mcard b.txt{font-size:17px}.mcard small{display:block;font-size:14px;color:var(--mute);margin-top:2px}
+.mcard span{display:block;font-size:14px;color:var(--mute)}.mcard{container-type:inline-size}
+.mcard b{display:block;font-size:clamp(16px,14.5cqw,22px);margin-top:4px;font-variant-numeric:tabular-nums;line-height:1.2} /* sized to the box; very large amounts wrap after UGX, never cut */
+@media(max-width:600px){.mcard{padding:12px 13px}}.mcard b.txt{font-size:17px}.mcard small{display:block;font-size:14px;color:var(--mute);margin-top:2px}
 .evc h3{font-size:20px;margin:0 0 2px}.evc .mute{margin-bottom:10px}
 .pbar{height:8px;border-radius:99px;background:var(--panel);overflow:hidden;margin:6px 0 2px}.pbar i{display:block;height:100%;background:var(--bright)}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
@@ -826,7 +828,9 @@ body.boot-anim #pgHome .card{animation:none}
 .pinpad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center;margin:8px auto 12px}
 .pinpad button{height:64px;border-radius:50%;border:1px solid var(--line);background:var(--card);font:inherit;font-size:24px;font-weight:600;color:var(--ink);cursor:pointer}
 .pinpad button:active{background:var(--accentsoft)}
-.vt-hero .vt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.vt-top>div{display:grid}.vt-topb{display:grid!important;gap:6px;justify-items:end}
+.vt-hero .vt-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.vt-top>div{display:grid}.vt-topb{display:grid!important;gap:6px;grid-template-columns:1fr;justify-items:stretch;flex:none;width:150px}
+.vt-topb .btn{width:100%;min-height:44px;white-space:nowrap;justify-content:center;text-align:center}
+@media(max-width:600px){.vt-top{flex-direction:column;align-items:stretch}.vt-topb{width:100%;grid-template-columns:1fr 1fr}}
 .vt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.vt-since{font-weight:600;color:var(--pos);margin-top:2px}.vt-since.down{color:var(--bad)}
 .vt-coins{display:block;width:100%;height:210px;margin-top:12px;border-radius:14px;background:linear-gradient(180deg,var(--panel),var(--bg));box-shadow:inset 0 2px 10px rgba(0,0,0,.09),inset 0 0 0 1px var(--line);touch-action:none;cursor:grab}
 @media(max-width:600px){.vt-coins{height:190px}}
@@ -848,7 +852,14 @@ body.boot-anim #pgHome .card{animation:none}
 .rc-link{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}.rc-btn{font-variant-numeric:tabular-nums;font-size:13px}
 .vt-req,.vt-ent{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
 .vt-req>div:first-child,.vt-ent>div:first-child{min-width:0;flex:1 1 260px;display:grid;gap:2px}.vt-req small,.vt-ent small{color:var(--mute);font-size:14px}.vt-req .badge{justify-self:start;margin-top:4px}
-.vt-den{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin:10px 0}
+.vt-den{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:10px 0}
+.vt-dn{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.vt-dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.vt-dh b{font-weight:700;font-variant-numeric:tabular-nums}.vt-dh small{color:var(--mute);font-size:13px}
+.vt-st{display:grid;grid-template-columns:44px minmax(64px,1fr) 44px;gap:6px;align-items:center}
+.vt-st button{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 20px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.vt-st button:active{transform:scale(.95)}
+.vt-den .vt-dn-in{width:100%!important;min-width:64px;height:44px;padding:0 6px!important;border-radius:10px!important;text-align:center;font:600 18px/1 Inter,system-ui,sans-serif!important;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--panel)}
+.vt-dsub{font-size:13px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}.vt-dsub b{font-weight:600;color:var(--ink)}
 .vt-den label{display:grid;grid-template-columns:64px minmax(0,1fr) 78px;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .vt-den label span{font-weight:600;font-variant-numeric:tabular-nums}.vt-den label b{font-weight:500;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums;font-size:14px}.vt-den input{min-width:0;width:100%;text-align:center;padding:7px 8px}.vt-den label{margin:0}
 .vt-tick{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.vt-tick input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--bright)}.vt-tick span{display:grid;gap:2px;min-width:0}.vt-tick small{color:var(--mute);font-size:14px}
@@ -1008,6 +1019,12 @@ body.side-mini .ks-side kbd{display:none}
 .pwa-card{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .pwa-card h3{margin:0 0 6px;font-size:16px}.pwa-card p{margin:6px 0;font-size:14px}.pwa-note{font-size:13px}
 @media(display-mode:standalone){body{overscroll-behavior-y:none}}
+.ecls{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.ecls .all.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.vt-inv{display:grid;gap:6px;width:100%}.vt-inv label{margin:0;font-weight:600}
+.vt-inv-row{display:flex;gap:8px;flex-wrap:wrap}.vt-inv-row select{flex:1;min-width:180px}
+.vt-inv-st{font-size:14px;align-self:center;width:100%}
+.vt-ask{margin-top:10px}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -1160,6 +1177,8 @@ setTimeout(function(){var s=document.getElementById('splash'),t=document.getElem
         <div class="seg" id="pmStage" role="group" aria-label="Stage"><button type="button" data-s="draft">Draft<small>not shared with reps yet</small></button><button type="button" data-s="open">Collecting<small>reps can record payments</small></button></div>
       </div>
       <p class="mute" id="pmLegacy" hidden>This is a legacy event. Its records stay exactly as entered, so it has no new pricing.</p>
+      <label>Classes taking part <span class="mute" style="font-weight:400">(only these classes are charged and listed)</span></label>
+      <div class="chk ecls" id="ecls" role="group" aria-label="Classes taking part"></div>
       <label>Visibility <span class="mute" style="font-weight:400">(who besides you can see this event)</span></label>
       <div class="visrow" id="visRow">
         <span class="vischip me" title="You created it — you always see it"></span>
@@ -1513,7 +1532,9 @@ function wCheck(ev,skipId){
   else if(deadline&&!/^\d{4}-\d{2}-\d{2}$/.test(deadline))err='Enter a valid payment deadline date.';
   else if(grace!==null&&!(Number.isInteger(grace)&&grace>=0&&grace<=720))err='The grace period must be a whole number of hours from 0 to 720, or left blank for 24.';
   else if(events.some(x=>x.id!==skipId&&x.name.toLowerCase()===name.toLowerCase()))err='An event with that name already exists.';
-  return {err,name,budget,cats,orgs,date,deadline,grace,vis,contact:wClean(ev.contact,120),pricing:ev.pricing||null,budgetOpen:!!ev.budgetOpen,saveTpl:!!ev.saveTpl};
+  const classes=Array.isArray(ev.classes)?CLASSES.filter(c=>ev.classes.includes(c)):null;
+  if(!err&&classes&&!classes.length)err='Pick at least one class taking part.';
+  return {err,name,budget,cats,orgs,date,deadline,grace,vis,classes,contact:wClean(ev.contact,120),pricing:ev.pricing||null,budgetOpen:!!ev.budgetOpen,saveTpl:!!ev.saveTpl};
 }
 // Money history for archive decisions: amounts, waivers and not-participating flags all count.
 function stuMoney(c,r){const recs=contribs.filter(x=>x.c===c&&(x.k===r.k||String(x.n).toLowerCase()===String(r.n).toLowerCase()));const live=recs.filter(x=>x.a>0||x.w||x.np);let n=live.length,amt=live.reduce((s,x)=>s+x.a,0);
@@ -1635,7 +1656,7 @@ function wPlan(d){
   case 'add':{
     const v=wCheck(d.event||{},'');if(v.err)return {error:v.err};
     const id=Math.random().toString(36).slice(2,10),now=Date.now();
-    const rec={name:v.name,budget_ugx:v.budget,categories:v.cats,treasurer_contact:v.contact,organisers:v.orgs,date:v.date,deadline:v.deadline,grace_hours:v.grace,vis:v.vis,archived:false,created:now,updated:now,classes:CLASSES.slice(),target_ugx:v.budget,created_by:me.name,created_by_id:me.id,updated_by:me.name,updated_by_id:me.id};
+    const rec={name:v.name,budget_ugx:v.budget,categories:v.cats,treasurer_contact:v.contact,organisers:v.orgs,date:v.date,deadline:v.deadline,grace_hours:v.grace,vis:v.vis,archived:false,created:now,updated:now,classes:v.classes||CLASSES.slice(),target_ugx:v.budget,created_by:me.name,created_by_id:me.id,updated_by:me.name,updated_by_id:me.id};
     if(v.budgetOpen){rec.budget_ugx=0;rec.target_ugx=0;rec.budget_open=true}
     if(v.saveTpl&&v.pricing&&!v.pricing.existing)tplWrites(m,v.name,v.pricing,v.cats);
     if(v.pricing){rec.money='v2';rec.stage=v.pricing.stage==='draft'?'draft':'open';m['ledger/pricing/'+id]=pricingRec(v.pricing);if(v.pricing.model==='tiers')v.pricing.tiers.forEach((x,i)=>{m['ledger/tiers/'+id+'/t'+(i+1)]=0})}
@@ -1647,6 +1668,7 @@ function wPlan(d){
     const v=wCheck(d.event||{},String(d.id));if(v.err)return {error:v.err};
     const b='treasury/events/'+ev.id+'/',now=Date.now();
     m[b+'name']=v.name;m[b+'budget_ugx']=v.budget;m[b+'categories']=v.cats;m[b+'treasurer_contact']=v.contact;m[b+'organisers']=v.orgs;m[b+'date']=v.date;m[b+'deadline']=v.deadline;m[b+'grace_hours']=v.grace;m[b+'vis']=v.vis;m[b+'updated']=now;m[b+'updated_by']=me.name;m[b+'updated_by_id']=me.id;
+    if(v.classes)m[b+'classes']=v.classes;
     if(ev.money==='v2'&&ev.stage!=='done'){m[b+'budget_open']=v.budgetOpen||null;if(v.budgetOpen){m[b+'budget_ugx']=0}}
     if(v.pricing&&ev.money==='v2'&&ev.stage!=='done'){
       if(v.pricing.stage!==ev.stage)m[b+'stage']=v.pricing.stage;
@@ -3597,11 +3619,12 @@ const OPENING=[
   {id:'opening-loan',to:'receivable',amt:50000,purpose:'National Student Council owes AKHS Student Council (interest-free loan)',loanId:'L-national'}
 ];
 function bindVault(){
+  bind('vault/countAsk',v=>{VT.countAsk=v||null;try{rmBell()}catch(x){}if(curPage==='vault')drawVault()});
   if(!isStaffAdmin())return;
-  ['entries','requests','loans','reversed','counts','recons','receipts','handovers'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(k==='entries')rcSweepSoon();if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
+  ['entries','requests','loans','reversed','counts','recons','receipts','handovers'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(k==='entries')rcSweepSoon();if(k==='counts')try{rmBell()}catch(x){}if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
   bind('vault/pin',v=>{VT.pin=v||null;if(curPage==='vault')drawVault()});
 }
-function resetVault(){vtSinceBase=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
+function resetVault(){vtSinceBase=null;VT.countAsk=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
 function vtBalances(){
   const b={};Object.keys(ACCT).forEach(a=>b[a]=0);
   Object.values(VT.entries).forEach(e=>{if(!e)return;const a=Number(e.amt)||0;b[e.to]=(b[e.to]||0)+a;b[e.from]=(b[e.from]||0)-a});
@@ -3870,7 +3893,7 @@ function drawVault(mode){
   const who=id=>{const t=team.find(x=>x.id===id);return t?t.name:'Someone'},tk=vtTicked();
   box.innerHTML=`<div class="card vt-hero">
       <div class="vt-top"><div><span class="mute">Spendable now</span><b class="v2hero" id="vtTotal" aria-hidden="true">UGX ${fmt(justOpened&&!simple?last:B.spendable)}</b><span class="vt-sr">Spendable now: UGX ${fmt(B.spendable)}</span>${since?`<small class="vt-since${since<0?' down':''}">${since>0?'▲':'▼'} UGX ${fmt(Math.abs(since))} since your last visit</small>`:''}<small class="mute">UGX ${fmt(B.liquid)} in money accounts${B.committed?' · UGX '+fmt(B.committed)+' set aside for approved withdrawals':''}</small></div>
-      <div class="vt-topb"><button class="btn ghost" type="button" data-vt="lock">Lock Vault</button><button class="btn ghost small" type="button" data-vt="simple" aria-pressed="${simple}">${simple?'Show coins':'Simple view'}</button></div></div>
+      <div class="vt-topb"><button class="btn ghost" type="button" data-vt="lock">Lock Vault</button><button class="btn ghost" type="button" data-vt="simple" aria-pressed="${simple}">${simple?'Show coins':'Simple view'}</button></div></div>
       ${simple?'':'<canvas class="vt-coins" id="vtCoins" aria-hidden="true"></canvas>'}<p class="mute" id="vtCoinNote" style="font-size:14px;margin:0"></p>
       ${map.length?`<div class="vt-map" aria-label="Where the money is">${map.map(a=>`<i class="m-${a}" style="flex:${B.b[a]}"></i>`).join('')}</div>`:''}
       <div class="cards4" style="margin-top:12px">${LIQ.map(a=>`<div class="mcard"><span>${ACCT[a]}</span><b>UGX ${fmt(B.b[a])}</b></div>`).join('')}</div>
@@ -4045,9 +4068,9 @@ function vtChecksHtml(){
     <div class="prow"><b>Cash on hand</b><span class="mute">${cashLine}</span></div>
     ${['mtn','airtel','bank'].map(a=>`<div class="prow"><b>${ACCT[a]}</b><span class="mute">${recLine(a)}</span></div>`).join('')}
     <div class="prow"><b>Missing receipts</b><span class="mute">${miss.length?miss.length+' '+(miss.length===1?'entry has':'entries have')+' no receipt or reference':'none'}</span></div>
-    ${oc?`<div class="vt-req"><div><b>A cash count is waiting for a second person</b><small>First count by ${esc(vtWho(oc[1].c1.by))} on ${esc(oc[1].date)}. The second person counts on their own, without seeing the first count.</small></div><div class="acts" style="flex-wrap:wrap">${oc[1].c1.by!==me.id?'<button class="btn" type="button" data-vtc="count2">Do the second count</button>':'<span class="badge">Ask another admin or the master to count</span>'}${oc[1].c1.by===me.id||master?'<button class="btn ghost danger" type="button" data-vtcact="void">Cancel this count</button>':''}</div></div>`:''}
-    <div class="acts" style="margin-top:12px;flex-wrap:wrap">${oc?'':'<button class="btn ghost" type="button" data-vtc="count">Count the cash</button>'}<button class="btn ghost" type="button" data-vtc="recon">Match a statement</button><button class="btn ghost" type="button" data-vtc="receipts">Missing receipts${miss.length?' ('+miss.length+')':''}</button>${master?'<button class="btn ghost" type="button" data-vtc="handover">Handover snapshot</button>':''}<button class="btn ghost" type="button" data-vtcact="reconpdf">Reconciliation report (PDF)</button><button class="btn ghost" type="button" data-vtcact="termpdf">Term report (PDF)</button></div>
-    ${vtChk?vtChkHtml():''}<p class="err" id="vtChkMsg" role="status"></p>
+    ${oc?`<div class="vt-req"><div><b>A cash count is waiting for a second person</b><small>First count by ${esc(vtWho(oc[1].c1.by))} on ${esc(oc[1].date)}. The second person is agreed between you first, then counts on their own without seeing the first count.</small></div><div class="acts" style="flex-wrap:wrap">${vtInvHtml(oc[1])}${oc[1].c1.by===me.id||master?'<button class="btn ghost danger" type="button" data-vtcact="void">Cancel this count</button>':''}</div></div>`:''}
+    <div class="acts" style="margin-top:12px;flex-wrap:wrap">${oc?'':vtCanFirst()?'<button class="btn ghost" type="button" data-vtc="count">Count the cash</button>':''}<button class="btn ghost" type="button" data-vtc="recon">Match a statement</button><button class="btn ghost" type="button" data-vtc="receipts">Missing receipts${miss.length?' ('+miss.length+')':''}</button>${master?'<button class="btn ghost" type="button" data-vtc="handover">Handover snapshot</button>':''}<button class="btn ghost" type="button" data-vtcact="reconpdf">Reconciliation report (PDF)</button><button class="btn ghost" type="button" data-vtcact="termpdf">Term report (PDF)</button></div>
+    ${oc?'':'<div class="vt-req vt-ask"><div class="acts" style="flex-wrap:wrap;width:100%">'+vtAskHtml()+'</div></div>'}${vtChk?vtChkHtml():''}<p class="err" id="vtChkMsg" role="status"></p>
     ${hos.length?`<h3 style="margin:16px 0 4px">Handover snapshots</h3>${hos.map(([k,h])=>`<div class="vt-req"><div><b>${esc(h.label)}</b><small>${esc(h.date)} · saved by ${esc(vtWho(h.by))} · spendable UGX ${fmt(h.spendable)}</small><span class="badge">${h.ack?'Received by '+esc(vtWho(h.ack.by)):'Not yet acknowledged'}</span></div><div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-vtcact="hoview" data-id="${esc(k)}">Download PDF</button>${!h.ack&&h.by!==me.id?`<button class="btn" type="button" data-vtcact="hoack" data-id="${esc(k)}">I have received this</button>`:''}</div></div>`).join('')}`:''}
   </div>`;
 }
@@ -4057,7 +4080,7 @@ function vtChkHtml(){
     const second=f.type==='count2',oc=vtOpenCount();if(second&&!oc)return '';
     return `<div class="vt-form"><h3>${second?'Second cash count':'Count the cash'}</h3>
       <p class="mute">${second?'Count all the cash yourself. Do not look at the first count; both totals must agree.':'Count every note and coin in the cash box and type how many of each. A second person will then count it again on their own.'}</p>
-      <div class="vt-den">${VDEN.map(d=>`<label><span>${fmt(d)}</span><input inputmode="numeric" autocomplete="off" data-vtc-den="${d}" value="${esc(f.n[d]||'')}" placeholder="0" aria-label="How many UGX ${fmt(d)} ${d>=1000?'notes':'coins'}"><b data-vtc-sub="${d}">${fmt((vtNum(f.n[d])||0)*d)}</b></label>`).join('')}</div>
+      <div class="vt-den">${VDEN.map(d=>{const kind=d>=1000?'notes':'coins';return `<div class="vt-dn"><div class="vt-dh"><b>UGX ${fmt(d)}</b><small>${kind}</small></div><div class="vt-st"><button type="button" data-vtc-step="-1" aria-label="One fewer UGX ${fmt(d)} ${kind.slice(0,-1)}">−</button><input class="vt-dn-in" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" data-vtc-den="${d}" value="${esc(f.n[d]||'')}" placeholder="0" aria-label="How many UGX ${fmt(d)} ${kind}"><button type="button" data-vtc-step="1" aria-label="One more UGX ${fmt(d)} ${kind.slice(0,-1)}">+</button></div><div class="vt-dsub">= UGX <b data-vtc-sub="${d}">${fmt((vtNum(f.n[d])||0)*d)}</b></div></div>`}).join('')}</div>
       <div class="prow"><b>Counted</b><span class="num" id="vtcTotal">UGX ${fmt(vtDenTotal(f.n))}</span></div>
       ${f.needNote?`<p class="v2owe">The ledger expects UGX ${fmt(oc[1].expected)}; the count is UGX ${fmt(vtDenTotal(f.n))} (${vtSigned(vtDenTotal(f.n)-oc[1].expected)}). The count is kept as it is: explain the difference to finish.</p><label class="v2lbl" for="vtcNote">What explains the difference?</label><textarea id="vtcNote" rows="2" data-vtc-in="note">${esc(f.note||'')}</textarea>`:''}
       <div class="acts" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" data-vtcact="save">${second?'Finish the count':'Save the first count'}</button>${close}</div></div>`;
@@ -4142,12 +4165,16 @@ async function vtChkSave(){
     if(f.type==='count'){
       if(vtOpenCount())return say('A count is already waiting for a second person.');
       if(!total&&!confirm('The count is UGX 0. Is the cash box really empty?'))return;
-      m['vault/counts/'+push(ref(db,'vault/counts')).key]={acct:'cash',date:today2(),expected:vtAcctAt('cash'),status:'open',c1:side};
+      if(!vtCanFirst())return say('Only the master admin, or an admin the master has agreed with, can do the first count.');
+      const cid=push(ref(db,'vault/counts')).key;
+      m['vault/counts/'+cid]={acct:'cash',date:today2(),expected:vtAcctAt('cash'),status:'open',c1:side};
+      if(level!=='master'){const a=VT.countAsk;m['vault/countAsk']={counter:a.counter,by:a.by,at:a.at,status:'used',decidedAt:a.decidedAt,usedFor:cid}}
       vtLog(m,'Cash count started','First count done; waiting for a second person');
-      return done('First count saved. Now ask another admin or the master to count on their own.');
+      return done('First count saved. Now choose who will do the second count, or wait for someone to ask.');
     }
     const oc=vtOpenCount();if(!oc)return say('This count was finished or cancelled by someone else.');
     const [id,c]=oc;if(c.c1.by===me.id)return say('You did the first count. Someone else must do the second.');
+    if(!(c.invite&&c.invite.status==='accepted'&&c.invite.counter===me.id&&apLiveU(c.invite)))return say('The second count needs an accepted request first (it may have expired). Ask again from the Checks section.');
     if(total!==c.c1.total)return say('Your total does not match the first count. Count again carefully, together if needed.');
     const note=wClean(f.note,300);
     if(total!==c.expected&&note.length<3){if(!f.needNote){f.needNote=true;drawVault('force');const t=$('vtcNote');if(t)t.focus()}return say('Explain the difference from the ledger to finish.')}
@@ -4207,7 +4234,7 @@ $('vaultBox').addEventListener('click',async e=>{
 });
 $('vaultBox').addEventListener('input',e=>{
   const t=e.target,f=vtChk;if(!f)return;
-  if(t.dataset.vtcDen){const dn=t.dataset.vtcDen;f.n[dn]=t.value;const s=document.querySelector('#vaultBox [data-vtc-sub="'+dn+'"]');if(s)s.textContent=fmt((vtNum(t.value)||0)*Number(dn));const tt=$('vtcTotal');if(tt)tt.textContent='UGX '+fmt(vtDenTotal(f.n));return}
+  if(t.dataset.vtcDen){t.value=t.value.replace(/[^0-9]/g,'').slice(0,5);const dn=t.dataset.vtcDen;f.n[dn]=t.value;const s=document.querySelector('#vaultBox [data-vtc-sub="'+dn+'"]');if(s)s.textContent=fmt((vtNum(t.value)||0)*Number(dn));const tt=$('vtcTotal');if(tt)tt.textContent='UGX '+fmt(vtDenTotal(f.n));return}
   if(t.dataset.vtcTick){f.ticks[t.dataset.vtcTick]=t.checked;const s=$('vtcRecSum');if(s)s.innerHTML=vtReconSum();return}
   const k=t.dataset.vtcIn;if(!k)return;f[k]=t.value;
   if(k==='stmt'){const s=$('vtcRecSum');if(s)s.innerHTML=vtReconSum()}
@@ -4816,6 +4843,12 @@ function rmItems(){
     apList().filter(r=>r.uid===me.id&&r.status==='approved'&&apLiveU(r)).forEach(r=>out.push({unread:true,t:r.decidedAt,title:'Approved',body:r.label+' is ready to download.',act:['Open','go:#/activity']}));
     apList().filter(r=>r.uid===me.id&&r.status==='denied'&&Date.now()-(r.decidedAt||0)<7*864e5).forEach(r=>out.push({unread:false,t:r.decidedAt,title:'Declined',body:r.label+(r.denyReason?' — “'+r.denyReason+'”':''),act:null}));
   }
+  if(isStaffAdmin()&&vtAskLive(VT.countAsk)){const a=VT.countAsk,offer=a.by===a.counter;
+    if(a.status==='pending'&&((offer&&level==='master')||(!offer&&a.counter===me.id)))out.push({unread:true,t:a.at,title:'First cash count',body:offer?vtWho(a.counter)+' asked to do the first count.':vtWho(a.by)+' asked you to do the first count.',act:['Open','go:#/vault']});
+    if(a.status==='accepted'&&a.counter===me.id)out.push({unread:true,t:a.decidedAt,title:'First cash count',body:'You can do the first count now ('+vtInvLeft(a)+').',act:['Open','go:#/vault']})}
+  if(isStaffAdmin()&&VT.loaded){const oc=vtOpenCount(),c=oc&&oc[1],i=c&&c.invite;if(vtInvLive(i)){const ask=i.by===c.c1.by,decider=ask?i.counter:c.c1.by;
+    if(i.status==='pending'&&decider===me.id)out.push({unread:true,t:i.at,title:'Second cash count',body:ask?vtWho(c.c1.by)+' asked you to do the second count.':vtWho(i.counter)+' asked to do the second count.',act:['Open','go:#/vault']});
+    if(i.status==='accepted'&&i.counter===me.id)out.push({unread:true,t:i.decidedAt,title:'Second cash count',body:'You can do the second count now ('+vtInvLeft(i)+').',act:['Open','go:#/vault']})}}
   return out.sort((a,b)=>(b.unread-a.unread)||(b.t-a.t));
 }
 function rmBell(){const b=$('bell');if(!b)return;const n=rmItems().filter(i=>i.unread).length,bd=b.querySelector('.bell-n');bd.textContent=n>9?'9+':String(n);bd.hidden=!n;b.setAttribute('aria-label','Notifications'+(n?', '+n+' new':''))}
@@ -5422,6 +5455,70 @@ function pwaCard(){
   return '<div class="pwa-card"><h3>Install AKIBA</h3>'+body+'<p class="mute pwa-note">You stay signed in on this device until you press <b>Log out</b>. On a shared or borrowed phone, always log out when you finish.</p></div>';
 }
 document.addEventListener('click',async e=>{if(!e.target.closest||!e.target.closest('[data-pwa-install]')||!pwaPrompt)return;pwaPrompt.prompt();try{await pwaPrompt.userChoice}catch(x){}pwaPrompt=null;drawSet()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vtc-step]');if(!b)return;const i=b.parentElement.querySelector('[data-vtc-den]');if(!i)return;
+  i.value=String(Math.max(0,(Number(i.value)||0)+Number(b.dataset.vtcStep)));i.dispatchEvent(new Event('input',{bubbles:true}))});
+// ── First cash count: the master (who holds the cash), or an admin by agreement ──
+const vtAskLive=a=>!!a&&((a.status==='pending'&&apLiveP(a))||(a.status==='accepted'&&apLiveU(a)));
+const vtCanFirst=()=>level==='master'||(vtAskLive(VT.countAsk)&&VT.countAsk.status==='accepted'&&VT.countAsk.counter===me.id);
+function vtAskHtml(){
+  const a=vtAskLive(VT.countAsk)?VT.countAsk:null,master=level==='master';
+  if(!a){
+    if(master){const ad=team.filter(t=>t.level==='admin'&&!t.restricted);return ad.length?'<div class="vt-inv"><label for="vtAskTo">Or ask an admin to do the first count</label><div class="vt-inv-row"><select id="vtAskTo">'+ad.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('')+'</select><button class="btn ghost" type="button" data-vtask="ask">Send request</button></div></div>':''}
+    return '<p class="mute" style="margin:0;font-size:14px">The master admin holds the cash and does the first count.</p><button class="btn ghost" type="button" data-vtask="offer">Ask to do the first count</button>';
+  }
+  const offer=a.by===a.counter,left=esc(vtInvLeft(a));
+  if(a.status==='accepted'){
+    if(a.counter===me.id)return '<span class="vt-inv-st">'+(offer?'The master agreed':esc(vtWho(a.by))+' asked you')+' — you can do the first count · '+left+'</span><button class="btn ghost" type="button" data-vtask="cancel">Withdraw</button>';
+    return '<span class="badge">'+esc(vtWho(a.counter))+' will do the first count · '+left+'</span>'+(master?'<button class="btn ghost" type="button" data-vtask="cancel">Withdraw</button>':'');
+  }
+  if((offer&&master)||(!offer&&a.counter===me.id))return '<span class="vt-inv-st">'+(offer?esc(vtWho(a.counter))+' asked to do the first count':esc(vtWho(a.by))+' asked you to do the first count')+' · '+left+'</span><button class="btn" type="button" data-vtask="accept">Accept</button><button class="btn ghost" type="button" data-vtask="decline">Decline</button>';
+  if(a.by===me.id)return '<span class="vt-inv-st">Waiting for '+(offer?'the master':esc(vtWho(a.counter)))+' to accept · '+left+'</span><button class="btn ghost" type="button" data-vtask="cancel">Withdraw request</button>';
+  return '<span class="badge">'+esc(vtWho(a.counter))+' asked to do the first count</span>';
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('[data-vtask]');if(!b)return;
+  const a=VT.countAsk,k=b.dataset.vtask,m={},p='vault/countAsk',TS=serverTimestamp(),say=t=>{const n=$('vtChkMsg');if(n){n.className='err';n.textContent=t}};
+  if(k==='ask'){const to=($('vtAskTo')||{}).value;if(!to)return say('Choose an admin.');m[p]={counter:to,by:me.id,at:TS,status:'pending'};vtLog(m,'First count requested','Asked '+vtWho(to)+' to do the first cash count')}
+  else if(k==='offer'){m[p]={counter:me.id,by:me.id,at:TS,status:'pending'};vtLog(m,'First count offered','Asked the master to let them do the first cash count')}
+  else if(!a)return;
+  else if(k==='accept'||k==='decline'){m[p]={counter:a.counter,by:a.by,at:a.at,status:k==='accept'?'accepted':'declined',decidedAt:TS};vtLog(m,k==='accept'?'First count accepted':'First count declined',vtWho(a.counter))}
+  else if(k==='cancel'){m[p]={counter:a.counter,by:a.by,at:a.at,status:'cancelled',...(a.decidedAt?{decidedAt:a.decidedAt}:{})};vtLog(m,'First count request withdrawn',vtWho(a.counter))}
+  b.disabled=true;
+  try{await update(ref(db),m);drawVault('force');try{rmBell()}catch(x){}}
+  catch(err){b.disabled=false;say('Could not save: '+(/PERMISSION/i.test(String(err.message))?'it may have expired or changed. Refresh and try again.':err.message))}
+});
+// ── Second cash count by agreement (same time limits as download requests) ──
+const vtInvLive=i=>!!i&&((i.status==='pending'&&apLiveP(i))||(i.status==='accepted'&&apLiveU(i)));
+function vtInvLeft(i){const end=i.status==='pending'?i.at+apMs('pendingHours'):i.decidedAt+apMs('useHours');if(!isFinite(end))return 'no time limit';const m=Math.max(0,end-Date.now())/6e4;return m>=60?Math.round(m/60)+' h left':Math.max(1,Math.round(m))+' min left'}
+function vtInvHtml(c){
+  const i=vtInvLive(c.invite)?c.invite:null,first=c.c1.by,mine=first===me.id;
+  if(!i){
+    if(mine){const staff=team.filter(t=>(t.level==='master'||t.level==='admin')&&!t.restricted&&t.id!==me.id);
+      return staff.length?'<div class="vt-inv"><label for="vtInvTo">Who will do the second count?</label><div class="vt-inv-row"><select id="vtInvTo">'+staff.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+' · '+esc(ROLE_LBL[t.level]||t.level)+'</option>').join('')+'</select><button class="btn" type="button" data-vtinv="ask">Send request</button></div></div>':'<span class="badge">Add another admin first — someone else must do the second count</span>'}
+    return '<button class="btn" type="button" data-vtinv="offer">Ask to do the second count</button>';
+  }
+  const ask=i.by===first,decider=ask?i.counter:first,left=esc(vtInvLeft(i));
+  if(i.status==='accepted'){
+    if(i.counter===me.id)return '<span class="vt-inv-st">'+esc(vtWho(first))+' agreed · '+left+'</span><button class="btn" type="button" data-vtc="count2">Do the second count</button><button class="btn ghost" type="button" data-vtinv="cancel">Withdraw</button>';
+    return '<span class="badge">'+esc(vtWho(i.counter))+' will do the second count · '+left+'</span>'+(mine?'<button class="btn ghost" type="button" data-vtinv="cancel">Withdraw</button>':'');
+  }
+  if(decider===me.id)return '<span class="vt-inv-st">'+(ask?esc(vtWho(first))+' asked you to do the second count':esc(vtWho(i.counter))+' asked to do the second count')+' · '+left+'</span><button class="btn" type="button" data-vtinv="accept">Accept</button><button class="btn ghost" type="button" data-vtinv="decline">Decline</button>';
+  if(i.by===me.id)return '<span class="vt-inv-st">Waiting for '+esc(vtWho(decider))+' to accept · '+left+'</span><button class="btn ghost" type="button" data-vtinv="cancel">Withdraw request</button>';
+  return '<span class="badge">'+esc(vtWho(i.counter))+' and '+esc(vtWho(first))+' are arranging the second count</span>';
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('[data-vtinv]');if(!b)return;
+  const oc=vtOpenCount();if(!oc)return;const [id,c]=oc,i=c.invite,a=b.dataset.vtinv,m={},p='vault/counts/'+id+'/invite',TS=serverTimestamp();
+  const say=t=>{const n=$('vtChkMsg');if(n){n.className='err';n.textContent=t}};
+  if(a==='ask'){const to=($('vtInvTo')||{}).value;if(!to)return say('Choose who will do the second count.');m[p]={counter:to,by:me.id,at:TS,status:'pending'};vtLog(m,'Second count requested','Asked '+vtWho(to)+' to do the second cash count')}
+  else if(a==='offer'){m[p]={counter:me.id,by:me.id,at:TS,status:'pending'};vtLog(m,'Second count offered','Asked '+vtWho(c.c1.by)+' to let them do the second cash count')}
+  else if(!i)return;
+  else if(a==='accept'||a==='decline'){m[p]={counter:i.counter,by:i.by,at:i.at,status:a==='accept'?'accepted':'declined',decidedAt:TS};vtLog(m,a==='accept'?'Second count accepted':'Second count declined',vtWho(i.counter)+' · first count by '+vtWho(c.c1.by))}
+  else if(a==='cancel'){m[p]={counter:i.counter,by:i.by,at:i.at,status:'cancelled',...(i.decidedAt?{decidedAt:i.decidedAt}:{})};vtLog(m,'Second count request withdrawn',vtWho(i.counter))}
+  b.disabled=true;
+  try{await update(ref(db),m);if(vtChk&&vtChk.type==='count2'&&a==='cancel')vtChk=null;drawVault('force');try{rmBell()}catch(x){}}
+  catch(err){b.disabled=false;say('Could not save: '+(/PERMISSION/i.test(String(err.message))?'it may have expired or changed. Refresh and try again.':err.message))}
+});
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
   const sel=$('stuCls'),cls=level==='rep'?[me.cls]:CLASSES,keep=sel.value;
@@ -5513,12 +5610,20 @@ function orgRow(n='',c=''){
 $('addo').onclick=()=>orgRow();
 $('orgs').addEventListener('click',e=>{const x=e.target.closest('.x');if(x)x.parentNode.remove()});
 function setMode(){$('fh').textContent=editId?'Edit event':'Create an event';$('save').textContent=editId?'Update event':'Save event';$('cancel').hidden=!editId;$('evDownload').hidden=!editId}
-function resetForm(){pmDefaults();drawPm();editId=null;$('ebOpen').checked=false;$('eb').disabled=false;$('tplSave').checked=false;setTimeout(drawTpl,0);$('en').value='';$('eb').value='';$('tc').value='';$('ed').value='';$('edl').value='';$('egr').value='';$('rows').innerHTML='';$('orgs').innerHTML='';row();row();setVis(null);setMode();upd()}
+// classes picker: All + one chip per class
+function eclsDraw(sel){const s=new Set(sel||CLASSES),all=CLASSES.every(c=>s.has(c));
+  $('ecls').innerHTML='<button class="btn ghost all'+(all?' on':'')+'" type="button" data-ecls-all aria-pressed="'+all+'">All classes</button>'+CLASSES.map(c=>'<label><input type="checkbox" value="'+c+'"'+(s.has(c)?' checked':'')+'> '+c+'</label>').join('')}
+const eclsRead=()=>[...$('ecls').querySelectorAll('input:checked')].map(i=>i.value);
+$('ecls').addEventListener('click',e=>{if(!e.target.closest('[data-ecls-all]'))return;const all=CLASSES.every(c=>eclsRead().includes(c));eclsDraw(all?[]:CLASSES)});
+$('ecls').addEventListener('change',()=>eclsDraw(eclsRead()));
+// a class that already has money recorded for this event cannot be removed from it
+function eclsLocked(e){if(!e)return [];return CLASSES.filter(c=>contribs.some(x=>x.e===e.id&&x.c===c&&(x.a>0||x.w||x.np))||Object.values(LG.charges[c]||{}).some(o=>Object.values(o||{}).some(x=>x&&x.ev===e.id))||Object.values(LG.payments[c]||{}).some(o=>Object.values(o||{}).some(x=>x&&x.ev===e.id)))}
+function resetForm(){eclsDraw(CLASSES);pmDefaults();drawPm();editId=null;$('ebOpen').checked=false;$('eb').disabled=false;$('tplSave').checked=false;setTimeout(drawTpl,0);$('en').value='';$('eb').value='';$('tc').value='';$('ed').value='';$('edl').value='';$('egr').value='';$('rows').innerHTML='';$('orgs').innerHTML='';row();row();setVis(null);setMode();upd()}
 function startEdit(id){
   const e=events.find(x=>x.id===id);if(!e)return;
   resetForm();editId=id;pmLoad(e);drawPm();$('rows').innerHTML='';$('ebOpen').checked=!!e.budgetOpen;$('eb').disabled=!!e.budgetOpen;setTimeout(drawTpl,0);
   $('en').value=e.name;$('eb').value=cm(e.budget);$('tc').value=e.contact||'';$('ed').value=e.date||'';$('edl').value=e.deadline||'';$('egr').value=e.graceH===null?'':String(e.graceH);
-  setVis(e.vis);
+  setVis(e.vis);eclsDraw(e.classes||CLASSES);
   e.cats.forEach(c=>row(c.n,c.p));(e.orgs||[]).forEach(o=>orgRow(o.n,o.c));
   setMode();upd();$('msg').textContent='';$('en').scrollIntoView({behavior:'smooth',block:'center'});$('en').focus();
 }
@@ -5568,12 +5673,14 @@ $('save').onclick=async()=>{
     :!(budget>0)&&!$('ebOpen').checked?'Enter a total budget above 0, or tick “Budget not known yet”.'
     :$('ebOpen').checked&&[...document.querySelectorAll('.crow')].some(r=>catMode(r)==='amt')?'With an open budget, give each category as a percentage.'
     :cats.some(c=>!c.n||!(c.p>0))?'Each category needs a name and a percentage above 0.'
-    :t!==100?'Percentages must total exactly 100% (currently '+t+'%).':'';
+    :t!==100?'Percentages must total exactly 100% (currently '+t+'%).'
+    :!eclsRead().length?'Pick at least one class taking part.'
+    :(()=>{const lost=eclsLocked(events.find(e=>e.id===editId)).filter(c=>!eclsRead().includes(c));return lost.length?lost.join(', ')+(lost.length===1?' already has':' already have')+' money recorded for this event, so '+(lost.length===1?'it':'they')+' must stay in.':''})();
   if(m){msg.className='err';msg.textContent=m;return}
   const pr=pmRead();if(pr.err){msg.className='err';msg.textContent=pr.err;return}
   const was=!!editId,b=$('save');b.disabled=true;b.textContent='Saving…';
   const dl=$('edl').value,vs=getVis();
-  const ok=await act({action:was?'update':'add',id:editId,event:{name,budget:$('ebOpen').checked?0:budget,budgetOpen:$('ebOpen').checked,saveTpl:!was&&$('tplSave').checked,cats,contact,orgs,date:$('ed').value,deadline:dl,grace:$('egr').value,vis:vs,pricing:pr.legacy?null:pr}},msg);
+  const ok=await act({action:was?'update':'add',id:editId,event:{name,budget:$('ebOpen').checked?0:budget,budgetOpen:$('ebOpen').checked,saveTpl:!was&&$('tplSave').checked,cats,contact,orgs,date:$('ed').value,deadline:dl,grace:$('egr').value,vis:vs,classes:eclsRead(),pricing:pr.legacy?null:pr}},msg);
   b.disabled=false;
   if(ok){
     const ev=events.find(e=>e.name.toLowerCase()===name.toLowerCase());drawDash(ev&&ev.id);resetForm();msg.className='err ok';
