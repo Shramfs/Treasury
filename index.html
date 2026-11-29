@@ -816,7 +816,7 @@ body.boot-anim #pgHome .card{animation:none}
 .lg-main{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px}.lg-sum{flex-basis:100%;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg2[open] .lg-sum{white-space:normal}
 .lg2 time{flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
 .lg-d{padding:4px 0 12px}.lg-d dl{display:grid;grid-template-columns:80px minmax(0,1fr);gap:4px 12px;margin:0 0 10px;font-size:14px}.lg-d dt{color:var(--mute)}.lg-d dd{margin:0;overflow-wrap:anywhere}
-.ap-card{margin-bottom:16px}.ap-card h2 .badge{vertical-align:middle}.ap-scope{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:8px 0}.ap-scope small{color:var(--mute)}.ap-body p{margin:0 0 8px}
+.ap-card{margin-bottom:16px}.ap-card h2 .badge{vertical-align:middle}.ap-scope span{display:block}.ap-scope{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:8px 0}.ap-scope small{color:var(--mute)}.ap-body p{margin:0 0 8px}
 .ap-cfg-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,200px);gap:8px 12px;align-items:center;margin-top:10px}.ap-cfg-g label{margin:0;font-size:14px}
 @media(max-width:560px){.ap-cfg-g{grid-template-columns:minmax(0,1fr)}}
 .pub-prev{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0}.pub-prev table{width:100%;border-collapse:collapse;font-size:13px}.pub-prev th,.pub-prev td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.pub-prev .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -2971,15 +2971,17 @@ async function v2SetPart(e,c,sid,state){
   try{await update(ref(db),m)}catch(err){v2Say('','Could not save: '+err.message)}
 }
 async function v2SetStage(e,stage){
+  let cv=null;if(stage==='done'){cv=await v2VarianceCheck(e);if(cv===false)return}
   let a={open:'Start collecting? Reps will see this event and can record payments.',done:'Mark "'+e.name+'" as done?\n\nPrices are frozen and no new charges or event payments can be added. Balances still owed stay on each student’s record and can be paid later.'}[stage];
   if(stage==='done'){const k=v2Closeout(e);a='Mark "'+e.name+'" as done?\n\nCloseout check:\n• '+k.full+' fully recorded\n• '+k.owing+' still owe UGX '+fmt(k.owedAmt)+' in total (it stays on their record and in Balances, and can be paid later)\n• '+k.notYet+' with nothing recorded (no balance is created for them)\n• '+k.part+' marked absent, waived, not participating or cancelled'+(e.budgetOpen?'\n• The open budget becomes UGX '+fmt(v2Summary(e).tot)+' (the total recorded)':'')+'\n\nPrices are then frozen and no new event charges can be added.'}
   if(stage==='open'&&e.stage==='done'&&!confirm('Reopen "'+e.name+'"? Prices stay frozen.'))return;
   if(stage!=='open'||e.stage!=='done')if(!confirm(a))return;
   const m={['treasury/events/'+e.id+'/stage']:stage};
+  if(cv)m['treasury/events/'+e.id+'/closeVariance']=cv;
   if(stage==='open'&&e.vis.student&&!e.archived)m['public/events/'+e.id]=wPub({...wRecOf(e),updated:Date.now()});
   if(stage==='done'&&LG.pricing[e.id]&&!LG.pricing[e.id].locked)m['ledger/pricing/'+e.id+'/locked']=true;
   if(stage==='done'&&e.budgetOpen){const tot=v2Summary(e).tot;m['treasury/events/'+e.id+'/budget_ugx']=tot;m['treasury/events/'+e.id+'/target_ugx']=tot;if(e.vis.student&&!e.archived)m['public/events/'+e.id+'/budget_ugx']=tot}
-  v2Log(m,stage==='done'?'Event marked done':stage==='open'?'Collection started':'Stage changed',e,'',stage);
+  v2Log(m,stage==='done'?'Event marked done':stage==='open'?'Collection started':'Stage changed',e,'',stage+(cv?' · difference '+vtSigned(cv.diff)+' explained: '+cv.note:''));
   try{await update(ref(db),m)}catch(err){v2Say('','Could not change the stage: '+err.message)}
 }
 // Admin and rep money actions go to the activity log; the master's never do.
@@ -3659,7 +3661,7 @@ function vtFormHtml(){
   const liq=LIQ.map(a=>[a,ACCT[a]]),inp=(k,lbl,ph,extra)=>`<label class="v2lbl" for="vt_${k}">${lbl}</label><input id="vt_${k}" data-vtf-in="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph||'')}" autocomplete="off"${extra||''}>`;
   const amt=`<label class="v2lbl" for="vt_amt">Amount</label><div class="mi"><span>UGX</span><input id="vt_amt" data-vtf-in="amt" inputmode="numeric" autocomplete="off" value="${esc(f.amt||'')}"></div>`;
   let body='',title='';
-  if(f.type==='deposit'){title='Record a deposit';body=amt+'<p class="v2lbl">Into</p>'+seg('to',liq)+inp('party','From whom (payer or source)','e.g. Year 7 casual day collection')+inp('purpose','What it is for','e.g. Casual day money handed in')+inp('ref','Receipt or reference (optional)','');}
+  if(f.type==='deposit'){title='Record a deposit';body=amt+'<p class="v2lbl">Into</p>'+seg('to',liq)+`<label class="v2lbl" for="vt_ev">For which event? (optional)</label><select id="vt_ev" data-vtf-in="ev"><option value="">Not for a specific event</option>${events.filter(x=>!x.archived).map(x=>`<option value="${esc(x.id)}"${f.ev===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`+inp('party','From whom (payer or source)','e.g. Year 7 casual day collection')+inp('purpose','What it is for','e.g. Casual day money handed in')+inp('ref','Receipt or reference (optional)','');}
   if(f.type==='transfer'){title='Move money between accounts';body=amt+'<p class="v2lbl">From</p>'+seg('from',liq)+'<p class="v2lbl">To</p>'+seg('to',liq)+inp('purpose','Why','e.g. Cash banked')+inp('ref','Reference (optional)','');}
   if(f.type==='withdraw'){title=master?'Withdraw money':'Request a withdrawal (the master approves)';body=amt+'<p class="v2lbl">From</p>'+seg('from',liq)+inp('party','Paid to','e.g. DJ Mike')+inp('contact','Their contact (optional)','')+inp('purpose','What it is for','e.g. Sound system hire')+inp('ref','Receipt or reference (optional)','');}
   if(f.type==='loan'){title='Record a loan';body=seg('dir',[['out','We lend money'],['in','We borrow money']])+amt+'<p class="v2lbl">'+(f.dir==='in'?'Into':'From')+'</p>'+seg('acct',liq)+inp('party',f.dir==='in'?'Lender':'Borrower','e.g. Debate club')+inp('purpose','Reason','e.g. Trip deposit')+inp('resolution','Council decision or note (optional)','')+inp('due','Repayment due date (optional)','','type="date"');}
@@ -3685,7 +3687,7 @@ async function vtSave(){
   const base={amt,date,by:me.id,at:now,...(wClean(f.ref,60)?{ref:wClean(f.ref,60)}:{})};
   const need=(k,msg)=>{if(!wClean(f[k],200)||wClean(f[k],200).length<2){say(msg);return false}return true};
   if(f.type==='deposit'){if(!need('party','Say who the money came from (the payer or source).')||!need('purpose','Say what the deposit is for.'))return;
-    m['vault/entries/'+key()]={...base,kind:'deposit',from:'income',to:f.to,purpose:wClean(f.purpose,200),...(wClean(f.party,80)?{party:wClean(f.party,80)}:{})};
+    m['vault/entries/'+key()]={...base,kind:'deposit',from:'income',to:f.to,purpose:wClean(f.purpose,200),...(f.ev&&events.some(x=>x.id===f.ev)?{evId:f.ev}:{}),...(wClean(f.party,80)?{party:wClean(f.party,80)}:{})};
     vtLog(m,'Vault deposit','UGX '+fmt(amt)+' into '+ACCT[f.to],wClean(f.party,80));}
   else if(f.type==='transfer'){if(f.from===f.to)return say('Choose two different accounts.');if(amt>B.b[f.from])return say(ACCT[f.from]+' only has UGX '+fmt(B.b[f.from])+'.');
     m['vault/entries/'+key()]={...base,kind:'transfer',from:f.from,to:f.to,purpose:wClean(f.purpose,200)||'Transfer'};
@@ -3796,7 +3798,7 @@ function vtChecksHtml(){
     ${['mtn','airtel','bank'].map(a=>`<div class="prow"><b>${ACCT[a]}</b><span class="mute">${recLine(a)}</span></div>`).join('')}
     <div class="prow"><b>Missing receipts</b><span class="mute">${miss.length?miss.length+' '+(miss.length===1?'entry has':'entries have')+' no receipt or reference':'none'}</span></div>
     ${oc?`<div class="vt-req"><div><b>A cash count is waiting for a second person</b><small>First count by ${esc(vtWho(oc[1].c1.by))} on ${esc(oc[1].date)}. The second person counts on their own, without seeing the first count.</small></div><div class="acts" style="flex-wrap:wrap">${oc[1].c1.by!==me.id?'<button class="btn" type="button" data-vtc="count2">Do the second count</button>':'<span class="badge">Ask another admin or the master to count</span>'}${oc[1].c1.by===me.id||master?'<button class="btn ghost danger" type="button" data-vtcact="void">Cancel this count</button>':''}</div></div>`:''}
-    <div class="acts" style="margin-top:12px;flex-wrap:wrap">${oc?'':'<button class="btn ghost" type="button" data-vtc="count">Count the cash</button>'}<button class="btn ghost" type="button" data-vtc="recon">Match a statement</button><button class="btn ghost" type="button" data-vtc="receipts">Missing receipts${miss.length?' ('+miss.length+')':''}</button>${master?'<button class="btn ghost" type="button" data-vtc="handover">Handover snapshot</button>':''}</div>
+    <div class="acts" style="margin-top:12px;flex-wrap:wrap">${oc?'':'<button class="btn ghost" type="button" data-vtc="count">Count the cash</button>'}<button class="btn ghost" type="button" data-vtc="recon">Match a statement</button><button class="btn ghost" type="button" data-vtc="receipts">Missing receipts${miss.length?' ('+miss.length+')':''}</button>${master?'<button class="btn ghost" type="button" data-vtc="handover">Handover snapshot</button>':''}<button class="btn ghost" type="button" data-vtcact="reconpdf">Reconciliation report (PDF)</button><button class="btn ghost" type="button" data-vtcact="termpdf">Term report (PDF)</button></div>
     ${vtChk?vtChkHtml():''}<p class="err" id="vtChkMsg" role="status"></p>
     ${hos.length?`<h3 style="margin:16px 0 4px">Handover snapshots</h3>${hos.map(([k,h])=>`<div class="vt-req"><div><b>${esc(h.label)}</b><small>${esc(h.date)} · saved by ${esc(vtWho(h.by))} · spendable UGX ${fmt(h.spendable)}</small><span class="badge">${h.ack?'Received by '+esc(vtWho(h.ack.by)):'Not yet acknowledged'}</span></div><div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-vtcact="hoview" data-id="${esc(k)}">Download PDF</button>${!h.ack&&h.by!==me.id?`<button class="btn" type="button" data-vtcact="hoack" data-id="${esc(k)}">I have received this</button>`:''}</div></div>`).join('')}`:''}
   </div>`;
@@ -3946,6 +3948,8 @@ $('vaultBox').addEventListener('click',async e=>{
   if(a==='tickall'){vtReconRows(vtChk.acct,vtChk.upTo).forEach(([k])=>vtChk.ticks[k]=true);drawVault('force');return}
   if(a==='rcadd'){vtReceiptAdd(d.id);return}
   if(a==='hoview'){vtPrintHandover(d.id);return}
+  if(a==='reconpdf'){b.disabled=true;try{await gatedDownload('recon','all')}finally{b.disabled=false}return}
+  if(a==='termpdf'){const rf=await termAsk();if(!rf)return;b.disabled=true;try{await gatedDownload('term',rf)}finally{b.disabled=false}return}
   if(a==='hoack'){const h=VT.handovers[d.id];if(!h||!confirm('Confirm you have received "'+h.label+'" and checked the figures?'))return;
     const m={};m['vault/handovers/'+d.id+'/ack']={by:me.id,at:serverTimestamp()};vtLog(m,'Handover received',h.label);
     try{await update(ref(db),m);drawVault('force');say('Thanks — the handover is marked as received.',true)}catch(err){say('Could not save: '+err.message)}return}
@@ -4112,7 +4116,7 @@ async function gatedDownload(type,rf){
     if(r.v==='cancel'){const {uid,rid,...rec}=pend;try{await set(ref_(uid,rid),{...rec,status:'cancelled'});apLog('Cancelled download request',mk.label)}catch(e){}}
     return false}
   const changed=ok&&ok.ver!==ver?'<p class="v2owe">The report has changed since it was approved (new records were saved), so it needs a fresh approval.</p>':'';
-  const r=await apDialog('This download needs approval',`${changed}<p>This action requires the master admin's approval.</p><div class="ap-scope"><b>${esc(mk.label)}</b><small>${type==='attendance'?'Every class in the event · student names and statuses':'Vault figures at handover'}</small></div><p>Say why you need it — the master admin sees your reason. Once approved you can download it ${apUseTxt()}.</p>`,[['no','Cancel'],['ask','Send request',1]],'e.g. For the council meeting on Friday');
+  const r=await apDialog('This download needs approval',`${changed}<p>This action requires the master admin's approval.</p><div class="ap-scope"><b>${esc(mk.label)}</b><small>${({attendance:'Every class in the event · student names and statuses',handover:'Vault figures at handover',recon:'Events, classes, payment methods, cash counts and statements',term:'Money in and out, events and checks for the term'})[type]||''}</small></div><p>Say why you need it — the master admin sees your reason. Once approved you can download it ${apUseTxt()}.</p>`,[['no','Cancel'],['ask','Send request',1]],'e.g. For the council meeting on Friday');
   if(r.v!=='ask')return false;
   const rid=push(ref(db,'approvals/'+me.id)).key,m={};
   m['approvals/'+me.id+'/'+rid]={by:me.id,status:'pending',at:serverTimestamp(),type,ref:rf,label:mk.label.slice(0,160),reason:r.text,ver};
@@ -4163,6 +4167,99 @@ document.addEventListener('change',async e=>{
   AP.cfgOpen=true;try{await set(ref(db,'approvalSettings'),{pendingHours:ph,useHours:uh,by:me.id,at:serverTimestamp()});AP.cfgMsg='Saved. This applies to every request straight away.';const mm=$('apCfgMsg');if(mm){mm.className='err ok';mm.textContent=AP.cfgMsg}}
   catch(err){if(m){m.className='err';m.textContent='Could not save: '+err.message}}
 });
+// ── G4 checkpoint 4: event closeout check, reconciliation report, term report ──
+// Money recorded for an event should match what was deposited in the Vault for it. "Mark as done" stops
+// when they differ, unless the difference is explained (the explanation is saved with the event).
+function vtEvDeposited(id){let s=0;Object.entries(VT.entries).forEach(([k,x])=>{if(!x||x.evId!==id||x.kind!=='deposit'||VT.reversed[k])return;s+=Number(x.amt)||0});return s}
+async function v2VarianceCheck(e){
+  if(!isStaffAdmin()||!VT.loaded)return null;
+  const col=Math.round(v2Summary(e).tot||0),dep=vtEvDeposited(e.id),diff=col-dep;
+  if(!diff)return null;
+  const r=await apDialog('The money does not match yet',`<p>Before <b>${esc(e.name)}</b> is closed, the money recorded for it should match what was deposited in the Vault for it.</p>
+    <div class="ap-scope"><span>Recorded as collected: <b>UGX ${fmt(col)}</b></span><span>Deposited in the Vault for this event: <b>UGX ${fmt(dep)}</b></span><span>Difference: <b>${esc(vtSigned(diff))}</b></span></div>
+    <p>Record the missing deposit first (Vault → Record deposit → choose this event), or explain the difference to close anyway. The explanation is saved with the event and shown in the reconciliation report.</p>`,
+    [['no','Go back'],['ack','Explain and mark done',1]],'e.g. UGX 20,000 is still with the Year 9 rep and will be banked on Monday');
+  if(r.v!=='ack')return false;
+  return {collected:col,deposited:dep,diff,note:r.text,by:me.id,at:serverTimestamp()};
+}
+// ---- shared figures ----
+const RP_M=['cash','mtn','airtel','bank'];
+function rpPayments(){ // every live new-system payment: {c,sid,ev,amt,method,at,date}
+  const out=[];CLASSES.forEach(c=>{const P=LG.payments[c]||{},R=LG.reversed[c]||{};Object.entries(P).forEach(([sid,o])=>Object.entries(o||{}).forEach(([pid,x])=>{
+    if(!x||x.kind!=='pay'||(R[sid]&&R[sid][pid]))return;const ch=x.cid&&((LG.charges[c]||{})[sid]||{})[x.cid],d=new Date(Number(x.at)||0);
+    out.push({c,sid,ev:x.ev||(ch&&ch.ev)||'',amt:Number(x.amt)||0,method:x.method||'cash',at:Number(x.at)||0,date:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})}))});
+  return out;
+}
+const rpEvSum=e=>isV2(e)?v2Summary(e):sheetData(e);
+const rpStage=e=>e.archived?'Archived':isV2(e)?({draft:'Draft',open:'Collecting',done:'Done'}[e.stage]||'Collecting'):(e.date&&e.date<today()?'Held':'Collecting');
+// ---- reconciliation report ----
+function vtReconSpec(){
+  const pays=rpPayments(),evs=events.filter(e=>!e.archived||pays.some(p=>p.ev===e.id));
+  const evRows=evs.map(e=>{const d=rpEvSum(e),col=Math.round(d.tot||0),dep=vtEvDeposited(e.id),tg=Math.round(d.effectiveTarget||e.budget||0),cv=e.closeVariance;
+    return {hl:!!(col-dep)&&!cv,cells:[e.name,rpStage(e),'UGX '+fmt(tg),'UGX '+fmt(col),'UGX '+fmt(dep),col-dep?vtSigned(col-dep)+(cv?' (explained)':''):'Matches']}});
+  const meth=RP_M.map(m=>{const ps=pays.filter(p=>p.method===m);return {cells:[METHOD_LBL[m]||m,String(ps.length),'UGX '+fmt(ps.reduce((t,p)=>t+p.amt,0))]}});
+  const methTot=pays.reduce((t,p)=>t+p.amt,0);
+  const cls=[];evs.filter(isV2).forEach(e=>{const d=v2Summary(e);Object.entries(d.by||{}).forEach(([c,b])=>{if(!b.st.length&&!b.got)return;cls.push({cells:[e.name,c,String(b.st.length),String(b.full),'UGX '+fmt(b.got)]})})});
+  const counts=Object.values(VT.counts).filter(c=>c&&c.status==='done').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,12);
+  const recs=Object.values(VT.recons).filter(Boolean).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,12);
+  const miss=vtMissing();
+  const notes=evs.filter(e=>e.closeVariance).map(e=>e.name+': '+vtSigned(e.closeVariance.diff)+' at closeout — “'+e.closeVariance.note+'” ('+vtWho(e.closeVariance.by)+')');
+  return reportDocHtml({docType:'Reconciliation report',code:'REC',title:'Reconciliation report',meta:'Expected against received, by event, class and payment method · '+genMeta(),
+    info:[['Events',String(evs.length)],['Payments (new system)',String(pays.length)],['Cash counts',String(counts.length)],['Statement matches',String(recs.length)],['Missing receipts',String(miss.length)]],
+    due:{label:'Unexplained event differences',value:String(evRows.filter(r=>r.hl).length),hl:evRows.some(r=>r.hl)},
+    sections:[
+      {heading:'Events — recorded against deposited',cols:[{h:'Event',w:.26},{h:'Status',w:.12},{h:'Target',w:.15,a:'r'},{h:'Recorded',w:.15,a:'r'},{h:'Deposited',w:.15,a:'r'},{h:'Difference',w:.17,a:'r'}],rows:evRows,
+        note:'“Deposited” counts Vault deposits marked for that event. A difference means money recorded from students has not yet been deposited for that event (or a deposit was not marked with the event).'},
+      {heading:'Payments by method (new system)',cols:[{h:'Method',w:.5},{h:'Payments',w:.2,a:'r'},{h:'Amount',w:.3,a:'r'}],rows:[...meth,{total:true,cells:['Total',String(pays.length),'UGX '+fmt(methTot)]}]},
+      {heading:'Received by class',cols:[{h:'Event',w:.34},{h:'Class',w:.18},{h:'Students',w:.14,a:'r'},{h:'Fully recorded',w:.16,a:'r'},{h:'Received',w:.18,a:'r'}],rows:cls},
+      {heading:'Cash counts',cols:[{h:'Date',w:.16},{h:'Expected',w:.18,a:'r'},{h:'Counted',w:.18,a:'r'},{h:'Variance',w:.16,a:'r'},{h:'Explanation',w:.32}],rows:counts.map(c=>{const v=c.c2.total-c.expected;return {hl:!!v,cells:[c.date,'UGX '+fmt(c.expected),'UGX '+fmt(c.c2.total),v?vtSigned(v):'None',c.note||'—']}})},
+      {heading:'MoMo and bank statement matches',cols:[{h:'Account',w:.16},{h:'Up to',w:.14},{h:'Statement',w:.17,a:'r'},{h:'Vault',w:.17,a:'r'},{h:'Difference',w:.14,a:'r'},{h:'Explanation',w:.22}],rows:recs.map(r=>{const v=r.stmt-r.ledger;return {hl:!!v,cells:[ACCT[r.acct]||r.acct,r.upTo,'UGX '+fmt(r.stmt),'UGX '+fmt(r.ledger),v?vtSigned(v):'None',r.note||'—']}})},
+      {heading:'Money moved without a receipt',cols:[{h:'Date',w:.16},{h:'Type',w:.2},{h:'Details',w:.44},{h:'Amount',w:.2,a:'r'}],rows:miss.map(([,e])=>({cells:[e.date,VKIND[e.kind]||e.kind,(ACCT[e.from]||e.from)+' → '+(ACCT[e.to]||e.to)+' · '+(e.purpose||''),'UGX '+fmt(e.amt)]}))}
+    ],notes:[...(notes.length?['Explained at closeout: '+notes.join('; ')]:[]),'Figures come straight from the AKIBA ledger and Vault at the time of download.']});
+}
+// ---- term report ----
+function vtTermSpec(from,to){
+  const inR=d=>d&&d>=from&&d<=to,pays=rpPayments().filter(p=>inR(p.date));
+  const ent=Object.entries(VT.entries).filter(([k,e])=>e&&!VT.reversed[k]&&e.kind!=='reversal'&&e.kind!=='opening'&&inR(e.date));
+  const dep=ent.filter(([,e])=>e.kind==='deposit'),wd=ent.filter(([,e])=>e.kind==='withdrawal');
+  const sum=l=>l.reduce((t,[,e])=>t+(Number(e.amt)||0),0);
+  const startBal=LIQ.reduce((t,a)=>t+vtAcctAt(a,dayBefore(from)),0),endBal=LIQ.reduce((t,a)=>t+vtAcctAt(a,to),0);
+  const evs=events.filter(e=>(e.date&&inR(e.date))||pays.some(p=>p.ev===e.id));
+  const B=vtBalances(),counts=Object.values(VT.counts).filter(c=>c&&c.status==='done'&&inR(c.date)),recs=Object.values(VT.recons).filter(r=>r&&inR(r.upTo));
+  const dl=s=>new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  return reportDocHtml({docType:'Term report',code:'TRM',title:'Treasury term report',meta:dl(from)+' to '+dl(to)+' · '+genMeta(),
+    info:[['From',dl(from)],['To',dl(to)],['Events',String(evs.length)],['Student payments',String(pays.length)]],
+    due:{label:'Money accounts at the end',value:'UGX '+fmt(endBal)},
+    sections:[
+      {heading:'In plain words',cols:[{h:'',w:1}],rows:[{cells:['The treasury started the period with UGX '+fmt(startBal)+' in its money accounts (cash, MoMo and bank) and ended with UGX '+fmt(endBal)+'.']},
+        {cells:['Students paid UGX '+fmt(pays.reduce((t,p)=>t+p.amt,0))+' across '+pays.length+' payment'+(pays.length===1?'':'s')+'. UGX '+fmt(sum(dep))+' was deposited into the Vault and UGX '+fmt(sum(wd))+' was paid out.']},
+        {cells:['Loans owed to the council now: UGX '+fmt(B.owedToUs)+'. Entries still missing a receipt: '+vtMissing().length+'.']}]},
+      {heading:'Summary',rows:[{cells:['Money accounts at the start','UGX '+fmt(startBal)]},{cells:['Deposited into the Vault','UGX '+fmt(sum(dep))]},{cells:['Paid out (withdrawals)','UGX '+fmt(sum(wd))]},{total:true,cells:['Money accounts at the end','UGX '+fmt(endBal)]}]},
+      {heading:'Events',cols:[{h:'Event',w:.3},{h:'Date',w:.14},{h:'Status',w:.13},{h:'Target',w:.14,a:'r'},{h:'Collected',w:.14,a:'r'},{h:'Fully recorded',w:.15,a:'r'}],
+        rows:evs.map(e=>{const d=rpEvSum(e);return {cells:[e.name,e.date||'—',rpStage(e),'UGX '+fmt(d.effectiveTarget||e.budget||0),'UGX '+fmt(d.tot||0),d.stN?d.full+' of '+d.stN:'—']}})},
+      {heading:'Money paid out',cols:[{h:'Date',w:.15},{h:'Paid to',w:.25},{h:'Purpose',w:.4},{h:'Amount',w:.2,a:'r'}],rows:wd.length?[...wd.map(([,e])=>({cells:[e.date,e.party||'—',e.purpose||'',' UGX '+fmt(e.amt)]})),{total:true,cells:['','','Total','UGX '+fmt(sum(wd))]}]:[]},
+      {heading:'Money deposited',cols:[{h:'Date',w:.15},{h:'From',w:.25},{h:'Purpose',w:.4},{h:'Amount',w:.2,a:'r'}],rows:dep.length?[...dep.map(([,e])=>({cells:[e.date,e.party||'—',(e.purpose||'')+(e.evId?' · '+((events.find(x=>x.id===e.evId)||{}).name||''):''),'UGX '+fmt(e.amt)]})),{total:true,cells:['','','Total','UGX '+fmt(sum(dep))]}]:[]},
+      {heading:'Checks during the period',rows:[{cells:['Cash counts',counts.length?counts.map(c=>c.date+' '+(c.c2.total-c.expected?vtSigned(c.c2.total-c.expected):'matched')).join(' · '):'None']},{cells:['Statement matches',recs.length?recs.map(r=>(ACCT[r.acct]||r.acct)+' '+(r.stmt-r.ledger?vtSigned(r.stmt-r.ledger):'agreed')).join(' · '):'None']}]}
+    ],notes:['Prepared from the AKIBA ledger and Vault. Payments are counted on the day they were recorded; Vault entries on their entry date.']});
+}
+const dayBefore=s=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+// choose the term dates
+function termAsk(){
+  return new Promise(res=>{
+    const t=today(),d=new Date();d.setDate(d.getDate()-90);const f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const ov=document.createElement('div');ov.className='dlr-ov';
+    ov.innerHTML=`<div class="dlr-box" role="dialog" aria-modal="true" aria-labelledby="tmT"><h3 id="tmT">Term report</h3><p class="mute">Choose the start and end of the term.</p>
+      <label class="v2lbl" for="tmF">From</label><input id="tmF" type="date" value="${f}"><label class="v2lbl" for="tmTo">To</label><input id="tmTo" type="date" value="${t}"><p class="err" id="tmM" role="status"></p>
+      <div class="acts" style="justify-content:flex-end;margin-top:8px"><button class="btn ghost" type="button" data-tm="no">Cancel</button><button class="btn" type="button" data-tm="ok">Continue</button></div></div>`;
+    const done=v=>{ov.remove();res(v)};
+    ov.addEventListener('click',e=>{if(e.target===ov)return done(null);const b=e.target.closest('[data-tm]');if(!b)return;if(b.dataset.tm==='no')return done(null);
+      const a=$('tmF').value,z=$('tmTo').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(a)||!/^\d{4}-\d{2}-\d{2}$/.test(z)||a>z){$('tmM').textContent='Choose a start date on or before the end date.';return}done(a+'_'+z)});
+    document.body.append(ov);
+  });
+}
+AP_MAKE.recon=()=>({label:'Reconciliation report',spec:vtReconSpec(),file:'AKIBA-reconciliation-'+today(),log:'Downloaded reconciliation report',ev:'Vault'});
+AP_MAKE.term=rf=>{const [a,z]=String(rf).split('_');if(!a||!z)return null;return {label:'Term report '+a+' to '+z,spec:vtTermSpec(a,z),file:'AKIBA-term-report-'+a+'-to-'+z,log:'Downloaded term report',ev:'Vault'}};
+
 document.addEventListener('click',async e=>{
   const d=e.target.closest('[data-apd]');if(d){d.disabled=true;await apDecide(d.dataset.u,d.dataset.r,d.dataset.apd==='ok');d.disabled=false;return}
   const w=e.target.closest('[data-apw]');if(w){await apRevoke(w.dataset.u,w.dataset.r);return}
@@ -4189,6 +4286,11 @@ function pubBuild(){
     const o={name:String(e.name||'Event').slice(0,80),status,date:/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')?e.date:'',deadline:/^\d{4}-\d{2}-\d{2}$/.test(e.deadline||'')?e.deadline:'',
       target:Math.max(0,Math.round(d.effectiveTarget||e.budget||0)),collected:Math.max(0,tot),cats:(e.cats||[]).filter(c=>c&&c.n).map(c=>({n:String(c.n).slice(0,40),p:Math.max(0,Math.min(100,Math.round((+c.p||0)*10)/10))}))};
     if(d.stN>=10){o.full=Math.min(d.full,d.stN);o.total=d.stN} // small groups never show counts
+    // the same contact, organiser and sponsor details students already saw in the app
+    if(e.contact)o.contact=String(e.contact).slice(0,120);
+    const orgs=(e.orgs||[]).filter(x=>x&&(x.n||x.c)).map(x=>({n:String(x.n||'Organiser').slice(0,80),...(x.c?{c:String(x.c).slice(0,120)}:{})}));if(orgs.length)o.orgs=orgs;
+    const sp=(e.sponsors||[]).filter(x=>x&&x.name).map(x=>({name:String(x.name).slice(0,80),amount:Math.max(0,Math.round(+x.amount||0))}));if(sp.length)o.sponsors=sp;
+    if(e.updated){const u=typeof e.updated==='number'?new Date(e.updated).toISOString():String(e.updated);o.updated=u.slice(0,40)}
     evs[e.id]=o;
   });
   return evs;
