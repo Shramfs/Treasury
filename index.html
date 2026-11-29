@@ -2333,7 +2333,7 @@ async function askPush(){
   try{
     // Use a path relative to the page location so GitHub Pages subdirectory deployments work.
     const swUrl=new URL('firebase-messaging-sw.js',location.href).href;
-    pushSwReg=await navigator.serviceWorker.register(swUrl,{scope:location.pathname.replace(/\/[^/]*$/,'/')+'.'});
+    pushSwReg=await navigator.serviceWorker.register(swUrl,{scope:location.pathname.replace(/\/[^/]*$/,'/')+'push/'}); // own scope: never replaces the app's sw.js
     const perm=await Notification.requestPermission();
     if(perm!=='granted'){drawSet();return}
     messaging=messaging||getMessaging(app);
@@ -2366,7 +2366,7 @@ async function initPushIfGranted(){
   if(!('Notification' in window)||Notification.permission!=='granted'||!me.id)return;
   try{
     const swUrl=new URL('firebase-messaging-sw.js',location.href).href;
-    pushSwReg=await navigator.serviceWorker.register(swUrl,{scope:location.pathname.replace(/\/[^/]*$/,'/')+'.'});
+    pushSwReg=await navigator.serviceWorker.register(swUrl,{scope:location.pathname.replace(/\/[^/]*$/,'/')+'push/'}); // own scope: never replaces the app's sw.js
     messaging=getMessaging(app);
     const token=await getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:pushSwReg});
     if(token){localStorage.setItem('tr.fcmToken',token);update(ref(db,'users/'+me.id+'/fcmTokens'),{[token]:true}).catch(()=>{})}
@@ -5402,19 +5402,17 @@ function odProfileHtml(sid){const L=odFor('',sid);if(!L.length)return '';
   return '<div class="od-prof" role="status"><b>Not yet confirmed — saved on this device</b>'+L.map(d=>'<span>'+esc(d.evName)+' · '+(d.mode==='later'?'pay later UGX '+fmt(d.amt):'UGX '+fmt(d.amt)+' '+esc(METHOD_LBL[d.method]||d.method))+' · '+(d.state==='failed'?'needs review: '+esc(d.reason):'pending sync')+'</span>').join('')+'</div>'}
 // ── G6 Installable app ──
 // The service worker keeps only the app's own code and icons (see sw.js) — never student or money data.
-let pwaPrompt=null,pwaReload=false;
+let pwaPrompt=null;
 const pwaStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const pwaIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();pwaPrompt=e;if(sTab==='me'&&document.querySelector('#sm .sbox'))drawSet()});
 addEventListener('appinstalled',()=>{pwaPrompt=null;toast({msg:'AKIBA installed',sub:'Open it from your home screen or app list.',kind:'ok'})});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(127\.0\.0\.1|localhost)$/.test(location.hostname))){
+  // Updates install quietly in the background (no 'new version' message); pages always load fresh when online.
   navigator.serviceWorker.register('sw.js').then(reg=>{
-    const ask=w=>{if(!w||!navigator.serviceWorker.controller)return;toast({msg:'A new version of AKIBA is ready',sub:'Payments waiting to sync are kept.',kind:'info',dur:30000,action:{label:'Reload',fn:()=>{pwaReload=true;w.postMessage('skip-waiting')}}})};
-    if(reg.waiting)ask(reg.waiting);
-    reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')ask(w)})});
+    if(reg.waiting)reg.waiting.postMessage('skip-waiting'); // clears an update left waiting by the older version
     setInterval(()=>reg.update().catch(()=>{}),3600000);
   }).catch(e=>console.warn('Service worker not registered:',e.message));
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(pwaReload){pwaReload=false;location.reload()}});
 }
 function pwaCard(){
   const body=pwaStandalone()?'<p>AKIBA is installed and open as an app on this device.</p>'

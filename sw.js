@@ -2,15 +2,16 @@
 // It NEVER stores student, money or account data: database, sign-in and every other request go straight to
 // the network and are not cached. Payments waiting to sync live in the app's own storage (IndexedDB), which
 // this file never touches, so they survive app updates.
-const VERSION = 'akiba-shell-v1';
+const VERSION = 'akiba-shell-v2';
 const PREFIX = 'akiba-';
 const SHELL = ['./', './index.html', './public.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 // Public library code only (Firebase SDK files and Google Fonts) — the same for everyone, no data inside.
 const LIBS = /^https:\/\/(www\.gstatic\.com\/firebasejs\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
 
 self.addEventListener('install', e => {
-  // waits until the page says "reload now", so nobody is interrupted mid-entry
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)));
+  // updates install quietly: pages always come fresh from the network anyway, so there is nothing to ask about.
+  // The page that is open keeps working; nothing reloads by itself.
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
