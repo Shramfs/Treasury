@@ -809,6 +809,15 @@ body.boot-anim #pgHome .card{animation:none}
 .vt-map{display:flex;height:14px;border-radius:99px;overflow:hidden;margin-top:12px;gap:2px}.vt-map i{display:block;min-width:4px}
 .m-cash{background:var(--ac-cash)}.m-mtn{background:var(--ac-mtn)}.m-airtel{background:var(--ac-airtel)}.m-bank{background:var(--ac-bank)}
 .vt-form{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.vt-form h3{margin:0 0 4px}
+.act-f{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.act-f select,.act-f .csel{min-width:150px;flex:1 1 150px;max-width:240px}.act-f .btn{flex:none}
+.act-pg{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.lg-person{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.lg-person:hover{text-decoration-color:currentColor}
+.lg2{border-top:1px solid var(--line)}.lg2 summary{list-style:none;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;cursor:pointer}.lg2 summary::-webkit-details-marker{display:none}
+.lg-main{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px}.lg-sum{flex-basis:100%;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg2[open] .lg-sum{white-space:normal}
+.lg2 time{flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.lg-d{padding:4px 0 12px}.lg-d dl{display:grid;grid-template-columns:80px minmax(0,1fr);gap:4px 12px;margin:0 0 10px;font-size:14px}.lg-d dt{color:var(--mute)}.lg-d dd{margin:0;overflow-wrap:anywhere}
+.ap-card{margin-bottom:16px}.ap-card h2 .badge{vertical-align:middle}.ap-scope{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:8px 0}.ap-scope small{color:var(--mute)}.ap-body p{margin:0 0 8px}
+.ap-hist{margin-top:10px}.ap-hist summary{cursor:pointer;color:var(--mute)}.now.ap{background:var(--accentsoft);color:var(--ink)}
 .rc-link{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}.rc-btn{font-variant-numeric:tabular-nums;font-size:13px}
 .vt-req,.vt-ent{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
 .vt-req>div:first-child,.vt-ent>div:first-child{min-width:0;flex:1 1 260px;display:grid;gap:2px}.vt-req small,.vt-ent small{color:var(--mute);font-size:14px}.vt-req .badge{justify-self:start;margin-top:4px}
@@ -938,7 +947,7 @@ body.boot-anim #pgHome .card{animation:none}
   </div>
   <div data-page="team" hidden><div class="card" id="peopleC" style="margin-bottom:16px"><h2 id="pplH">People</h2><p class="mute" id="pplS"></p><div id="people"></div></div>
     <div class="card" id="histC"><h2>Sign-in history</h2><p class="mute" id="histSub"></p><div id="histList" style="margin-top:8px"></div></div></div>
-  <div data-page="activity" hidden><div class="card" id="actC" style="margin-bottom:16px" hidden><h2>Activity</h2><p class="mute" id="actS"></p><div class="acts" id="actTabs" style="margin-top:8px" hidden><button class="btn ghost" data-lk="all">All</button><button class="btn ghost" data-lk="admin">Admins</button><button class="btn ghost" data-lk="rep">Class reps</button><button class="btn ghost" data-lk="file">Downloads &amp; copies</button></div><div id="logs"></div></div></div>
+  <div data-page="activity" hidden><div id="apBox"></div><div class="card" id="actC" style="margin-bottom:16px" hidden><h2>Activity</h2><p class="mute" id="actS"></p><div class="act-f" id="actF"></div><div id="logs"></div><div class="act-pg" id="logPg"></div></div></div>
   <div data-page="events" hidden>
   <div class="grid adm" id="admGrid">
     <div class="card">
@@ -1542,7 +1551,7 @@ let wSeq2=0;
 function logActivity(action,summary,event){
   if(!me.id||level==='master')return;
   const id=String(Date.now()*1000+(wSeq2++%1000));
-  const entry={time:new Date().toISOString(),who_id:me.id,who:me.name,role:'file',
+  const entry={time:new Date().toISOString(),at:serverTimestamp(),who_id:me.id,who:me.name,role:'file',
     action:action,summary:summary||'',undo:'',undo_text:'',status:'',event:event||'',scope:''};
   queueWrite({path:'',kind:'update',value:{['treasury/log/'+id]:entry}});
 }
@@ -1551,7 +1560,7 @@ function wCommit(r){
   const m=r.m||{};
   if(r.log&&level!=='master'){
     const id=String(Date.now()*1000+(wSeq++%1000));
-    m['treasury/log/'+id]={time:new Date().toISOString(),who_id:me.id,who:me.name,role:level,action:r.log.act,summary:r.log.summary||'',
+    m['treasury/log/'+id]={time:new Date().toISOString(),at:serverTimestamp(),who_id:me.id,who:me.name,role:level,action:r.log.act,summary:r.log.summary||'',
       undo:r.log.undo&&r.log.undo.length?JSON.stringify(r.log.undo).slice(0,40000):'',undo_text:r.log.text||'',status:'',event:r.log.event||'',scope:r.log.scope||''};
   }
   if(Object.keys(m).length)queueWrite({path:'',kind:'update',value:m});
@@ -1636,7 +1645,7 @@ function stopSession(){
   // Screen memory belongs to the account that was using it: close Settings and forget
   // the tab, sub-tab, chat view, search and unsent chat drafts so the next account
   // to sign in on this device starts clean and never inherits them.
-  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();resetVault();resetReceipts();v2Open=null;
+  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();resetVault();resetReceipts();resetApprovals();v2Open=null;
   sTab='me';notifSub='prefs';chatView='list';chatSearchQ='';chatDrafts={};
   idsUI.status=null;idsUI.preview=null;idsUI.msg='';idsUI.kind='';idsUI.result=null;idsUI.busy=false;idsUI.fpVal='';idsUI.phraseVal='';idsUI.undoVal='';
 }
@@ -1699,7 +1708,7 @@ function startSession(uid,p){
     bind('treasury/roster/'+c,v=>{setRoster(c,v);drawAll()});
     bind('treasury/contribs/'+c,v=>{setContribs(c,v);drawAll()});
   });
-  bindLedger();bindVault();bindReceipts();
+  bindLedger();bindVault();bindReceipts();bindApprovals();
   if(level==='master'||level==='admin'){
     bind('presence',v=>{presence=v||{};drawPeople()});
     bootWait.add('log');unsubs.push(onValue(query(ref(db,'treasury/log'),limitToLast(500)),
@@ -2367,7 +2376,7 @@ function loadLogs(){
   const items=Object.entries(logRaw).filter(([,l])=>l)
     .filter(([,l])=>l.role!=='file'||level==='master') // downloads/copies: master admin only
     .map(([id,l])=>({
-    id,t:Date.parse(l.time)||0,who:l.who||'',role:l.role||'',action:l.action||'',
+    id,wid:l.who_id||'',t:(typeof l.at==='number'?l.at:Date.parse(l.time))||0,who:l.who||'',role:l.role||'',action:l.action||'',
     event:l.event||'',scope:l.scope||'',summary:l.summary||'',status:l.status||'',
     canUndo:!!l.undo,undoText:l.undo_text||''
   })).filter(x=>lkind==='all'||x.role===lkind).sort((a,b)=>b.t-a.t);
@@ -2491,6 +2500,7 @@ function route(){
   document.querySelectorAll('#admin [data-page]').forEach(x=>x.hidden=x.dataset.page!==p);
   $('pTitle').textContent=PAGES[p];document.title=PAGES[p]+' · AKIBA';markNav(p);
   if(p==='home'){if(!vtSkip()){hmAnim=true;hmChartKey=''}drawHome()}
+  if(p==='activity')apDraw();
   if(p==='students')drawStudents();
   if(p==='archive')drawArchive();
   if(p==='balances')drawBalances();
@@ -2621,7 +2631,8 @@ function drawHomeNow(){
   const D=act.filter(e=>!(level==='rep'&&isV2(e)&&e.stage==='draft')).map(e=>({e,d:isV2(e)?v2Summary(e):sheetData(e),dl:dlCountdown(e)}));
   const sum=k=>D.reduce((s,x)=>s+x.d[k],0),rec=sum('tot'),full=sum('full'),inc=sum('stN'),fu=sum('fuN'),fuAmt=sum('fuAmt'),tgt=D.reduce((s,x)=>s+(x.d.effectiveTarget||0),0);
   hmPut('hmIntro',esc(HOME_INTRO[level]||''));
-  hmPut('hmNow',fu?`<div class="now fu" role="status">${fu} student${fu===1?' has a balance':'s have balances'} requiring follow-up · UGX ${fmt(fuAmt)}<a href="#/contributions">View balances</a></div>`:'<div class="now" role="status">Nothing needs action right now.</div>');
+  const apN=level==='master'&&AP.loaded?apPending().length:0;
+  hmPut('hmNow',(apN?`<div class="now ap" role="status">${apN} download request${apN===1?' is':'s are'} waiting for your approval<a href="#/activity">Review</a></div>`:'')+(fu?`<div class="now fu" role="status">${fu} student${fu===1?' has a balance':'s have balances'} requiring follow-up · UGX ${fmt(fuAmt)}<a href="#/contributions">View balances</a></div>`:apN?'':'<div class="now" role="status">Nothing needs action right now.</div>'));
   // headline tiles
   const VB=a&&vaultReady()?vtBalances():null,pct=inc?Math.round(full/inc*100):0;
   const kpi=(ic,label,val,n,sub,extra,cls)=>`<div class="card hm-kpi${cls?' '+cls:''}"><div class="hm-kh"><span class="hm-ic" aria-hidden="true">${HM_IC[ic]}</span><span>${label}</span></div><b class="hm-kv"${n!=null?` data-n="${n}"`:''}>${val}</b><small>${sub}</small>${extra||''}</div>`;
@@ -2971,7 +2982,7 @@ async function v2SetStage(e,stage){
 function v2Log(m,act,e,scope,summary){
   if(level==='master')return;
   const id=String(Date.now()*1000+(wSeq++%1000));
-  m['treasury/log/'+id]={time:new Date().toISOString(),who_id:me.id,who:me.name,role:level,action:act,summary:summary||'',undo:'',undo_text:'',status:'',event:e.name,scope:scope||''};
+  m['treasury/log/'+id]={time:new Date().toISOString(),at:serverTimestamp(),who_id:me.id,who:me.name,role:level,action:act,summary:summary||'',undo:'',undo_text:'',status:'',event:e.name,scope:scope||''};
 }
 $('v2Body').addEventListener('click',e=>{
   const ev=curE();if(!isV2(ev))return;
@@ -3189,7 +3200,7 @@ async function mySave(){
   m['treasury/meta/studentIdCounter']=n;
   const ch=myEvents(cls).filter(x=>x.charge&&x.on!==false);
   ch.forEach(x=>{const cid=push(ref(db,'ledger/charges/'+cls+'/'+sid)).key;m['ledger/charges/'+cls+'/'+sid+'/'+cid]={ev:x.e.id,amt:x.amt,label:x.label,kind:'midyear',by:me.id,at:now}});
-  if(level!=='master'){const id=String(Date.now()*1000+(wSeq++%1000));m['treasury/log/'+id]={time:new Date().toISOString(),who_id:me.id,who:me.name,role:level,action:'Mid-year student added',summary:sid+(ch.length?' · '+ch.length+' charge'+(ch.length===1?'':'s')+' · UGX '+fmt(ch.reduce((t,x)=>t+x.amt,0)):''),undo:'',undo_text:'',status:'',event:'',scope:name+' · '+cls+(sec?' Section '+sec:'')}}
+  if(level!=='master'){const id=String(Date.now()*1000+(wSeq++%1000));m['treasury/log/'+id]={time:new Date().toISOString(),at:serverTimestamp(),who_id:me.id,who:me.name,role:level,action:'Mid-year student added',summary:sid+(ch.length?' · '+ch.length+' charge'+(ch.length===1?'':'s')+' · UGX '+fmt(ch.reduce((t,x)=>t+x.amt,0)):''),undo:'',undo_text:'',status:'',event:'',scope:name+' · '+cls+(sec?' Section '+sec:'')}}
   say('Saving…');
   try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'Someone else may have just added a student, so this ID was taken. Press the button again.':'Could not save: '+err.message)}
   Object.assign(myState,{open:false,name:'',sec:'',msg:'',done:name+' added as '+sid+(ch.length?' with '+ch.length+' charge'+(ch.length===1?'':'s'):'')+'.'});drawMy();
@@ -3661,7 +3672,7 @@ function vtVerb(f,n){
 function vtLog(m,act,summary,scope){
   if(level==='master')return;
   const id=String(Date.now()*1000+(wSeq++%1000));
-  m['treasury/log/'+id]={time:new Date().toISOString(),who_id:me.id,who:me.name,role:level,action:act,summary:summary||'',undo:'',undo_text:'',status:'',event:'Vault',scope:scope||''};
+  m['treasury/log/'+id]={time:new Date().toISOString(),at:serverTimestamp(),who_id:me.id,who:me.name,role:level,action:act,summary:summary||'',undo:'',undo_text:'',status:'',event:'Vault',scope:scope||''};
 }
 async function vtSave(){
   const f=vtForm,say=t=>{const n=$('vtFormMsg');if(n)n.textContent=t},master=level==='master',B=vtBalances();
@@ -3852,8 +3863,8 @@ function vtSnapHtml(S){
     +row('Last cash count',S.count?esc(S.count.date)+' · '+(S.count.counted-S.count.expected?vtSigned(S.count.counted-S.count.expected):'matched'):'none')
     +['mtn','airtel','bank'].map(a=>row(ACCT[a]+' statement',S.recons&&S.recons[a]?'up to '+esc(S.recons[a].upTo)+' · '+(S.recons[a].diff?vtSigned(S.recons[a].diff):'agreed'):'not matched')).join('');
 }
-function vtPrintHandover(id){
-  const h=VT.handovers[id];if(!h)return;
+function vtHandoverSpec(id){
+  const h=VT.handovers[id];if(!h)return null;
   const r=(a,b,x)=>({cells:[a,b],...(x||{})});
   const sections=[
     {heading:'Money',rows:[r('Spendable now','UGX '+fmt(h.spendable)),r('Set aside for approved withdrawals','UGX '+fmt(h.committed||0)),...['cash','mtn','airtel','bank'].map(a=>r(ACCT[a],'UGX '+fmt(h.bal[a]))),r('Total in money accounts','UGX '+fmt(h.liquid),{total:true})]},
@@ -3864,10 +3875,10 @@ function vtPrintHandover(id){
       ...['mtn','airtel','bank'].map(a=>r(ACCT[a]+' statement',h.recons&&h.recons[a]?'Up to '+h.recons[a].upTo+(h.recons[a].diff?' · '+vtSigned(h.recons[a].diff):' · agreed'):'Not matched'))]},
     {heading:'Sign-off',cols:[{h:'Role',w:.3},{h:'Name',w:.34},{h:'Signature and date',w:.36}],rows:[{minH:36,cells:['Outgoing treasurer',vtWho(h.by),' ']},{minH:36,cells:['Incoming treasurer',h.ack?vtWho(h.ack.by):' ',' ']}]}
   ];
-  downloadReport(reportDocHtml({docType:'Handover snapshot',title:h.label,meta:'Figures frozen on '+h.date+' by '+vtWho(h.by)+(h.ack?' · received by '+vtWho(h.ack.by):''),
-    info:[['Snapshot date',h.date],['Saved by',vtWho(h.by)],['Received by',h.ack?vtWho(h.ack.by):'Not yet']],due:{label:'Spendable at handover',value:'UGX '+fmt(h.spendable)},sections,notes:h.note?['Note from the outgoing treasurer: '+h.note]:[]}),
-    'AKIBA-'+String(h.label).replace(/\s+/g,'-'),'Downloaded handover snapshot',h.label);
+  return reportDocHtml({docType:'Handover snapshot',title:h.label,meta:'Figures frozen on '+h.date+' by '+vtWho(h.by)+(h.ack?' · received by '+vtWho(h.ack.by):''),
+    info:[['Snapshot date',h.date],['Saved by',vtWho(h.by)],['Received by',h.ack?vtWho(h.ack.by):'Not yet']],due:{label:'Spendable at handover',value:'UGX '+fmt(h.spendable)},sections,notes:h.note?['Note from the outgoing treasurer: '+h.note]:[]});
 }
+function vtPrintHandover(id){return gatedDownload('handover',id)}
 async function vtChkSave(){
   const f=vtChk,say=(t,ok)=>{const n=$('vtChkMsg');if(n){n.className='err'+(ok?' ok':'');n.textContent=t}},now=serverTimestamp(),m={};
   const done=async(okMsg)=>{say('Saving…');try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}vtChk=null;drawVault('force');say(okMsg,true)};
@@ -4037,6 +4048,107 @@ async function rcptDownload(src,btn){
   if(btn){btn.disabled=false;btn.textContent=orig}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rcpt]');if(!b)return;e.preventDefault();e.stopPropagation();rcptDownload(b.dataset.rcpt,b)},true);
+
+// ── G4 Sensitive-download approvals ──
+// Whole-event reports and Vault documents need the master's approval when anyone else downloads them.
+// The master downloads directly. An approval is for one person, one report (as it was when approved),
+// is valid for 24 hours and can be used once — the database refuses a second use. Free-plan limit: the
+// approval controls the official PDF; it cannot stop someone who can already see the data on screen.
+const AP={all:{},loaded:false};
+const AP_DAY=864e5;
+function bindApprovals(){
+  if(level==='master')bind('approvals',v=>{AP.all=v||{};AP.loaded=true;apDraw();if(curPage==='home')drawHome()});
+  else if(isStaffAdmin()||level==='rep')bind('approvals/'+me.id,v=>{AP.all={[me.id]:v||{}};AP.loaded=true;apDraw()});
+}
+function resetApprovals(){AP.all={};AP.loaded=false}
+const apList=()=>Object.entries(AP.all).flatMap(([uid,o])=>Object.entries(o||{}).filter(([,r])=>r).map(([rid,r])=>({uid,rid,...r})));
+const apAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
+const apLeft=t=>{const m=Math.max(0,Math.round((t-Date.now())/6e4));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+const apPending=()=>apList().filter(r=>r.status==='pending'&&Date.now()<r.at+AP_DAY).sort((a,b)=>a.at-b.at);
+// what each gated report is, and how to build it again
+const AP_MAKE={
+  attendance:ref=>{const e=events.find(x=>x.id===ref);if(!e)return null;const slug=String(e.name||'event').normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'event';
+    return {label:'Attendance & contributions report — '+e.name,spec:eventAttendanceReportHtml(e,sheetData(e)),file:'treasury-attendance-'+slug+(e.date?'-'+e.date:''),log:'Downloaded attendance & contributions report',ev:e.name}},
+  handover:ref=>{const h=VT.handovers[ref];if(!h)return null;return {label:'Handover snapshot — '+h.label,spec:vtHandoverSpec(ref),file:'AKIBA-'+String(h.label).replace(/\s+/g,'-'),log:'Downloaded handover snapshot',ev:h.label}}
+};
+const apVer=spec=>pdfHex(pdfMd5(JSON.stringify(spec.sections||[]))).slice(0,16);
+// a small themed dialog: returns the button value pressed (and the text typed, if a box is shown)
+function apDialog(title,body,buttons,box){
+  return new Promise(res=>{
+    const ov=document.createElement('div');ov.className='dlr-ov';
+    ov.innerHTML=`<div class="dlr-box" role="dialog" aria-modal="true" aria-labelledby="apT"><h3 id="apT">${esc(title)}</h3><div class="mute ap-body">${body}</div>${box?`<textarea id="apR" rows="3" maxlength="200" placeholder="${esc(box)}"></textarea><p class="err" id="apM" role="status"></p>`:''}
+      <div class="acts" style="justify-content:flex-end;margin-top:8px;flex-wrap:wrap">${buttons.map(([v,t,p])=>`<button class="btn${p?'':' ghost'}" type="button" data-apv="${esc(v)}">${esc(t)}</button>`).join('')}</div></div>`;
+    const done=v=>{ov.remove();document.removeEventListener('keydown',key,true);res(v)};
+    const key=e=>{if(e.key==='Escape'){e.stopPropagation();done({v:null})}};
+    ov.addEventListener('click',e=>{if(e.target===ov)return done({v:null});const b=e.target.closest('[data-apv]');if(!b)return;const v=b.dataset.apv;
+      if(box&&v!=='no'){const t=String($('apR').value||'').replace(/\s+/g,' ').trim();if(t.length<(v==='deny'?3:4)){$('apM').textContent='Please write a short reason.';$('apR').focus();return}return done({v,text:t.slice(0,200)})}
+      done({v})});
+    document.addEventListener('keydown',key,true);document.body.append(ov);setTimeout(()=>{const t=$('apR');if(t)t.focus()},30);
+  });
+}
+// the one entry point for gated downloads
+async function gatedDownload(type,rf){
+  const mk=AP_MAKE[type]&&AP_MAKE[type](rf);if(!mk)return false;
+  if(level==='master')return downloadReport(mk.spec,mk.file,mk.log,mk.ev);
+  const ver=apVer(mk.spec),now=Date.now(),mine=apList().filter(r=>r.uid===me.id&&r.type===type&&r.ref===rf);
+  const ok=mine.find(r=>r.status==='approved'&&now<r.decidedAt+AP_DAY);
+  if(ok&&ok.ver===ver){
+    const {uid,rid,...rec}=ok;
+    try{await set(ref_(uid,rid),{...rec,status:'used',usedAt:serverTimestamp()})}catch(e){await apDialog('This approval cannot be used','<p>It may have been used already, withdrawn, or expired. Ask again if you still need the report.</p>',[['no','Close',1]]);return false}
+    return downloadReport(mk.spec,mk.file,mk.log+' (approved request)',mk.ev,'',{reason:ok.reason});
+  }
+  const pend=mine.find(r=>r.status==='pending'&&now<r.at+AP_DAY);
+  if(pend&&pend.ver===ver){const r=await apDialog('Waiting for approval',`<p>You asked ${esc(apAgo(pend.at))} for <b>${esc(mk.label)}</b>. The master admin will approve or decline it; you will see the result in Activity.</p>`,[['cancel','Cancel my request'],['no','OK',1]]);
+    if(r.v==='cancel'){const {uid,rid,...rec}=pend;try{await set(ref_(uid,rid),{...rec,status:'cancelled'});apLog('Cancelled download request',mk.label)}catch(e){}}
+    return false}
+  const changed=ok&&ok.ver!==ver?'<p class="v2owe">The report has changed since it was approved (new records were saved), so it needs a fresh approval.</p>':'';
+  const r=await apDialog('This download needs approval',`${changed}<p>This action requires the master admin's approval.</p><div class="ap-scope"><b>${esc(mk.label)}</b><small>${type==='attendance'?'Every class in the event · student names and statuses':'Vault figures at handover'}</small></div><p>Say why you need it. Once approved you can download it once within 24 hours.</p>`,[['no','Cancel'],['ask','Send request',1]],'e.g. For the council meeting on Friday');
+  if(r.v!=='ask')return false;
+  const rid=push(ref(db,'approvals/'+me.id)).key,m={};
+  m['approvals/'+me.id+'/'+rid]={by:me.id,status:'pending',at:serverTimestamp(),type,ref:rf,label:mk.label.slice(0,160),reason:r.text,ver};
+  apLog('Requested download approval',mk.label+' · Reason: '+r.text,m);
+  try{await update(ref(db),m)}catch(e){await apDialog('Could not send the request',`<p>${esc(e.message)}</p>`,[['no','Close',1]]);return false}
+  await apDialog('Request sent','<p>The master admin will see it in Activity. When it is approved, a <b>Download</b> button appears there and on this page. It works once, within 24 hours.</p>',[['no','OK',1]]);
+  return false;
+}
+const ref_=(uid,rid)=>ref(db,'approvals/'+uid+'/'+rid);
+function apLog(act,summary,m){if(level==='master')return;const id=String(Date.now()*1000+(wSeq++%1000)),e={time:new Date().toISOString(),at:serverTimestamp(),who_id:me.id,who:me.name,role:level,action:act,summary:summary||'',undo:'',undo_text:'',status:'',event:'Approvals',scope:''};
+  if(m)m['treasury/log/'+id]=e;else queueWrite({path:'',kind:'update',value:{['treasury/log/'+id]:e}})}
+async function apDecide(uid,rid,approve){
+  const r=(AP.all[uid]||{})[rid];if(!r)return;
+  let extra={};
+  if(approve){const d=await apDialog('Approve this download?',`<p><b>${esc(vtWho(uid))}</b> asked for <b>${esc(r.label)}</b>.</p><p>Reason: “${esc(r.reason)}”</p><p>They can download it once within 24 hours.</p>`,[['no','Cancel'],['ok','Approve',1]]);if(d.v!=='ok')return}
+  else{const d=await apDialog('Decline this request?',`<p>${esc(r.label)} — asked by ${esc(vtWho(uid))}.</p><p>Give a reason; they will see it.</p>`,[['no','Cancel'],['deny','Decline',1]],'Reason for declining');if(d.v!=='deny')return;extra={denyReason:d.text}}
+  try{await set(ref_(uid,rid),{...r,status:approve?'approved':'denied',decidedBy:me.id,decidedAt:serverTimestamp(),...extra})}catch(e){await apDialog('Could not save',`<p>${esc(e.message)}. A request can only be decided within 24 hours of being sent.</p>`,[['no','Close',1]])}
+}
+async function apRevoke(uid,rid){const r=(AP.all[uid]||{})[rid];if(!r)return;const d=await apDialog('Withdraw this approval?',`<p>${esc(r.label)} — ${esc(vtWho(uid))} will no longer be able to download it.</p>`,[['no','Keep it'],['ok','Withdraw',1]]);if(d.v!=='ok')return;
+  try{await set(ref_(uid,rid),{...r,status:'revoked'})}catch(e){await apDialog('Could not withdraw',`<p>It may already have been used.</p>`,[['no','Close',1]])}}
+const AP_STATE={pending:'Waiting for the master',approved:'Approved',denied:'Declined',cancelled:'Cancelled',revoked:'Withdrawn',used:'Downloaded'};
+function apStatus(r){const now=Date.now();
+  if(r.status==='pending'&&now>=r.at+AP_DAY)return 'Expired (not decided within 24 h)';
+  if(r.status==='approved'&&now>=r.decidedAt+AP_DAY)return 'Approval expired';
+  if(r.status==='approved')return 'Approved · download within '+apLeft(r.decidedAt+AP_DAY);
+  if(r.status==='pending')return 'Waiting · asked '+apAgo(r.at)+' · expires in '+apLeft(r.at+AP_DAY);
+  return AP_STATE[r.status]||r.status}
+function apDraw(){
+  const box=$('apBox');if(!box)return;
+  if(!AP.loaded){box.innerHTML='';return}
+  const all=apList().sort((a,b)=>(b.decidedAt||b.at)-(a.decidedAt||a.at));
+  if(level==='master'){
+    const pend=apPending(),recent=all.filter(r=>r.status!=='pending').slice(0,8);
+    box.innerHTML=(pend.length||recent.length)?`<div class="card ap-card"><h2>Download requests${pend.length?` <span class="badge">${pend.length} waiting</span>`:''}</h2><p class="mute">Admins and class reps ask before downloading whole-event reports or Vault documents. Oldest first. Your decisions are stamped on the request, not added to the activity feed.</p>
+      ${pend.map(r=>`<div class="vt-req"><div><b>${esc(r.label)}</b><small>Asked by ${esc(vtWho(r.uid))} · ${esc(apAgo(r.at))} · decide within ${esc(apLeft(r.at+AP_DAY))}</small><small>Reason: “${esc(r.reason)}”</small></div><div class="acts"><button class="btn" type="button" data-apd="ok" data-u="${esc(r.uid)}" data-r="${esc(r.rid)}">Approve</button><button class="btn ghost danger" type="button" data-apd="no" data-u="${esc(r.uid)}" data-r="${esc(r.rid)}">Decline</button></div></div>`).join('')||'<p class="mute">Nothing waiting.</p>'}
+      ${recent.length?`<details class="ap-hist"><summary>Recent decisions</summary>${recent.map(r=>`<div class="vt-req"><div><b>${esc(r.label)}</b><small>${esc(vtWho(r.uid))} · ${esc(apStatus(r))}${r.denyReason?' · “'+esc(r.denyReason)+'”':''}${r.usedAt?' · downloaded '+esc(apAgo(r.usedAt)):''}</small></div>${r.status==='approved'&&Date.now()<r.decidedAt+AP_DAY?`<div class="acts"><button class="btn ghost" type="button" data-apw data-u="${esc(r.uid)}" data-r="${esc(r.rid)}">Withdraw</button></div>`:''}</div>`).join('')}</details>`:''}</div>`:'';
+  }else{
+    const mine=all.slice(0,10);
+    box.innerHTML=mine.length?`<div class="card ap-card"><h2>Your download requests</h2>${mine.map(r=>{const can=r.status==='approved'&&Date.now()<r.decidedAt+AP_DAY;return `<div class="vt-req"><div><b>${esc(r.label)}</b><small>${esc(apStatus(r))}${r.denyReason?' · “'+esc(r.denyReason)+'”':''}</small></div>${can?`<div class="acts"><button class="btn" type="button" data-apgo="${esc(r.type)}" data-ref="${esc(r.ref)}">Download now</button></div>`:''}</div>`}).join('')}</div>`:'';
+  }
+}
+document.addEventListener('click',async e=>{
+  const d=e.target.closest('[data-apd]');if(d){d.disabled=true;await apDecide(d.dataset.u,d.dataset.r,d.dataset.apd==='ok');d.disabled=false;return}
+  const w=e.target.closest('[data-apw]');if(w){await apRevoke(w.dataset.u,w.dataset.r);return}
+  const g=e.target.closest('[data-apgo]');if(g){g.disabled=true;await gatedDownload(g.dataset.apgo,g.dataset.ref);g.disabled=false}
+});
 
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
@@ -4701,7 +4813,7 @@ async function saveEventWhitelist(){
   const slug=String(e.name||'event').normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'event';
   b.disabled=true;b.textContent='Preparing PDF…';
   try{
-    if(await downloadReport(html,'treasury-attendance-'+slug+(e.date?'-'+e.date:''),'Downloaded attendance & contributions report',e.name)){
+    if(await gatedDownload('attendance',e.id)){
     const m=$('cmsg');m.className='err ok';m.textContent='Saved attendance & contributions report for '+e.name+'.';}
   }catch(x){bad(x.message||'Could not create the PDF.')}
   b.disabled=false;b.textContent=orig;
@@ -5039,9 +5151,9 @@ function askDownloadReason(what){
 }
 // ---- Makes the PDF, saves it straight away, and logs it ----
 // Returns false if the person cancelled the reason box.
-async function downloadReport(spec,filenameBase,activityLabel,eventName,summary){
-  let reason='';
-  if(level!=='master'){reason=await askDownloadReason('"'+spec.title+'" — '+spec.docType);if(reason===null)return false}
+async function downloadReport(spec,filenameBase,activityLabel,eventName,summary,opts){
+  let reason=(opts&&opts.reason)||'';
+  if(level!=='master'&&!reason){reason=await askDownloadReason('"'+spec.title+'" — '+spec.docType);if(reason===null)return false}
   const d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
   const rnd=[...crypto.getRandomValues(new Uint8Array(3))].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
   const ref=spec.ref||('AKB-'+(spec.code||'DOC')+'-'+stamp+'-'+rnd);
@@ -5225,8 +5337,7 @@ function drawShell(){
   document.querySelector('#admin').classList.toggle('rep',r);
   $('rbar').hidden=!me.restricted;
   $('actC').hidden=!(level==='master'||level==='admin');
-  $('actTabs').hidden=level!=='master';
-  $('actS').textContent=level==='master'?'Everything admins and class reps change, plus every file downloaded or copied on the site (visible to the master admin only). The master admin\'s own actions are never logged. Reverse a change to undo it.':'Recent changes made by class reps.';
+  $('actS').textContent=level==='master'?'Everything admins and class reps do, including every PDF they download (downloads are visible to you only). Your own actions are never logged. Tap an entry for details, or a name to see everything that person did.':'Changes made by admins and class reps. Tap an entry for details, or a name to see everything that person did.';
   $('pplH').textContent=level==='master'?'Who is online':'Team';
   $('pplS').textContent=level==='master'?'Green means signed in now. Tap a profile to view and chat.':level==='admin'?'Class reps show when they are online. Tap a profile to view and chat.':'Tap a profile to view and chat.';
   drawPeople();
@@ -5406,20 +5517,67 @@ function logEditTarget(item){
   }
   if(evObj){startEdit(evObj.id);$('admGrid').scrollIntoView({behavior:'smooth',block:'start'});}
 }
-function drawLogs(items){
-  const tm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),day=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?'Today':d.toDateString()===new Date(n-864e5).toDateString()?'Yesterday':d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
-  let h='',lastDay='',lastWho='',lastEv='';
-  items.forEach(i=>{
-    const dy=day(i.t),who=i.who+'|'+dy;
-    if(dy!==lastDay){h+=`<p class="lday">${esc(dy)}</p>`;lastDay=dy;lastWho='';lastEv=''}
-    if(who!==lastWho){h+=`<div class="lwho"><b>${esc(i.who)}</b> <span class="badge">${i.role==='rep'?'Class rep':i.role==='file'?'Download/copy':i.role==='master'?'Master admin':'Admin'}</span></div>`;lastWho=who;lastEv=''}
-    const ev=i.event&&i.event!==lastEv?`<span class="tag">${esc(i.event)}</span> `:'';lastEv=i.event||lastEv;
-    const canEdit=i.role!=='file'&&(i.scope||i.event)&&(i.action!=='Signed in'&&i.action!=='Signed out');
-    h+=`<div class="lg" data-lid="${i.id}"><div><span class="lact">${esc(i.action)}</span> ${i.status==='reversed'?'<span class="badge">Reversed</span> ':''}${ev}${i.scope?`<b>${esc(i.scope)}</b>`:''}${i.summary?`<div class="mute">${esc(i.summary)}</div>`:''}</div><div class="lr"><span class="mute">${tm(i.t)}</span>${canEdit?`<button class="btn ghost" data-ledit="${i.id}" title="Open for editing" style="padding:4px 10px;font-size:13px">Edit</button>`:''}${level==='master'&&i.canUndo&&i.status!=='reversed'?`<button class="btn ghost" data-rev="${i.id}" title="${esc(i.undoText||'')}">Reverse</button>`:''}</div></div>`;
-  });
-  $('logs').innerHTML=h||'<p class="mute" style="margin-top:10px">No activity yet.</p>';
-  $('logs')._items=items;
+// ── G4 Activity log: admin and class-rep actions only (the master's own actions are never recorded) ──
+// Newest first, grouped by day and person, 25 entries a page. Filter by person, class and type; save
+// filters as views on this device; open any entry for the full detail.
+let lgF={who:'',cls:'',type:''},lgPage=0;
+const LG_TYPES=[['money','Money'],['students','Students'],['events','Events'],['vault','Vault'],['downloads','Downloads'],['access','Sign-ins & approvals']];
+function lgType(i){
+  if(i.role==='file'||/download|copied/i.test(i.action))return 'downloads';
+  if(/signed (in|out)|approval|download request/i.test(i.action))return 'access';
+  if(i.event==='Vault'||/vault|cash count|statement|receipt|handover/i.test(i.action))return 'vault';
+  if(/payment|paid|amount|waive|charge|settle|write.?off|correct|reversal|pay later|participat/i.test(i.action+' '+i.summary))return 'money';
+  if(/student|roster|class list|alias|section/i.test(i.action))return 'students';
+  return 'events';
 }
+function lgCls(i){const t=team.find(x=>x.id===i.wid);if(t&&t.cls)return t.cls;const c=CLASSES.find(c=>(i.scope+' '+i.summary).includes(c));return c||''}
+function lgViews(){try{return JSON.parse(localStorage.getItem('akiba.logviews')||'[]')}catch(e){return []}}
+function lgSaveViews(v){try{localStorage.setItem('akiba.logviews',JSON.stringify(v.slice(0,12)))}catch(e){}}
+function drawLogs(items){
+  $('logs')._items=items;
+  const people=[...new Map(items.map(i=>[i.wid||i.who,i.who])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  const types=LG_TYPES.filter(([k])=>k!=='downloads'||level==='master');
+  const views=lgViews();
+  const sel=(id,cur,opts,all)=>`<select id="${id}" aria-label="${all}"><option value="">${all}</option>${opts.map(([v,t])=>`<option value="${esc(v)}"${cur===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  const f=$('actF');
+  if(f)f.innerHTML=`${sel('lgWho',lgF.who,people,'Everyone')}${sel('lgCls',lgF.cls,CLASSES.map(c=>[c,c]),'All classes')}${sel('lgType',lgF.type,types,'All types')}
+    ${views.length?sel('lgView','',views.map((v,i)=>[String(i),v.name]),'Saved views'):''}<button class="btn ghost" type="button" data-lgsave>Save view</button>${lgF.who||lgF.cls||lgF.type?'<button class="btn ghost" type="button" data-lgclear>Clear</button>':''}`;
+  if(f&&window.themeAllSelects)themeAllSelects(f);
+  const list=items.map(i=>({...i,ty:lgType(i),cl:lgCls(i)})).filter(i=>(!lgF.who||(i.wid||i.who)===lgF.who)&&(!lgF.cls||i.cl===lgF.cls)&&(!lgF.type||i.ty===lgF.type));
+  const pages=Math.max(1,Math.ceil(list.length/25));if(lgPage>=pages)lgPage=pages-1;
+  const pg=list.slice(lgPage*25,lgPage*25+25);
+  const tm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const day=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?'Today':d.toDateString()===new Date(n-864e5).toDateString()?'Yesterday':d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
+  const roleL=r=>r==='rep'?'Class rep':r==='file'?'Download':r==='master'?'Master admin':'Admin';
+  let h='',lastDay='',lastWho='';
+  pg.forEach(i=>{
+    const dy=day(i.t),who=(i.wid||i.who)+'|'+dy;
+    if(dy!==lastDay){h+=`<p class="lday">${esc(dy)}</p>`;lastDay=dy;lastWho=''}
+    if(who!==lastWho){h+=`<div class="lwho"><button class="lg-person" type="button" data-lgwho="${esc(i.wid||i.who)}" title="See everything by ${esc(i.who)}">${esc(i.who)}</button> <span class="badge">${roleL(i.role)}</span>${i.cl?` <span class="mute" style="font-size:13px">${esc(i.cl)}</span>`:''}</div>`;lastWho=who}
+    const canEdit=i.role!=='file'&&(i.scope||i.event)&&(i.action!=='Signed in'&&i.action!=='Signed out');
+    h+=`<details class="lg2" data-lid="${esc(i.id)}"><summary><span class="lg-main"><span class="lact">${esc(i.action)}</span>${i.status==='reversed'?' <span class="badge">Reversed</span>':''}${i.event?` <span class="tag">${esc(i.event)}</span>`:''}${i.scope?` <b>${esc(i.scope)}</b>`:''}${i.summary?`<span class="lg-sum mute">${esc(i.summary)}</span>`:''}</span><time>${tm(i.t)}</time></summary>
+      <div class="lg-d"><dl><dt>When</dt><dd>${esc(new Date(i.t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}))}</dd>
+      <dt>Who</dt><dd>${esc(i.who)} · ${roleL(i.role)}</dd>${i.event?`<dt>Event</dt><dd>${esc(i.event)}</dd>`:''}${i.scope?`<dt>Scope</dt><dd>${esc(i.scope)}</dd>`:''}${i.summary?`<dt>Change</dt><dd>${esc(i.summary)}</dd>`:''}${i.undoText?`<dt>Undo</dt><dd>${esc(i.undoText)}</dd>`:''}<dt>Type</dt><dd>${esc((LG_TYPES.find(t=>t[0]===i.ty)||[,''])[1])}</dd></dl>
+      <div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-lgwho="${esc(i.wid||i.who)}">All by ${esc(i.who.split(' ')[0]||'this person')}</button>${canEdit?`<button class="btn ghost" type="button" data-ledit="${esc(i.id)}">Open</button>`:''}${i.canUndo&&level==='master'&&i.status!=='reversed'?`<button class="btn ghost" type="button" data-rev="${esc(i.id)}">Reverse</button>`:''}</div></div></details>`;
+  });
+  $('logs').innerHTML=(h||`<p class="mute" style="margin-top:10px">${items.length?'Nothing matches these filters.':'No activity yet.'}</p>`);
+  const pgEl=$('logPg');if(pgEl)pgEl.innerHTML=list.length>25?`<button class="btn ghost" type="button" data-lgpg="-1"${lgPage?'':' disabled'}>Newer</button><span class="mute">Page ${lgPage+1} of ${pages} · ${list.length} entries</span><button class="btn ghost" type="button" data-lgpg="1"${lgPage<pages-1?'':' disabled'}>Older</button>`:list.length?`<span class="mute">${list.length} entr${list.length===1?'y':'ies'}</span>`:'';
+}
+$('actC').addEventListener('change',e=>{
+  const t=e.target;if(t.id==='lgWho')lgF.who=t.value;else if(t.id==='lgCls')lgF.cls=t.value;else if(t.id==='lgType')lgF.type=t.value;
+  else if(t.id==='lgView'){const v=lgViews()[Number(t.value)];if(v)lgF={who:v.who||'',cls:v.cls||'',type:v.type||''}}else return;
+  lgPage=0;loadLogs();
+});
+$('actC').addEventListener('click',async e=>{
+  const w=e.target.closest('[data-lgwho]');if(w){e.preventDefault();lgF={who:w.dataset.lgwho,cls:'',type:''};lgPage=0;loadLogs();$('actC').scrollIntoView({block:'start',behavior:'smooth'});return}
+  const p=e.target.closest('[data-lgpg]');if(p){lgPage=Math.max(0,lgPage+Number(p.dataset.lgpg));loadLogs();$('actC').scrollIntoView({block:'start'});return}
+  if(e.target.closest('[data-lgclear]')){lgF={who:'',cls:'',type:''};lgPage=0;loadLogs();return}
+  if(e.target.closest('[data-lgsave]')){if(!lgF.who&&!lgF.cls&&!lgF.type){alert('Choose a person, class or type first, then save the view.');return}
+    const items=$('logs')._items||[],who=(items.find(i=>(i.wid||i.who)===lgF.who)||{}).who;
+    const name=prompt('Name this view',[who,lgF.cls,(LG_TYPES.find(t=>t[0]===lgF.type)||[,''])[1]].filter(Boolean).join(' · '));if(!name)return;
+    lgSaveViews([{name:name.slice(0,40),...lgF},...lgViews()]);loadLogs();return}
+});
+
 $('logs').addEventListener('click',async e=>{
   const rev=e.target.closest('[data-rev]');
   if(rev){if(!confirm('Reverse this change?'))return;rev.disabled=true;
@@ -5427,7 +5585,6 @@ $('logs').addEventListener('click',async e=>{
   const ed=e.target.closest('[data-ledit]');
   if(ed){const items=$('logs')._items||[];const item=items.find(x=>String(x.id)===ed.dataset.ledit);if(item){view('admin');logEditTarget(item);}return;}
 });
-$('actTabs').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if(b){lkind=b.dataset.lk;loadLogs()}});
 
 const cmpct=n=>new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n||0);
 const donut=(cats,id,amt)=>`<div class="donut" role="img" aria-label="${id}" data-donut-id="${esc(id)}"><div class="hole"><small>${esc(id)}</small><b>${cmpct(amt)}</b></div></div>`;
