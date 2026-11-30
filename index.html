@@ -883,8 +883,9 @@ body:has(#cookieBanner.show) #nt{bottom:calc(96px + env(safe-area-inset-bottom,0
 .nt-ic svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .k-ok .nt-ic{background:#e7f3ec;color:var(--pos)}.k-err .nt-ic{background:var(--warnbg);color:var(--bad)}.k-pending .nt-ic{background:var(--accentsoft);color:var(--bright)}
 :root[data-theme="dark"] .k-ok .nt-ic{background:rgba(127,212,160,.14)}
-.nt-t{flex:1;min-width:0;display:grid;gap:1px}.nt-t b{font-size:14px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.nt-t small{font-size:13px;color:var(--mute);line-height:1.3}
-.nt-a{flex:none}.nt-btn{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.nt-t{flex:1;min-width:0;display:grid;gap:1px}.nt-t b{font-size:14px;font-weight:600;line-height:1.3;overflow-wrap:break-word}
+.nt-t{min-width:min(140px,40vw)}.nt-t small{font-size:13px;color:var(--mute);line-height:1.3}
+.nt-a{flex:none;max-width:45%}.nt-btn{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .nt-btn:active{transform:scale(.97)}.nt-btn:disabled{opacity:.6}
 .nt-x{flex:none;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:22px;line-height:1;border-radius:10px;cursor:pointer}.nt-x:hover{background:var(--panel);color:var(--ink)}
 .nt-more{pointer-events:auto;display:block;margin:8px auto 0;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mute);font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.08)}
@@ -1025,6 +1026,29 @@ body.side-mini .ks-side kbd{display:none}
 .vt-inv-row{display:flex;gap:8px;flex-wrap:wrap}.vt-inv-row select{flex:1;min-width:180px}
 .vt-inv-st{font-size:14px;align-self:center;width:100%}
 .vt-ask{margin-top:10px}
+/* ── Dark mode: colours that were fixed for light mode ── */
+:root[data-theme="dark"] .srow.miss.overdue{background:#2a1c12;border-left-color:#e07b3c}
+:root[data-theme="dark"] .srow .np{color:#f2a19a;border-color:#6a3430;background:#2c1a18}
+:root[data-theme="dark"] .srow .np:hover{background:#3a201d;border-color:#8a4540}
+:root[data-theme="dark"] .np-list .wrow{background:#231918;border-left-color:#b5545a}
+:root[data-theme="dark"] .tabs .btn:hover{background:rgba(255,255,255,.07)}
+:root[data-theme="dark"] .dl-bar.warn{background:#2a1c12;color:#f0a46b}
+:root[data-theme="dark"] .note-row textarea{background:var(--panel);color:var(--ink)}
+:root[data-theme="dark"] .note-row textarea::placeholder{color:var(--mute)}
+:root[data-theme="dark"] .notif-status.ok{background:#13302c;color:#8fdccf}
+:root[data-theme="dark"] .toast{background:rgba(30,28,24,.94);color:var(--ink)}
+:root[data-theme="dark"] .toast .tn{color:var(--ink)}:root[data-theme="dark"] .toast .tm{color:var(--mute)}
+:root[data-theme="dark"] .spon-sum{background:#13302c;border-color:#24504a;color:#8fdccf}
+:root[data-theme="dark"] .k-ok .nt-ic{background:rgba(127,212,160,.14)}
+.cav[data-group]{border:1px solid rgba(212,178,94,.4);color:#d4b25e}
+#obBox .ob-list{border:1px solid var(--line);border-radius:12px;padding:2px 12px;max-height:460px;overflow:auto;overscroll-behavior:contain}
+#obBox .ob-row{display:grid;grid-template-columns:32px minmax(0,1fr) 150px;gap:10px;align-items:center;padding:9px 0}
+#obBox .ob-row+.ob-row{border-top:1px solid var(--line)}
+#obBox .ob-row.done{opacity:.6}
+#obBox .ob-who{display:grid;gap:2px;min-width:0}#obBox .ob-who small{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+#obBox .ob-ok{color:var(--pos)!important}#obBox .ob-no{color:var(--bad)!important}
+#obBox .ob-amt{margin:0}#obBox .ob-tk input{width:20px;height:20px}
+@media(max-width:560px){#obBox .ob-row{grid-template-columns:28px minmax(0,1fr)}#obBox .ob-amt{grid-column:2}}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -1887,6 +1911,8 @@ function stopSession(){
 // "Appearance" palette: each signed-in account remembers its own
 // light/dark choice (stored locally, keyed to their uid) and it follows
 // the same colour theme, just inverted for low light.
+// Time format: a personal choice per account on this device (24-hour by default)
+function TF12(){try{return localStorage.getItem('tr.timefmt.'+(me&&me.id?me.id:'anon'))==='12'}catch(e){return false}}
 function themeKey(){return 'tr.theme.'+(me&&me.id?me.id:'anon')}
 function setTheme(mode,persist){
   document.documentElement.setAttribute('data-theme',mode==='dark'?'dark':'light');
@@ -2470,9 +2496,9 @@ function renderChatList(){
   box.innerHTML=rows.map(r=>{
     const lm=r.hitMsg||lastMsgFor(r.id);
     const preview=lm?((lm.fromId===me.id?'You: ':'')+mark(lm.msg,q)):'<span class="mute">No messages yet</span>';
-    const tm=lm?new Date(lm.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+    const tm=lm?new Date(lm.t).toLocaleTimeString('en-GB',{hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()}):'';
     const un=unreadByContact[r.id]||0;
-    return `<button class="chatrow" type="button" data-cid="${esc(r.id)}"><span class="cav" style="background:${r.everyone?'var(--accent)':avatarColor(r.id)}" data-${r.everyone?'group':'person'}="${esc(r.id)}">${r.everyone?'<svg class="li" viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px">'+ICONS.students+'</svg>':avatarInner(r,r.name,r.id)}</span><span class="crow-mid"><span class="crow-name">${mark(r.name,q)}</span><span class="crow-prev">${preview}</span></span><span class="crow-side">${tm?`<span class="crow-tm">${tm}</span>`:''}${un?`<span class="crow-badge">${un}</span>`:''}</span></button>`;
+    return `<button class="chatrow" type="button" data-cid="${esc(r.id)}"><span class="cav" style="background:${r.everyone?'#1a1814':avatarColor(r.id)}" data-${r.everyone?'group':'person'}="${esc(r.id)}">${r.everyone?'<svg class="li" viewBox="0 0 24 24" aria-hidden="true" style="width:22px;height:22px">'+ICONS.students+'</svg>':avatarInner(r,r.name,r.id)}</span><span class="crow-mid"><span class="crow-name">${mark(r.name,q)}</span><span class="crow-prev">${preview}</span></span><span class="crow-side">${tm?`<span class="crow-tm">${tm}</span>`:''}${un?`<span class="crow-badge">${un}</span>`:''}</span></button>`;
   }).join('')||'<p class="mute" style="text-align:center;padding:24px 14px">No one else on the team yet.</p>';
 }
 function openContact(id){
@@ -2485,8 +2511,8 @@ function openContact(id){
   const a=team.find(x=>x.id===id);
   $('chatHeadTitle').textContent=id?(a?a.name:'Chat'):'Team broadcast';
   const av=$('chatHeadAvatar');
-  av.style.background=id?avatarColor(id):'var(--accent)';
-  av.innerHTML=id?avatarInner(a,a?a.name:'',id):'<svg class="li" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;color:var(--on,#fff)">'+ICONS.students+'</svg>';
+  av.style.background=id?avatarColor(id):'#1a1814';
+  av.innerHTML=id?avatarInner(a,a?a.name:'',id):'<svg class="li" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;color:#d4b25e">'+ICONS.students+'</svg>';
   av.hidden=false;$('chatHead').querySelector('.hico').hidden=true;
   if(id&&presence[id]){
     curSubStatus={cls:presence[id].online?'':'offline',text:presence[id].online?'Active now':'Active '+ago(presence[id].seen),show:true};
@@ -2655,7 +2681,7 @@ document.addEventListener('input',e=>{
 });
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const status=e=>e.date?(e.date>=today()?'Upcoming':'Completed'):'';
-const when=iso=>new Date(iso).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const when=iso=>new Date(iso).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()});
 function linkify(t){
   return esc(t).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g,m=>`<a href="mailto:${m}">${m}</a>`)
     .replace(/\+?\d[\d\s-]{7,}\d/g,m=>{const d=m.replace(/[^\d+]/g,''),w=d.replace(/\D/g,'').replace(/^0/,'256');return `<a href="tel:${d}">${m}</a> <a href="https://wa.me/${w}" target="_blank" rel="noopener">WhatsApp</a>`});
@@ -2714,13 +2740,13 @@ const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 const navLink=(k,label)=>`<a class="nav-a" href="#/${k}" data-nav="${k}" title="${label||PAGES[k]}">${ico(k)}<span>${label||PAGES[k]}</span>${k==='chat'?'<i class="nb" data-chat-badge hidden></i>':''}</a>`;
 function buildNav(){
   const a=isStaffAdmin();
-  const groups=a?[['',['home']],['Money',['events','contributions','balances','students']],['People',['activity','team','chat']],['Admin',['archive','vault','settings']]]
+  const groups=a?[['',['home']],['Money',['events','contributions','vault','balances','students']],['People',['activity','team','chat']],['Admin',['archive','settings']]]
     :[['',['home']],['Money',['contributions','balances','students']],['People',['team','chat']],['',['archive','settings']]];
   $('sideLinks').innerHTML=groups.map(([g,ks])=>(g?`<p class="nav-grp">${g}</p>`:'')+ks.map(k=>navLink(k)).join('')).join('')+`<button class="nav-a ks-side" type="button" data-kshelp title="Keyboard shortcuts (?)">${ico('keys')}<span>Shortcuts</span><kbd>?</kbd></button>`;
   // Phone: at most five bottom tabs; Team, Chat, Settings (and Vault) live in More.
-  const tabs=a?['home','events','contributions','activity']:['home','contributions','students'];
+  const tabs=a?['home','events','contributions','vault']:['home','contributions','students'];
   $('tabbar').innerHTML=tabs.map(k=>navLink(k,k==='contributions'?'Collect':null)).join('')+`<button class="nav-a" type="button" data-nav-more aria-haspopup="dialog">${ico('more')}<span>More</span><i class="nb" data-chat-badge hidden></i></button>`;
-  const more=a?['balances','students','team','chat','archive','vault','settings']:['balances','team','chat','archive','settings'];
+  const more=a?['activity','balances','students','team','chat','archive','settings']:['balances','team','chat','archive','settings'];
   $('moreLinks').innerHTML=more.map(k=>navLink(k)).join('');
   const who=`<b>${esc(me.name||'')}</b><span>${esc(ROLE_LBL[level]||'')}${level==='rep'?' · '+esc(me.cls)+(repSec()&&SPL_CLS(me.cls)?' · Section '+esc(repSec()):''):''}</span>`;
   $('sideWho').innerHTML=who;$('moreWho').innerHTML=who.replace('<span>',' · <span>');
@@ -4294,7 +4320,7 @@ function ugxWords(n){
   const s=parts.join(' ');return s.charAt(0).toUpperCase()+s.slice(1)+' Uganda shillings';
 }
 const rcWho=id=>{const t=team.find(x=>x.id===id);return t?t.name+' ('+({master:'Master admin',admin:'Admin',rep:'Class rep'}[t.level]||t.level)+')':'A team member'};
-const rcDate=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+const rcDate=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()}):'—';
 function rcStudentName(c,sid){const al=LG.aliases[c]||{},r=roster.concat(archivedStu).find(x=>x.c===c&&al[x.k]===sid);return r?r.n:'Student '+sid}
 // builds the document for one receipt
 function rcSpec(src){
@@ -4643,7 +4669,7 @@ function ntFill(it){
   it.el.querySelector('.nt-t b').textContent=o.msg||'';
   const sm=it.el.querySelector('.nt-t small');sm.textContent=o.sub||'';sm.hidden=!o.sub;
   const a=it.el.querySelector('.nt-a');a.innerHTML='';
-  if(o.action){const bt=document.createElement('button');bt.type='button';bt.className='nt-btn';bt.textContent=o.action.label;
+  if(o.action){const bt=document.createElement('button');bt.type='button';bt.className='nt-btn';{const L=String(o.action.label||'');bt.textContent=L.length>14?'Undo':L;if(L.length>14)bt.title=L;bt.setAttribute('aria-label',L)}
     bt.onclick=async()=>{if(bt.disabled)return;bt.disabled=true;try{await o.action.fn()}finally{ntClose(it)}};a.append(bt)}
   // announce politely, without the button text
   const live=document.querySelector('#nt .nt-live');if(live){live.textContent='';setTimeout(()=>{live.textContent=(o.msg||'')+(o.sub?'. '+o.sub:'')},30)}
@@ -5417,7 +5443,7 @@ function odPanel(refresh){
   ov.innerHTML=`<div class="ks-box od-box" role="dialog" aria-modal="true" aria-labelledby="odT"><div class="ks-h"><h2 id="odT">Waiting to sync</h2><button type="button" class="btn ghost" data-odx aria-label="Close"><svg class="li" viewBox="0 0 24 24" aria-hidden="true">${ICONS.close}</svg></button></div>
     <p class="od-st ${on?'on':'off'}"><b>${on?'Online':'Offline'}</b> · ${OD.lastSync?'last synced '+esc(ago(OD.lastSync)):'nothing synced yet this session'}</p>
     <p class="mute ks-s">These are saved on this device only. They are <b>not yet recorded</b>: they do not count in totals and have no receipt until the server confirms them. They stay here if you close the app, and sync when you are back online.</p>
-    ${P.length?`<h3 class="ks-g">Pending sync — not yet confirmed (${P.length})</h3>${P.map(d=>`<div class="od-i"><div><b>${esc(odLine(d))}</b><small>Saved ${esc(new Date(d.localAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}${d.tries?' · tried '+d.tries+'×':''}</small></div></div>`).join('')}
+    ${P.length?`<h3 class="ks-g">Pending sync — not yet confirmed (${P.length})</h3>${P.map(d=>`<div class="od-i"><div><b>${esc(odLine(d))}</b><small>Saved ${esc(new Date(d.localAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()}))}${d.tries?' · tried '+d.tries+'×':''}</small></div></div>`).join('')}
       <div class="acts" style="margin-top:8px"><button class="btn" type="button" data-od="sync"${on?'':' disabled'}>${on?'Sync now':'Waiting for internet…'}</button></div>`:''}
     ${F.length?`<h3 class="ks-g">Needs review (${F.length})</h3>${F.map(d=>`<div class="od-i rev"><div><b>${esc(odLine(d))}</b><small>${esc(d.reason||'Refused')}</small></div><div class="od-a"><button class="btn ghost" type="button" data-od="retry" data-id="${esc(d.id)}">Check again</button><button class="btn ghost" type="button" data-od="open" data-id="${esc(d.id)}">Open record</button><button class="btn ghost" type="button" data-od="copy" data-id="${esc(d.id)}">Copy for admin</button><button class="btn ghost" type="button" data-od="discard" data-id="${esc(d.id)}">Discard…</button></div></div>`).join('')}`:''}
     ${!L.length?'<p class="mute">Nothing is waiting. Everything on this device has synced.</p>':''}
@@ -5433,6 +5459,7 @@ odLoad();
 // Unsent payments for one student, shown on their profile.
 function odProfileHtml(sid){const L=odFor('',sid);if(!L.length)return '';
   return '<div class="od-prof" role="status"><b>Not yet confirmed — saved on this device</b>'+L.map(d=>'<span>'+esc(d.evName)+' · '+(d.mode==='later'?'pay later UGX '+fmt(d.amt):'UGX '+fmt(d.amt)+' '+esc(METHOD_LBL[d.method]||d.method))+' · '+(d.state==='failed'?'needs review: '+esc(d.reason):'pending sync')+'</span>').join('')+'</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tf]');if(!b)return;try{localStorage.setItem('tr.timefmt.'+(me&&me.id?me.id:'anon'),b.dataset.tf)}catch(x){}drawSet();try{drawAll()}catch(x){}toast({msg:'Time format saved',sub:b.dataset.tf==='12'?'Times now show as 2:30 pm.':'Times now show as 14:30.',kind:'ok'})});
 // ── G6 Installable app ──
 // The service worker keeps only the app's own code and icons (see sw.js) — never student or money data.
 let pwaPrompt=null;
@@ -5518,6 +5545,74 @@ document.addEventListener('click',async e=>{
   b.disabled=true;
   try{await update(ref(db),m);if(vtChk&&vtChk.type==='count2'&&a==='cancel')vtChk=null;drawVault('force');try{rmBell()}catch(x){}}
   catch(err){b.disabled=false;say('Could not save: '+(/PERMISSION/i.test(String(err.message))?'it may have expired or changed. Refresh and try again.':err.message))}
+});
+// ── Old-event balances into tabs (master only, reviewed line by line) ──
+// Old-style events only stored one "fair share" per student. The master picks events, reviews every suggested
+// amount (from an "owes X" note, otherwise the app's "remaining" figure), edits or unticks, then confirms.
+// Each balance becomes a charge in one open new-style event, "Earlier balances (old events)", so it shows in
+// Balances and on the student's profile and can be paid like any tab. Old records are never changed.
+// The charge key is fixed per student and old event, so the same balance can never be added twice.
+const OB={sel:new Set(),edit:{},tick:{},msg:'',kind:'',busy:false};
+const OB_NAME='Earlier balances (old events)';
+const obHold=()=>events.find(e=>isV2(e)&&e.name===OB_NAME&&!e.archived);
+const obKey=(e)=>'lg-'+e.id;
+function obNoteAmt(note){const m=String(note||'').match(/owes?\s*(?:ugx\s*)?([\d,]{3,})/i);return m?Number(m[1].replace(/,/g,''))||0:0}
+function obRows(){
+  const out=[],H=obHold();
+  events.filter(e=>!isV2(e)&&OB.sel.has(e.id)).forEach(e=>{
+    const d=sheetData(e);
+    CL(e).forEach(c=>((d.by[c]&&d.by[c].st)||[]).forEach(r=>{
+      const k=CK(c,r.n),a=d.amt[k]||0,rec=contribs.find(x=>x.e===e.id&&x.c===c&&same(x.n,r.n)),note=rec?rec.note:'';
+      const noteAmt=obNoteAmt(note),left=d.avg&&a<d.avg-0.5?Math.ceil(d.avg-a):0;
+      if(!noteAmt&&!left)return;
+      const sid=(LG.aliases[c]||{})[r.k]||'',id=e.id+'|'+c+'|'+r.k;
+      const done=!!(sid&&H&&(((LG.charges[c]||{})[sid])||{})[obKey(e)]);
+      const why=noteAmt?'note says owes '+fmt(noteAmt):a>0?'paid '+fmt(a)+' of '+fmt(Math.round(d.avg)):'nothing recorded';
+      const sug=noteAmt||left;
+      out.push({id,e,c,r,sid,a,note,why,sug,done,nothing:!noteAmt&&!a});
+    }));
+  });
+  return out;
+}
+const obAmt=x=>{const v=OB.edit[x.id];if(v===undefined)return x.sug;const n=Number(String(v).replace(/[\s,]/g,''));return Number.isFinite(n)&&n>=0?Math.round(n):NaN};
+const obTicked=x=>!x.done&&x.sid&&(OB.tick[x.id]!==undefined?OB.tick[x.id]:!x.nothing);
+function obRender(B){
+  if(!B)return;const legacy=events.filter(e=>!isV2(e)),rows=obRows(),pick=rows.filter(obTicked),bad=pick.filter(x=>!(obAmt(x)>0)),tot=pick.reduce((t,x)=>t+(obAmt(x)||0),0);
+  B.innerHTML=`<div id="obBox"><p class="mute">Bring unpaid amounts from old-style events onto students' tabs, so they show in Balances and can be paid like any other balance. Nothing changes until you press the button at the bottom. Old event records are never changed.</p>
+    ${OB.msg?`<p class="ro-msg ${OB.kind}" role="status">${esc(OB.msg)}</p>`:''}
+    <h3 class="ro-h">1. Which old events?</h3>
+    ${legacy.length?`<div class="chk ecls">${legacy.map(e=>`<label><input type="checkbox" data-ob-ev="${esc(e.id)}"${OB.sel.has(e.id)?' checked':''}> ${esc(e.name)}${e.archived?' (archived)':''}</label>`).join('')}</div>`:'<p class="mute">There are no old-style events.</p>'}
+    ${OB.sel.size?`<h3 class="ro-h">2. Check every amount</h3>
+    <p class="mute">Ticked students get the amount shown. Amounts come from a note like “owes 2,000” where there is one, otherwise from what the app showed as remaining. Students with nothing recorded are not ticked — tick them only if they really took part.</p>
+    ${rows.length?`<div class="ob-list">${rows.map(x=>`<div class="ob-row${x.done?' done':''}"><label class="ob-tk"><input type="checkbox" data-ob-tick="${esc(x.id)}"${obTicked(x)?' checked':''}${x.done||!x.sid?' disabled':''}></label>
+      <div class="ob-who"><b>${esc(x.r.n)}</b><small>${esc(x.c)} · ${esc(x.e.name)} · ${esc(x.why)}${x.note?' · “'+esc(x.note.slice(0,60))+'”':''}</small>${x.done?'<small class="ob-ok">Already on their tab</small>':!x.sid?'<small class="ob-no">Needs a Student ID first</small>':''}</div>
+      <div class="mi ob-amt"><span>UGX</span><input data-ob-amt="${esc(x.id)}" inputmode="numeric" autocomplete="off" value="${esc(String(OB.edit[x.id]!==undefined?OB.edit[x.id]:x.sug))}"${x.done||!x.sid?' disabled':''} aria-label="Amount for ${esc(x.r.n)}"></div></div>`).join('')}</div>`:'<p class="mute">Nobody looks unpaid in the chosen events.</p>'}
+    <h3 class="ro-h">3. Add to tabs</h3>
+    <p><b>${pick.length}</b> balance${pick.length===1?'':'s'} · <b>UGX ${fmt(tot)}</b>${obHold()?'':' · creates the open event “'+esc(OB_NAME)+'” to hold them'}</p>
+    ${bad.length?`<p class="ro-msg bad">Fix ${bad.length} amount${bad.length===1?'':'s'} (must be a whole number above 0) or untick them.</p>`:''}
+    <div class="acts"><button class="btn" type="button" data-ob="go"${!pick.length||bad.length||OB.busy?' disabled':''}>Add ${pick.length} balance${pick.length===1?'':'s'} to tabs</button></div>`:''}
+  </div>`;
+}
+const obDraw=()=>{if(document.querySelector('#sm .sbox')&&sTab==='oldbal'){const a=document.activeElement;if(a&&a.closest&&a.closest('#obBox')&&a.tagName==='INPUT'&&a.type!=='checkbox')return;obRender($('sbody'))}};
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#obBox'))return;
+  if(t.dataset.obEv){t.checked?OB.sel.add(t.dataset.obEv):OB.sel.delete(t.dataset.obEv);OB.msg='';obRender($('sbody'));return}
+  if(t.dataset.obTick){OB.tick[t.dataset.obTick]=t.checked;obRender($('sbody'));return}
+  if(t.dataset.obAmt){OB.edit[t.dataset.obAmt]=t.value;obRender($('sbody'))}});
+document.addEventListener('click',async e=>{
+  if(!e.target.closest||!e.target.closest('#obBox [data-ob="go"]')||level!=='master'||OB.busy)return;
+  const rows=obRows().filter(obTicked);if(!rows.length||rows.some(x=>!(obAmt(x)>0)))return;
+  const tot=rows.reduce((t,x)=>t+obAmt(x),0);
+  if(!confirm('Add '+rows.length+' balance'+(rows.length===1?'':'s')+' (UGX '+fmt(tot)+' in total) to students\' tabs?\n\nThey will show in Balances and on each profile, and can be paid like any other balance. Old event records are not changed. A balance can be corrected or written off later from the student\'s profile.'))return;
+  OB.busy=true;const m={},TS=serverTimestamp(),now=Date.now();let H=obHold(),hid=H&&H.id;
+  if(!hid){hid=Math.random().toString(36).slice(2,10);
+    m['treasury/events/'+hid]={name:OB_NAME,budget_ugx:0,budget_open:true,categories:[{n:'Balances from old events',p:100}],treasurer_contact:'',organisers:[],date:'',deadline:'',grace_hours:null,vis:{admin:true,rep:true,student:false},archived:false,created:now,updated:now,classes:CLASSES.slice(),target_ugx:0,money:'v2',stage:'open',created_by:me.name,created_by_id:me.id,updated_by:me.name,updated_by_id:me.id};
+    m['ledger/pricing/'+hid]={model:'presets',by:me.id,at:TS}}
+  // the holding event must exist before balances can point at it (the rules check the saved event)
+  if(Object.keys(m).length){try{await update(ref(db),m)}catch(err){OB.busy=false;OB.msg='Nothing was added: could not create the holding event ('+err.message+').';OB.kind='bad';obRender($('sbody'));return}Object.keys(m).forEach(k=>delete m[k])}
+  rows.forEach(x=>{m['ledger/charges/'+x.c+'/'+x.sid+'/'+obKey(x.e)]={ev:hid,amt:obAmt(x),label:(x.e.name+' (old event)').slice(0,80),kind:'custom',by:me.id,at:TS}});
+  try{await update(ref(db),m);OB.msg='Added '+rows.length+' balance'+(rows.length===1?'':'s')+' (UGX '+fmt(tot)+') to tabs. They now show in Balances.';OB.kind='ok';OB.tick={};OB.edit={};toast({msg:'Old balances added to tabs',sub:rows.length+' students · UGX '+fmt(tot),kind:'ok'})}
+  catch(err){OB.msg='Nothing was added: '+(/PERMISSION/i.test(String(err.message))?'the database refused it. Reload and try again.':err.message);OB.kind='bad'}
+  OB.busy=false;obRender($('sbody'));
 });
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
@@ -5692,7 +5787,7 @@ $('save').onclick=async()=>{
 };
 
 function eventDetailsHtml(e){
-  const when=iso=>iso?new Date(iso).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+  const when=iso=>iso?new Date(iso).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()}):'—';
   const amts=e.budget>0?split(e.budget,e.cats):e.cats.map(()=>0);
   const overview=[
     {cells:['Status',e.archived?'Archived':'Active']},
@@ -5903,7 +5998,7 @@ function dlCountdown(e){
     const days=Math.round((new Date(e.deadline+'T00:00:00')-new Date(now+'T00:00:00'))/864e5);
     return {k:'open',label:days?`Collection open until ${e.deadline} · ${days} day${days===1?'':'s'} left`:`Collection open until the end of today (${e.deadline})`};
   }
-  if(Date.now()<fu)return {k:'grace',label:`Deadline ${e.deadline} has passed · ${g}-hour grace period until ${new Date(fu).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · late payments can still be recorded`};
+  if(Date.now()<fu)return {k:'grace',label:`Deadline ${e.deadline} has passed · ${g}-hour grace period until ${new Date(fu).toLocaleString('en-GB',{day:'numeric',month:'short',hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()})} · late payments can still be recorded`};
   return {k:'follow',label:`Deadline ${e.deadline} and the ${g}-hour grace period have passed · late payments can still be recorded`};
 }
 // One banner at most: the deadline state, plus the single follow-up summary once it applies.
@@ -6076,7 +6171,7 @@ function drawGrid(){
     const sortOpts=Object.keys(SORT_LABELS).map(k=>`<option value="${k}"${ctl.sort===k?' selected':''}>${SORT_LABELS[k]}</option>`).join('');
     const filterOpts=Object.keys(FILTER_LABELS).map(k=>`<option value="${k}"${ctl.filter===k?' selected':''}>${FILTER_LABELS[k]}</option>`).join('');
     const toolbar=`<div class="sec-actions"><input class="srch" type="search" placeholder="Filter students in ${esc(c)}…" data-srch="${esc(c)}" aria-label="Filter students in class"><select class="srt" data-srt="${esc(c)}" aria-label="Sort students">${sortOpts}</select><select class="flt" data-flt="${esc(c)}" aria-label="Filter students by status">${filterOpts}</select><button class="tbtn" data-reset="${esc(c)}" type="button" title="Reset sort/filter">Reset</button><button class="cpylist btn ghost" data-cpylist="${esc(c)}" type="button" title="Download this class list as a PDF">Class list PDF</button></div>`;
-    return `<details data-k="${esc(c)}"${(only&&b.st.length>b.full)||openK.has(c)?' open':''}><summary>${sumText(e,c,d)}</summary>${toolbar}${rows||`<p class="mute" style="margin:8px 0">${only?'Everyone here is fully recorded.':list.length===0&&b.st.length?'No students match this filter.':b.ws.length&&!b.ns.length?'Everyone here is waived.':b.ns.length&&!b.ws.length?'Everyone else here is marked not participating.':'No students yet. Add names below.'}</p>`}<div class="addr" data-c="${esc(c)}">${secPicker}<div class="qadd"><input class="qn" list="allNames" placeholder="Type or pick an existing name…" autocomplete="off" aria-label="Add one existing or new student"><button class="btn ghost" data-qadd type="button">+ Add</button></div><p class="mute" style="font-size:12px;margin:2px 0 8px">Suggestions are every name already on record — pick one instead of retyping it.</p><textarea class="an" rows="3" placeholder="Or paste several new names, one per line"></textarea><button class="btn" data-add type="button">Add names</button></div></details>`;
+    return `<details data-k="${esc(c)}"${openK.has(c)?' open':''}><summary>${sumText(e,c,d)}</summary>${toolbar}${rows||`<p class="mute" style="margin:8px 0">${only?'Everyone here is fully recorded.':list.length===0&&b.st.length?'No students match this filter.':b.ws.length&&!b.ns.length?'Everyone here is waived.':b.ns.length&&!b.ws.length?'Everyone else here is marked not participating.':'No students yet. Add names below.'}</p>`}<div class="addr" data-c="${esc(c)}">${secPicker}<div class="qadd"><input class="qn" list="allNames" placeholder="Type or pick an existing name…" autocomplete="off" aria-label="Add one existing or new student"><button class="btn ghost" data-qadd type="button">+ Add</button></div><p class="mute" style="font-size:12px;margin:2px 0 8px">Suggestions are every name already on record — pick one instead of retyping it.</p><textarea class="an" rows="3" placeholder="Or paste several new names, one per line"></textarea><button class="btn" data-add type="button">Add names</button></div></details>`;
   }).join('');
   // A fresh collection shows one calm summary instead of a wall of rows needing action.
   if(!contribs.some(x=>x.e===e.id&&(x.a>0||x.w||x.np)))$('cls').insertAdjacentHTML('afterbegin',`<div class="onboard"><b>No payments recorded yet.</b> ${d.stN} student${d.stN===1?'':'s'} included · 0 fully recorded · UGX 0 recorded. Open a class below and enter an amount next to a student to record a payment.</div>`);
@@ -6536,7 +6631,7 @@ async function downloadReport(spec,filenameBase,activityLabel,eventName,summary,
   const d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
   const rnd=[...crypto.getRandomValues(new Uint8Array(3))].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
   const ref=spec.ref||('AKB-'+(spec.code||'DOC')+'-'+stamp+'-'+rnd);
-  const who=(me&&me.name)||'Unknown',whenTxt=d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const who=(me&&me.name)||'Unknown',whenTxt=d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()});
   const code=pdfHex(pdfMd5(ref+'|'+who+'|'+JSON.stringify(spec.sections||[]).slice(0,200000))).slice(0,8).toUpperCase().replace(/(.{4})/,'$1-');
   const bytes=await pdfMake(spec,{ref,code,who,whoId:(me&&me.id)||'',when:whenTxt,reason});
   const blob=new Blob([bytes],{type:'application/pdf'}),url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -6549,7 +6644,7 @@ async function downloadReport(spec,filenameBase,activityLabel,eventName,summary,
 // Every downloadable document is described once (title, details, sections) and printed as an A4 PDF by pdfMake.
 const DOC_CODES={'Event details':'EVT','Contribution breakdown':'BRK','Attendance & contributions report':'ATT','Manual student count':'CNT','Statement of account':'STM','Handover snapshot':'HND'};
 function reportDocHtml(opts){const type=opts.docType||String(opts.eyebrow||'Report').replace(/^Treasury · /,'');return {...opts,docType:type,code:opts.code||DOC_CODES[type]||'DOC',notes:[...(opts.notes||[]),...(opts.footer?[opts.footer]:[])]}}
-function genMeta(){return 'Generated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function genMeta(){return 'Generated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'long',year:'numeric',hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()})}
 // Builds a clean, self-contained, printable document for the manual-count
 // calculation. Nothing here touches the database — it only formats the
 // numbers already shown in the popup.
@@ -6788,7 +6883,7 @@ function openGroupInfo(){
   m.innerHTML=`<div class="profile-card" role="dialog" aria-modal="true" aria-label="Team broadcast info">
     <button id="sx" class="profile-close" type="button" aria-label="Close">×</button>
     <div class="profile-identity">
-      <div class="pav-lg" style="background:var(--accent);color:var(--on,#fff)"><svg class="li" viewBox="0 0 24 24" aria-hidden="true" style="width:34px;height:34px">${ICONS.students}</svg></div>
+      <div class="pav-lg" style="background:#1a1814;color:#d4b25e;border:1px solid rgba(212,178,94,.4)"><svg class="li" viewBox="0 0 24 24" aria-hidden="true" style="width:34px;height:34px">${ICONS.students}</svg></div>
       <h2 class="profile-name">Team broadcast</h2>
       <p class="profile-role">${all.length} member${all.length===1?'':'s'} · Master admins, admins and class reps</p>
     </div>
@@ -6927,7 +7022,7 @@ function drawLogs(items){
   const list=items.map(i=>({...i,ty:lgType(i),cl:lgCls(i)})).filter(i=>(!lgF.who||(i.wid||i.who)===lgF.who)&&(!lgF.cls||i.cl===lgF.cls)&&(!lgF.type||i.ty===lgF.type));
   const pages=Math.max(1,Math.ceil(list.length/25));if(lgPage>=pages)lgPage=pages-1;
   const pg=list.slice(lgPage*25,lgPage*25+25);
-  const tm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const tm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()});
   const day=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?'Today':d.toDateString()===new Date(n-864e5).toDateString()?'Yesterday':d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
   const roleL=r=>r==='rep'?'Class rep':r==='file'?'Download':r==='master'?'Master admin':'Admin';
   let h='',lastDay='',lastWho='';
@@ -6937,7 +7032,7 @@ function drawLogs(items){
     if(who!==lastWho){h+=`<div class="lwho"><button class="lg-person" type="button" data-lgwho="${esc(i.wid||i.who)}" title="See everything by ${esc(i.who)}">${esc(i.who)}</button> <span class="badge">${roleL(i.role)}</span>${i.cl?` <span class="mute" style="font-size:13px">${esc(i.cl)}</span>`:''}</div>`;lastWho=who}
     const canEdit=i.role!=='file'&&(i.scope||i.event)&&(i.action!=='Signed in'&&i.action!=='Signed out');
     h+=`<details class="lg2" data-lid="${esc(i.id)}"><summary><span class="lg-main"><span class="lact">${esc(i.action)}</span>${i.status==='reversed'?' <span class="badge">Reversed</span>':''}${i.event?` <span class="tag">${esc(i.event)}</span>`:''}${i.scope?` <b>${esc(i.scope)}</b>`:''}${i.summary?`<span class="lg-sum mute">${esc(i.summary)}</span>`:''}</span><time>${tm(i.t)}</time></summary>
-      <div class="lg-d"><dl><dt>When</dt><dd>${esc(new Date(i.t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}))}</dd>
+      <div class="lg-d"><dl><dt>When</dt><dd>${esc(new Date(i.t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12(),second:'2-digit'}))}</dd>
       <dt>Who</dt><dd>${esc(i.who)} · ${roleL(i.role)}</dd>${i.event?`<dt>Event</dt><dd>${esc(i.event)}</dd>`:''}${i.scope?`<dt>Scope</dt><dd>${esc(i.scope)}</dd>`:''}${i.summary?`<dt>Change</dt><dd>${esc(i.summary)}</dd>`:''}${i.undoText?`<dt>Undo</dt><dd>${esc(i.undoText)}</dd>`:''}<dt>Type</dt><dd>${esc((LG_TYPES.find(t=>t[0]===i.ty)||[,''])[1])}</dd></dl>
       <div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-lgwho="${esc(i.wid||i.who)}">All by ${esc(i.who.split(' ')[0]||'this person')}</button>${canEdit?`<button class="btn ghost" type="button" data-ledit="${esc(i.id)}">Open</button>`:''}${i.canUndo&&level==='master'&&i.status!=='reversed'?`<button class="btn ghost" type="button" data-rev="${esc(i.id)}">Reverse</button>`:''}</div></div></details>`;
   });
@@ -7180,7 +7275,7 @@ function renderChatMsgs(){
   const oldScrollTop=box.scrollTop;
   box.innerHTML=visible.length?visible.map((m,i)=>{
     const mine=m.fromId===me.id;
-    const tm=new Date(m.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    const tm=new Date(m.t).toLocaleTimeString('en-GB',{hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()});
     const bubble=`<div class="cmsg ${mine?'mine':'theirs'}">${esc(m.msg)}<div class="cw">${mine?'':' <b data-person="'+esc(m.fromId)+'">'+esc(m.from)+'</b> · '}${tm}</div></div>`;
     if(mine||!isGroup)return bubble;
     const next=visible[i+1];
@@ -7528,7 +7623,7 @@ function openSet(){document.getElementById('sm')?.remove();const m=document.crea
   m.onclick=e=>{if(e.target===m||e.target.id==='sx'){m.remove();applyBg(ui.bg);if(location.hash.startsWith('#/settings'))location.replace('#/'+curPage)}};drawSet()}
 $('bSet').onclick=openSet;
 function drawSet(){
-  const T=[['me','My profile'],['notif','Notifications']].concat(level==='master'?[['acc','Accounts'],['labels','Labels & Text'],['bak','Backup'],['ids','Student IDs'],['roll','Year-end rollover'],['ui','Appearance (caution)']]:level==='admin'?[['roll','Year-end rollover']]:[]);
+  const T=[['me','My profile'],['notif','Notifications']].concat(level==='master'?[['acc','Accounts'],['labels','Labels & Text'],['bak','Backup'],['ids','Student IDs'],['roll','Year-end rollover'],['oldbal','Old balances'],['ui','Appearance (caution)']]:level==='admin'?[['roll','Year-end rollover']]:[]);
   if(!T.some(t=>t[0]===sTab))sTab='me';           // a leftover master-only tab falls back to My profile
   if(level!=='master'&&notifSub!=='prefs')notifSub='prefs';
   $('stabs').innerHTML=T.map(t=>`<button class="btn${sTab===t[0]?' on':''}${t[0]==='ui'?' danger':''}" data-t="${t[0]}">${t[1]}</button>`).join('');
@@ -7555,7 +7650,7 @@ function drawSet(){
       <p class="err" id="pm"></p>
       <button class="btn" id="psv" style="width:100%;margin-top:4px">Save profile</button>`;
   }
-  if(sTab==='me')B.insertAdjacentHTML('beforeend',pwaCard());
+  if(sTab==='me'){const t12=TF12();B.insertAdjacentHTML('beforeend','<div class="pwa-card"><h3>Time format</h3><p class="mute">How times are shown for your account on this device.</p><div class="seg small" role="group" aria-label="Time format"><button type="button" data-tf="24"'+(t12?'':' class="on"')+' aria-pressed="'+!t12+'">24-hour (14:30)</button><button type="button" data-tf="12"'+(t12?' class="on"':'')+' aria-pressed="'+t12+'">12-hour (2:30 pm)</button></div></div>');B.insertAdjacentHTML('beforeend',pwaCard())}
   if(sTab==='notif'){
     const defs=Object.entries(NOTIF_DEFS).filter(([,d])=>d.roles.includes(level));
     const prefs=me.notifyPrefs||{};
@@ -7652,6 +7747,7 @@ function drawSet(){
   }
   if(sTab==='ids'){drawIds(B);}
   if(sTab==='roll')roRender(B);
+  if(sTab==='oldbal')obRender(B);
   if(sTab==='ui'){
     const c=ui.c||{},t=ui.t||[],D=UI_DEF;
     B.innerHTML=`<div id="uiBox"><p class="red"><b>Caution.</b> These changes show on every panel for everyone, including this page. Use Reset if something becomes unreadable.</p>
