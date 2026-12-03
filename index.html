@@ -1062,6 +1062,17 @@ body.side-mini .ks-side kbd{display:none}
 #logs .lga-b{margin:0 0 10px 6px;padding-left:12px;border-left:2px solid var(--line)}
 #logs .lga-b .btn{margin-top:6px}
 @media(max-width:600px){#logs .lgp>summary,#logs .lga>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px}#logs .lgp-c{grid-column:1;text-align:left;margin:0}#logs .lgp>summary::after,#logs .lga>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}}
+/* ── Permissions page ── */
+#permBox .perm-a{border:1px solid var(--line);border-radius:14px;background:var(--card);margin:10px 0}
+#permBox .perm-a>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;min-height:52px;list-style:none;cursor:pointer}
+#permBox .perm-l{padding:0 14px 12px}
+#permBox .perm-r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;margin:0;border-top:1px solid var(--line);font-weight:400;cursor:pointer}
+#permBox .perm-r span{display:grid;gap:2px;min-width:0}#permBox .perm-r small{color:var(--mute);font-size:13px}
+#permBox .perm-sw{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;min-height:28px;padding:0;border-radius:99px;background:var(--line);border:0;position:relative;cursor:pointer;transition:background-color .2s}
+#permBox .perm-sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+#permBox .perm-sw:checked{background:var(--pos)}#permBox .perm-sw:checked::after{transform:translateX(18px)}
+#permBox .perm-sw:focus-visible{outline:2px solid var(--bright);outline-offset:2px}
+#permBox .acts{margin-top:8px}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -1601,7 +1612,7 @@ function wPlan(d){
       // allow adding only — they're adding into their section
     }
   }
-  if(level!=='master'&&['uisave','restrict','account','reverse','removeacc','remove','purgeStu','purgeEv'].includes(a))return {error:'auth'};
+  if(level!=='master'&&(['restrict','account','removeacc'].includes(a)||({uisave:'appearance',reverse:'undo',remove:'delete',purgeStu:'delete',purgeEv:'delete'}[a]&&!can({uisave:'appearance',reverse:'undo',remove:'delete',purgeStu:'delete',purgeEv:'delete'}[a]))))return {error:'auth'};
   if(level==='rep'&&a==='sponsor')return {error:'auth'};
   if(me.restricted&&a!=='profile')return {error:'restricted'};
   const m={};let log=null,out=null;
@@ -1828,8 +1839,12 @@ function wCommit(r){
   update(ref(db,'presence/'+me.id),{doing:String(doing||'').slice(0,100),seen:serverTimestamp()}).catch(()=>{});
   return qid;
 }
+async function saveFile(blob,name){
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if((standalone||ios)&&navigator.canShare){try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return 'shared'}}catch(e){if(e&&e.name==='AbortError')throw new Error('Saving was cancelled.')}}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';a.style.display='none';document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},4000);return 'downloaded'}
 async function wBackup(){
-  if(level!=='master')return {ok:false,error:'auth'};
+  if(!can('backup'))return {ok:false,error:'auth'};
   try{
     const KEYS=['treasury','users','public','ledger','vault','receipts','approvals','approvalSettings','site','reminderSettings','nudges','loginHistory'],data={},skipped=[];
     await Promise.all(KEYS.map(k=>get(ref(db,k)).then(x=>{data[k]=x.val()}).catch(()=>{skipped.push(k)})));
@@ -1915,7 +1930,7 @@ function stopSession(){
   // Screen memory belongs to the account that was using it: close Settings and forget
   // the tab, sub-tab, chat view, search and unsent chat drafts so the next account
   // to sign in on this device starts clean and never inherits them.
-  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();resetVault();resetReceipts();resetApprovals();resetSite();resetReminders();resetRollover();v2Open=null;
+  document.getElementById('sm')?.remove();closeMore();curPage='home';resetLedger();resetVault();resetReceipts();resetApprovals();resetSite();resetReminders();resetRollover();resetGrants();v2Open=null;
   sTab='me';notifSub='prefs';chatView='list';chatSearchQ='';chatDrafts={};
   idsUI.status=null;idsUI.preview=null;idsUI.msg='';idsUI.kind='';idsUI.result=null;idsUI.busy=false;idsUI.fpVal='';idsUI.phraseVal='';idsUI.undoVal='';
 }
@@ -1980,7 +1995,7 @@ function startSession(uid,p){
     bind('treasury/roster/'+c,v=>{setRoster(c,v);drawAll()});
     bind('treasury/contribs/'+c,v=>{setContribs(c,v);drawAll()});
   });
-  bindLedger();bindVault();bindReceipts();bindApprovals();bindSite();bindReminders();bindRollover();
+  bindLedger();bindVault();bindReceipts();bindApprovals();bindSite();bindReminders();bindRollover();bindGrants();
   if(level==='master'||level==='admin'){
     bind('presence',v=>{presence=v||{};drawPeople()});
     bootWait.add('log');unsubs.push(onValue(query(ref(db,'treasury/log'),limitToLast(500)),
@@ -2660,7 +2675,7 @@ async function addMsg(key,m){
 
 function loadLogs(){
   const items=Object.entries(logRaw).filter(([,l])=>l)
-    .filter(([,l])=>l.role!=='file'||level==='master') // downloads/copies: master admin only
+    .filter(([,l])=>l.role!=='file'||can('downloads')) // downloads/copies: master admin (or admins allowed to)
     .map(([id,l])=>({
     id,wid:l.who_id||'',t:(typeof l.at==='number'?l.at:Date.parse(l.time))||0,who:l.who||'',role:l.role||'',action:l.action||'',
     event:l.event||'',scope:l.scope||'',summary:l.summary||'',status:l.status||'',
@@ -2924,7 +2939,7 @@ function drawHomeNow(){
   const D=act.filter(e=>!(level==='rep'&&isV2(e)&&e.stage==='draft')).map(e=>({e,d:isV2(e)?v2Summary(e):sheetData(e),dl:dlCountdown(e)}));
   const sum=k=>D.reduce((s,x)=>s+x.d[k],0),rec=sum('tot'),full=sum('full'),inc=sum('stN'),fu=sum('fuN'),fuAmt=sum('fuAmt'),tgt=D.reduce((s,x)=>s+(x.d.effectiveTarget||0),0);
   hmPut('hmIntro',esc(HOME_INTRO[level]||''));
-  const apN=level==='master'&&AP.loaded?apPending().length:0;
+  const apN=can('downloads')&&AP.loaded&&(level==='master'||AP.allBound)?apPending().filter(r=>level==='master'||r.uid!==me.id).length:0;
   hmPut('hmNow',(apN?`<div class="now ap" role="status">${apN} download request${apN===1?' is':'s are'} waiting for your approval<a href="#/activity">Review</a></div>`:'')+(fu?`<div class="now fu" role="status">${fu} student${fu===1?' has a balance':'s have balances'} requiring follow-up · UGX ${fmt(fuAmt)}<a href="#/contributions">View balances</a></div>`:apN?'':'<div class="now" role="status">Nothing needs action right now.</div>'));
   // headline tiles
   const VB=a&&vaultReady()?vtBalances():null,pct=inc?Math.round(full/inc*100):0;
@@ -2970,7 +2985,7 @@ function drawHomeNow(){
       <div class="acts"><button class="btn${fresh?'':' ghost'}" type="button" data-home-ev="${esc(e.id)}">${fresh?'Record a payment':'Open in Contributions'}</button></div></div>`}).join('');
   hmPut('hmEvents',evHtml||`<div class="card empty"><h2>No active collections</h2><p class="mute">${a?'Create an event to start a collection.':'There are no active collections for your class yet.'}</p>${a?'<a class="btn" href="#/events">Create an event</a>':''}</div>`);hmEvCols();
   let recent='';
-  if(a){const L=Object.values(logRaw).filter(l=>l&&(l.role!=='file'||level==='master')).sort((x,y)=>(Date.parse(y.time)||0)-(Date.parse(x.time)||0)).slice(0,6);
+  if(a){const L=Object.values(logRaw).filter(l=>l&&(l.role!=='file'||can('downloads'))).sort((x,y)=>(Date.parse(y.time)||0)-(Date.parse(x.time)||0)).slice(0,6);
     recent=`<div class="card recent"><h2>Recent changes</h2>${L.length?'<ul>'+L.map(l=>`<li><b>${esc(l.who||'')}</b> · ${esc(l.action||'')}${l.event?' · '+esc(l.event):''}${l.summary?'<br><span class="mute">'+esc(l.summary)+'</span>':''}<br><span class="mute">${esc(when(Date.parse(l.time)||0))}</span></li>`).join('')+'</ul>':'<p class="mute">No changes recorded yet.</p>'}<div class="acts"><a class="btn ghost" href="#/activity">All activity</a></div></div>`}
   hmPut('hmSide',side+recent+(a?pubCardHtml()+rmCardHtml():''));
 }
@@ -2984,8 +2999,8 @@ $('pgHome').addEventListener('click',e=>{
 // Permanent delete is master-only, needs a typed confirmation, and is refused when money history exists.
 const dateTxt=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
 function drawArchive(){
-  const a=isStaffAdmin(),master=level==='master',q=$('arcQ').value.trim().toLowerCase(),ty=$('arcType').value;
-  $('arcSub').textContent=a?'Archived events and students. Restoring puts an item back exactly where it was; its money records never change.'+(master?' Only you can delete permanently, and only items with no money history.':'')
+  const a=isStaffAdmin(),master=can('delete'),q=$('arcQ').value.trim().toLowerCase(),ty=$('arcType').value;
+  $('arcSub').textContent=a?'Archived events and students. Restoring puts an item back exactly where it was; its money records never change.'+(master?(level==='master'?' Only you can':' You can')+' delete permanently, and only items with no money history.':'')
     :'Archived students from your class. Restoring puts them back in your class list; their money records never change.';
   $('arcType').hidden=!a;
   const items=[];
@@ -3120,6 +3135,9 @@ function v2Summary(e){
   return {by,tot,full,stN,fuN,fuAmt,effectiveTarget:e.target||0};
 }
 // The next ticket tier with places left (cheapest order first).
+function v2Tiers(e){const p=v2Pricing(e);if(!p||!p.tiers)return [];const cnt=LG.tiers[e.id]||{};return Object.entries(p.tiers).sort((a,b)=>(a[1].order||0)-(b[1].order||0)).map(([k,t])=>({k,...t,sold:Number(cnt[k])||0}))}
+// the ticket chosen for this student, or the first one still available
+function v2PickTier(e,pick){const L=v2Tiers(e).filter(t=>t.sold<t.cap);return (pick&&L.find(t=>t.k===pick))||L[0]||null}
 function v2NextTier(e){
   const p=v2Pricing(e);if(!p||!p.tiers)return null;
   const cnt=LG.tiers[e.id]||{};
@@ -3153,7 +3171,7 @@ function drawV2(e,force){
     (dl?`<p class="mute" style="margin:6px 0 0">${esc(dl.label)}</p>`:'<p class="mute" style="margin:6px 0 0">No payment deadline set, so nobody is marked for follow-up.</p>')+
     `<div class="cards4" style="margin:12px 0"><div class="mcard"><span>Recorded</span><b>UGX ${fmt(tot)}</b><small>${e.target?'of UGX '+fmt(e.target)+' target':'no target set'}</small></div><div class="mcard"><span>Fully recorded</span><b>${full} of ${counted.length}</b><small>${counted.length-full} remaining</small></div></div>`+
     (fu.length?`<div class="now fu" role="status">${fu.length} student${fu.length===1?' has a balance':'s have balances'} requiring follow-up · UGX ${fmt(fu.reduce((t,x)=>t+x.s.owed,0))}</div>`:'')+
-    (a?`<div class="acts" style="margin:10px 0;flex-wrap:wrap">${e.stage==='draft'?'<button class="btn" type="button" data-v2stage="open">Start collecting</button>':''}${e.stage==='open'?'<button class="btn ghost" type="button" data-v2stage="done">Mark as done</button>':''}${e.stage==='done'&&level==='master'?'<button class="btn ghost" type="button" data-v2stage="open">Reopen</button>':''}</div>`:'')+
+    (a?`<div class="acts" style="margin:10px 0;flex-wrap:wrap">${e.stage==='draft'?'<button class="btn" type="button" data-v2stage="open">Start collecting</button>':''}${e.stage==='open'?'<button class="btn ghost" type="button" data-v2stage="done">Mark as done</button>':''}${e.stage==='done'&&can('reopen')?'<button class="btn ghost" type="button" data-v2stage="open">Reopen</button>':''}</div>`:'')+
     (e.stage!=='done'&&e.stage!=='draft'&&v2DefaultAmt(e)&&!v2Bulk?'<div class="acts" style="margin:6px 0"><button class="btn ghost" type="button" data-v2bulk="open">Pay later for everyone not yet recorded…</button></div>':'')+v2BulkHtml(e)+v2SectionsHtml(e);
   if(!p){box.innerHTML=head+'<p class="mute">This event has no prices yet. An admin can add them in Events.</p>';return}
   if(!rows.length){box.innerHTML=head+'<p class="mute">No students in this event’s classes yet.</p>';return}
@@ -3191,8 +3209,8 @@ function v2PanelHtml(e,x){
       price=`<p class="v2lbl">What is this student paying for?</p><div class="seg" role="radiogroup">${opts.map(([k,o])=>`<button type="button" data-v2pick="${esc(k)}" aria-pressed="${d.pick===k}"${d.pick===k?' class="on"':''}>${esc(o.label)}<small>UGX ${fmt(o.amt)}</small></button>`).join('')}<button type="button" data-v2pick="custom" aria-pressed="${d.pick==='custom'}"${d.pick==='custom'?' class="on"':''}>Custom<small>other amount</small></button></div>`+
         (d.pick==='custom'?`<div class="mi" style="margin-top:8px"><span>UGX</span><input class="v2in" data-v2f="custom" inputmode="numeric" autocomplete="off" placeholder="Amount owed" value="${esc(d.custom)}"></div>`:'');
     }else if(p.model==='tiers'){
-      const t=v2NextTier(e);
-      price=t?`<p class="v2owe">Ticket: <b>${esc(t.label)} · UGX ${fmt(t.price)}</b> <span class="mute">(${t.cap-t.sold} left · set automatically)</span></p>`:'<p class="v2owe"><b>All tickets are sold.</b></p>';
+      const T=v2Tiers(e),cur=v2PickTier(e,d.pick);
+      price=cur?`<p class="v2lbl">Which ticket?</p><div class="seg" role="radiogroup" aria-label="Ticket">${T.map(t=>{const left=t.cap-t.sold,on=cur.k===t.k;return left>0?`<button type="button" role="radio" data-v2pick="${esc(t.k)}" aria-checked="${on}" aria-pressed="${on}"${on?' class="on"':''}>${esc(t.label)}<small>UGX ${fmt(t.price)} · ${left} left</small></button>`:`<button type="button" disabled aria-disabled="true">${esc(t.label)}<small>Sold out</small></button>`}).join('')}</div>`:'<p class="v2owe"><b>All tickets are sold.</b></p>';
     }else{
       price=`<p class="v2lbl">How many? <span class="mute">UGX ${fmt(p.unit)} each</span></p><div class="stepper"><button type="button" data-v2qty="-1" aria-label="One fewer">−</button><output>${d.qty}</output><button type="button" data-v2qty="1" aria-label="One more">+</button><b>= UGX ${fmt((p.unit||0)*d.qty)}</b></div>`;
     }
@@ -3222,7 +3240,7 @@ async function v2Save(e,c,sid,mode){
         if(top&&v.n>top*10&&!confirm('UGX '+fmt(v.n)+' is more than ten times the usual price. Save it anyway?'))return;
         ch={amt:v.n,label:'Custom amount',kind:'custom'};}
       else{const o=(p.presets||{})[d.pick];if(!o)return;ch={amt:Number(o.amt)||0,label:o.label,kind:'preset'}}
-    }else if(p.model==='tiers'){const t=v2NextTier(e);if(!t){v2Say('','All tickets are sold.');return}
+    }else if(p.model==='tiers'){const t=v2PickTier(e,d.pick);if(!t){v2Say('','All tickets are sold.');return}if(d.pick&&d.pick!==t.k){v2Say('','That ticket just sold out. Check the choice and save again.');drawV2(e,true);return}
       ch={amt:t.price,label:t.label,kind:'tier',tier:t.k};m['ledger/tiers/'+e.id+'/'+t.k]=t.sold+1;tierInfo={k:t.k,price:t.price};}
     else ch={amt:(p.unit||0)*d.qty,label:d.qty+' × UGX '+fmt(p.unit||0),kind:'qty',qty:d.qty};
     cid=push(ref(db,'ledger/charges/'+c+'/'+sid)).key;label=ch.label;owedAfter=ch.amt;
@@ -3937,14 +3955,14 @@ function drawVault(mode){
       ${map.length?`<div class="vt-map" aria-label="Where the money is">${map.map(a=>`<i class="m-${a}" style="flex:${B.b[a]}"></i>`).join('')}</div>`:''}
       <div class="cards4" style="margin-top:12px">${LIQ.map(a=>`<div class="mcard"><span>${ACCT[a]}</span><b>UGX ${fmt(B.b[a])}</b></div>`).join('')}</div>
       <div class="cards4" style="margin-top:12px"><div class="mcard"><span>Owed to us (loans)</span><b>UGX ${fmt(B.owedToUs)}</b><small>not spendable</small></div><div class="mcard"><span>We owe (loans)</span><b>UGX ${fmt(B.weOwe)}</b></div><div class="mcard"><span>Prepaid deposits</span><b>UGX ${fmt(B.prepaid)}</b><small>already paid out</small></div></div>
-      <div class="acts" style="margin-top:14px;flex-wrap:wrap"><button class="btn" type="button" data-vtf="deposit">Record deposit</button><button class="btn ghost" type="button" data-vtf="transfer">Move between accounts</button><button class="btn ghost" type="button" data-vtf="withdraw">${master?'Withdraw':'Request a withdrawal'}</button>${master?'<button class="btn ghost" type="button" data-vtf="loan">Record a loan</button>':''}${loans.some(l=>l.status==='open'&&l.left>0&&(l.dir==='out'||master))?'<button class="btn ghost" type="button" data-vtf="repay">Record a loan repayment</button>':''}</div>
+      <div class="acts" style="margin-top:14px;flex-wrap:wrap"><button class="btn" type="button" data-vtf="deposit">Record deposit</button><button class="btn ghost" type="button" data-vtf="transfer">Move between accounts</button><button class="btn ghost" type="button" data-vtf="withdraw">${master?'Withdraw':'Request a withdrawal'}</button>${can('loans')?'<button class="btn ghost" type="button" data-vtf="loan">Record a loan</button>':''}${loans.some(l=>l.status==='open'&&l.left>0&&(l.dir==='out'||can('loans')))?'<button class="btn ghost" type="button" data-vtf="repay">Record a loan repayment</button>':''}</div>
       ${vtForm?vtFormHtml():''}<p class="err" id="vtMsg" role="status"></p></div>
     ${master&&!opened?vtOpeningHtml():''}
-    ${pending.length?`<div class="card"><h2>Withdrawal requests</h2>${pending.map(([k,r])=>`<div class="vt-req"><div><b>UGX ${fmt(r.amt)} from ${esc(ACCT[r.from])} to ${esc(r.party)}</b><small>${esc(r.purpose)}${r.ref?' · '+esc(r.ref):''} · asked by ${esc(who(r.by))} · ${esc(when(r.at))}</small><span class="badge">${r.status==='pending'?'Waiting for the master':'Approved — not paid yet'}</span></div><div class="acts" style="flex-wrap:wrap">${r.status==='pending'&&master?`<button class="btn" type="button" data-vtreq="approve" data-id="${esc(k)}">Approve</button><button class="btn ghost danger" type="button" data-vtreq="reject" data-id="${esc(k)}">Reject</button>`:''}${r.status==='pending'&&r.by===me.id?`<button class="btn ghost" type="button" data-vtreq="cancel" data-id="${esc(k)}">Cancel</button>`:''}${r.status==='approved'&&(master||r.by===me.id)?`<button class="btn" type="button" data-vtreq="paid" data-id="${esc(k)}">Mark as paid out</button>`:''}</div></div>`).join('')}</div>`:''}
+    ${pending.length?`<div class="card"><h2>Withdrawal requests</h2>${pending.map(([k,r])=>`<div class="vt-req"><div><b>UGX ${fmt(r.amt)} from ${esc(ACCT[r.from])} to ${esc(r.party)}</b><small>${esc(r.purpose)}${r.ref?' · '+esc(r.ref):''} · asked by ${esc(who(r.by))} · ${esc(when(r.at))}</small><span class="badge">${r.status==='pending'?'Waiting for the master':'Approved — not paid yet'}</span></div><div class="acts" style="flex-wrap:wrap">${r.status==='pending'&&(master||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="approve" data-id="${esc(k)}">Approve</button><button class="btn ghost danger" type="button" data-vtreq="reject" data-id="${esc(k)}">Reject</button>`:''}${r.status==='pending'&&r.by===me.id?`<button class="btn ghost" type="button" data-vtreq="cancel" data-id="${esc(k)}">Cancel</button>`:''}${r.status==='approved'&&(master||r.by===me.id||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="paid" data-id="${esc(k)}">Mark as paid out</button>`:''}</div></div>`).join('')}</div>`:''}
     ${loans.length?`<div class="card"><h2>Loans</h2>${loans.map(l=>`<div class="prow"><b>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'}</b><span class="num">UGX ${fmt(l.left)} left of ${fmt(l.principal)}${l.status==='closed'?' · closed':''}</span></div>`).join('')}</div>`:''}
     ${vtChecksHtml()}
     <div class="card"><h2>Ledger</h2><p class="mute">Every movement, newest first. Entries are never edited; mistakes are fixed with a linked reversal.</p>
-      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${(()=>{const x=rcOf('vault','vault/entries/'+k);return x?`<button class="btn ghost rc-btn" type="button" data-rcpt="vault/entries/${esc(k)}">${esc(x.rid)}</button>`:''})()}${master&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
+      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${(()=>{const x=rcOf('vault','vault/entries/'+k);return x?`<button class="btn ghost rc-btn" type="button" data-rcpt="vault/entries/${esc(k)}">${esc(x.rid)}</button>`:''})()}${can('vaultReverse')&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
       ${ent.length>25?`<div class="acts" style="margin-top:10px">${vtPage?'<button class="btn ghost" type="button" data-vtpg="-1">Newer</button>':''}${(vtPage+1)*25<ent.length?'<button class="btn ghost" type="button" data-vtpg="1">Older</button>':''}</div>`:''}</div>
     ${master?`<details class="card"><summary><b>Change the Vault PIN</b></summary>${vtPinSetHtml()}</details>`:''}`;
   const note=$('vtCoinNote');
@@ -4018,7 +4036,7 @@ async function vtSave(){
   try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}
   vtForm=null;drawVault('force');const n=$('vtMsg');if(n){n.className='err ok';n.textContent=master||f.type!=='withdraw'?'Saved.':'Request sent. The master will see it in the Vault.'}
   const eids=Object.keys(m).filter(k=>k.startsWith('vault/entries/')).map(k=>k.split('/')[2]),en=eids.length?m['vault/entries/'+eids[eids.length-1]]:null;
-  if(en)toast({msg:(VKIND[en.kind]||'Entry')+' saved · UGX '+fmt(en.amt),sub:master?'Reversing adds a linked reversal; the entry stays in the ledger.':'',kind:'ok',dur:10000,action:master&&eids.length===1?{label:'Reverse',fn:()=>vtReverse(eids[0],true)}:null});
+  if(en)toast({msg:(VKIND[en.kind]||'Entry')+' saved · UGX '+fmt(en.amt),sub:can('vaultReverse')?'Reversing adds a linked reversal; the entry stays in the ledger.':'',kind:'ok',dur:10000,action:can('vaultReverse')&&eids.length===1?{label:'Reverse',fn:()=>vtReverse(eids[0],true)}:null});
   else toast({msg:'Withdrawal request sent',sub:'The master will see it in the Vault.',kind:'ok'});
 }
 async function vtReq(action,id){
@@ -4069,7 +4087,7 @@ $('vaultBox').addEventListener('click',e=>{
   if(d.vt==='opening'){vtOpening();return}
   if(d.vt==='cancel'){vtForm=null;drawVault('force');return}
   if(d.vt==='save'){vtSave();return}
-  if(d.vtf){vtChk=null;const first=Object.keys(VT.loans).find(k=>{const l=vtLoanStatus(k);return l&&l.status==='open'&&l.left>0&&(l.dir==='out'||level==='master')});vtForm={type:d.vtf,to:'cash',from:'cash',acct:'cash',dir:'out',loan:first||'',date:today2()};drawVault('force');const a=$('vt_amt');if(a)a.focus();return}
+  if(d.vtf){vtChk=null;const first=Object.keys(VT.loans).find(k=>{const l=vtLoanStatus(k);return l&&l.status==='open'&&l.left>0&&(l.dir==='out'||can('loans'))});vtForm={type:d.vtf,to:'cash',from:'cash',acct:'cash',dir:'out',loan:first||'',date:today2()};drawVault('force');const a=$('vt_amt');if(a)a.focus();return}
   if(d.vtset){vtForm[d.vtset]=d.v;drawVault('force');return}
   if(d.vtreq){vtReq(d.vtreq,d.id);return}
   if(d.vtrev){vtReverse(d.vtrev);return}
@@ -4107,8 +4125,8 @@ function vtChecksHtml(){
     <div class="prow"><b>Cash on hand</b><span class="mute">${cashLine}</span></div>
     ${['mtn','airtel','bank'].map(a=>`<div class="prow"><b>${ACCT[a]}</b><span class="mute">${recLine(a)}</span></div>`).join('')}
     <div class="prow"><b>Missing receipts</b><span class="mute">${miss.length?miss.length+' '+(miss.length===1?'entry has':'entries have')+' no receipt or reference':'none'}</span></div>
-    ${oc?`<div class="vt-req"><div><b>A cash count is waiting for a second person</b><small>First count by ${esc(vtWho(oc[1].c1.by))} on ${esc(oc[1].date)}. The second person is agreed between you first, then counts on their own without seeing the first count.</small></div><div class="acts" style="flex-wrap:wrap">${vtInvHtml(oc[1])}${oc[1].c1.by===me.id||master?'<button class="btn ghost danger" type="button" data-vtcact="void">Cancel this count</button>':''}</div></div>`:''}
-    <div class="acts" style="margin-top:12px;flex-wrap:wrap">${oc?'':vtCanFirst()?'<button class="btn ghost" type="button" data-vtc="count">Count the cash</button>':''}<button class="btn ghost" type="button" data-vtc="recon">Match a statement</button><button class="btn ghost" type="button" data-vtc="receipts">Missing receipts${miss.length?' ('+miss.length+')':''}</button>${master?'<button class="btn ghost" type="button" data-vtc="handover">Handover snapshot</button>':''}<button class="btn ghost" type="button" data-vtcact="reconpdf">Reconciliation report (PDF)</button><button class="btn ghost" type="button" data-vtcact="termpdf">Term report (PDF)</button></div>
+    ${oc?`<div class="vt-req"><div><b>A cash count is waiting for a second person</b><small>First count by ${esc(vtWho(oc[1].c1.by))} on ${esc(oc[1].date)}. The second person is agreed between you first, then counts on their own without seeing the first count.</small></div><div class="acts" style="flex-wrap:wrap">${vtInvHtml(oc[1])}${oc[1].c1.by===me.id||can('cash')?'<button class="btn ghost danger" type="button" data-vtcact="void">Cancel this count</button>':''}</div></div>`:''}
+    <div class="acts" style="margin-top:12px;flex-wrap:wrap">${oc?'':vtCanFirst()?'<button class="btn ghost" type="button" data-vtc="count">Count the cash</button>':''}<button class="btn ghost" type="button" data-vtc="recon">Match a statement</button><button class="btn ghost" type="button" data-vtc="receipts">Missing receipts${miss.length?' ('+miss.length+')':''}</button>${can('handover')?'<button class="btn ghost" type="button" data-vtc="handover">Handover snapshot</button>':''}<button class="btn ghost" type="button" data-vtcact="reconpdf">Reconciliation report (PDF)</button><button class="btn ghost" type="button" data-vtcact="termpdf">Term report (PDF)</button></div>
     ${oc?'':'<div class="vt-req vt-ask"><div class="acts" style="flex-wrap:wrap;width:100%">'+vtAskHtml()+'</div></div>'}${vtChk?vtChkHtml():''}<p class="err" id="vtChkMsg" role="status"></p>
     ${hos.length?`<h3 style="margin:16px 0 4px">Handover snapshots</h3>${hos.map(([k,h])=>`<div class="vt-req"><div><b>${esc(h.label)}</b><small>${esc(h.date)} · saved by ${esc(vtWho(h.by))} · spendable UGX ${fmt(h.spendable)}</small><span class="badge">${h.ack?'Received by '+esc(vtWho(h.ack.by)):'Not yet acknowledged'}</span></div><div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-vtcact="hoview" data-id="${esc(k)}">Download PDF</button>${!h.ack&&h.by!==me.id?`<button class="btn" type="button" data-vtcact="hoack" data-id="${esc(k)}">I have received this</button>`:''}</div></div>`).join('')}`:''}
   </div>`;
@@ -4207,7 +4225,7 @@ async function vtChkSave(){
       if(!vtCanFirst())return say('Only the master admin, or an admin the master has agreed with, can do the first count.');
       const cid=push(ref(db,'vault/counts')).key;
       m['vault/counts/'+cid]={acct:'cash',date:today2(),expected:vtAcctAt('cash'),status:'open',c1:side};
-      if(level!=='master'){const a=VT.countAsk;m['vault/countAsk']={counter:a.counter,by:a.by,at:a.at,status:'used',decidedAt:a.decidedAt,usedFor:cid}}
+      if(!can('cash')){const a=VT.countAsk;m['vault/countAsk']={counter:a.counter,by:a.by,at:a.at,status:'used',decidedAt:a.decidedAt,usedFor:cid}}
       vtLog(m,'Cash count started','First count done; waiting for a second person');
       return done('First count saved. Now choose who will do the second count, or wait for someone to ask.');
     }
@@ -4417,7 +4435,7 @@ function apDialog(title,body,buttons,box){
 // the one entry point for gated downloads
 async function gatedDownload(type,rf){
   const mk=AP_MAKE[type]&&AP_MAKE[type](rf);if(!mk)return false;
-  if(level==='master')return downloadReport(mk.spec,mk.file,mk.log,mk.ev);
+  if(can('downloads'))return downloadReport(mk.spec,mk.file,mk.log,mk.ev);
   const ver=apVer(mk.spec),now=Date.now(),mine=apList().filter(r=>r.uid===me.id&&r.type===type&&r.ref===rf);
   const ok=mine.find(r=>r.status==='approved'&&apLiveU(r));
   if(ok&&ok.ver===ver){
@@ -4463,8 +4481,8 @@ function apDraw(){
   const box=$('apBox');if(!box)return;
   if(!AP.loaded){box.innerHTML='';return}
   const all=apList().sort((a,b)=>(b.decidedAt||b.at)-(a.decidedAt||a.at));
-  if(level==='master'){
-    const pend=apPending(),recent=all.filter(r=>r.status!=='pending').slice(0,8);
+  if(can('downloads')&&AP.allBound!==false&&(level==='master'||AP.allBound)){
+    const pend=apPending().filter(r=>level==='master'||r.uid!==me.id),recent=all.filter(r=>r.status!=='pending').slice(0,8);
     const hs=[[1,'1 hour'],[6,'6 hours'],[12,'12 hours'],[24,'24 hours'],[48,'2 days'],[72,'3 days'],[168,'7 days'],[0,'Never expire']],opt=k=>hs.map(([v,t])=>`<option value="${v}"${apHours(k)===v?' selected':''}>${t}</option>`).join('');
     const cfgHtml=`<details class="ap-hist ap-cfg"${AP.cfgOpen?' open':''}><summary>Time limits</summary><div class="ap-cfg-g"><label for="apPH">A request waits for your decision for</label><select id="apPH">${opt('pendingHours')}</select><label for="apUH">Once approved, it can be downloaded for</label><select id="apUH">${opt('useHours')}</select></div><p class="mute" style="font-size:14px;margin:8px 0 0">With “Never expire”, a request only ends when you decline it (or they cancel it), and an approval only ends when it is used or you withdraw it.</p><p class="err ok" id="apCfgMsg" role="status">${esc(AP.cfgMsg||'')}</p></details>`;
     box.innerHTML=`<div class="card ap-card"><h2>Download requests${pend.length?` <span class="badge">${pend.length} waiting</span>`:''}</h2><p class="mute">Admins and class reps ask before downloading whole-event reports or Vault documents. Oldest first. Your decisions are stamped on the request, not added to the activity feed.</p>
@@ -4639,7 +4657,7 @@ function pubCardHtml(){
     <div class="hm-row"><span>Last 7 days</span><b>${fmt(sum('views'))} views · ${fmt(sum('sessions'))} visitors</b></div>
     ${peak?`<div class="hm-row"><span>Busiest time</span><b>${esc(peak[0])}:00–${esc(String((+peak[0]+1)%24).padStart(2,'0'))}:00</b></div>`:''}
     ${devT?`<div class="hm-row"><span>Devices</span><b>${['phone','tablet','desktop'].filter(d=>dev[d]).map(d=>Math.round(dev[d]/devT*100)+'% '+d).join(' · ')}</b></div>`:''}
-    <div class="acts" style="flex-wrap:wrap">${level==='master'?'<button class="btn" type="button" data-pubgo>Publish to public page</button>':''}<a class="btn ghost" href="${esc(pubUrl())}" target="_blank" rel="noopener">Open public page</a></div></div>`;
+    <div class="acts" style="flex-wrap:wrap">${can('publish')?'<button class="btn" type="button" data-pubgo>Publish to public page</button>':''}<a class="btn ghost" href="${esc(pubUrl())}" target="_blank" rel="noopener">Open public page</a></div></div>`;
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-pubgo]');if(!b)return;b.disabled=true;await pubPublish();b.disabled=false});
 
@@ -4876,14 +4894,14 @@ function rmItems(){
   if(level==='rep'){
     Object.entries(RM.mine).filter(([,n])=>n).sort((a,b)=>b[1].at-a[1].at).slice(0,15).forEach(([id,n])=>out.push({unread:!n.read,t:n.at,title:'Message from '+vtWho(n.by),body:n.msg,act:n.read?null:['Got it','rmread:'+id]}));
     rmFollowups().forEach(x=>out.push({unread:true,t:Date.now(),title:x.e.name,body:x.n+' student'+(x.n===1?' has':'s have')+' a balance in your class (UGX '+fmt(x.amt)+'). Late payments can still be recorded.',act:['Open','ev:'+x.e.id]}));
-  }else if(level==='master'&&AP.loaded){
-    apPending().forEach(r=>out.push({unread:true,t:r.at,title:'Download request',body:vtWho(r.uid)+' asked for '+r.label,act:['Review','go:#/activity']}));
+  }else if(can('downloads')&&AP.loaded&&(level==='master'||AP.allBound)){
+    apPending().filter(r=>level==='master'||r.uid!==me.id).forEach(r=>out.push({unread:true,t:r.at,title:'Download request',body:vtWho(r.uid)+' asked for '+r.label,act:['Review','go:#/activity']}));
   }else if(level==='admin'&&AP.loaded){
     apList().filter(r=>r.uid===me.id&&r.status==='approved'&&apLiveU(r)).forEach(r=>out.push({unread:true,t:r.decidedAt,title:'Approved',body:r.label+' is ready to download.',act:['Open','go:#/activity']}));
     apList().filter(r=>r.uid===me.id&&r.status==='denied'&&Date.now()-(r.decidedAt||0)<7*864e5).forEach(r=>out.push({unread:false,t:r.decidedAt,title:'Declined',body:r.label+(r.denyReason?' — “'+r.denyReason+'”':''),act:null}));
   }
   if(isStaffAdmin()&&vtAskLive(VT.countAsk)){const a=VT.countAsk,offer=a.by===a.counter;
-    if(a.status==='pending'&&((offer&&level==='master')||(!offer&&a.counter===me.id)))out.push({unread:true,t:a.at,title:'First cash count',body:offer?vtWho(a.counter)+' asked to do the first count.':vtWho(a.by)+' asked you to do the first count.',act:['Open','go:#/vault']});
+    if(a.status==='pending'&&((offer&&can('cash')&&a.counter!==me.id)||(!offer&&a.counter===me.id)))out.push({unread:true,t:a.at,title:'First cash count',body:offer?vtWho(a.counter)+' asked to do the first count.':vtWho(a.by)+' asked you to do the first count.',act:['Open','go:#/vault']});
     if(a.status==='accepted'&&a.counter===me.id)out.push({unread:true,t:a.decidedAt,title:'First cash count',body:'You can do the first count now ('+vtInvLeft(a)+').',act:['Open','go:#/vault']})}
   if(isStaffAdmin()&&VT.loaded){const oc=vtOpenCount(),c=oc&&oc[1],i=c&&c.invite;if(vtInvLive(i)){const ask=i.by===c.c1.by,decider=ask?i.counter:c.c1.by;
     if(i.status==='pending'&&decider===me.id)out.push({unread:true,t:i.at,title:'Second cash count',body:ask?vtWho(c.c1.by)+' asked you to do the second count.':vtWho(i.counter)+' asked to do the second count.',act:['Open','go:#/vault']});
@@ -4911,7 +4929,7 @@ function rmPanel(){
 document.addEventListener('click',e=>{if(e.target.closest('#bell')){e.preventDefault();rmPanel()}});
 // ---- Dashboard card: status, the master's switches, and "Nudge reps" ----
 function rmCardHtml(){
-  const c=rmCfg(),q=rmQuiet(),master=level==='master';
+  const c=rmCfg(),q=rmQuiet(),master=can('reminders');
   const sent=Object.values(RM.sent).flatMap(o=>Object.values(o||{})).filter(n=>n&&Date.now()-n.at<7*864e5).length;
   return `<div class="card rm-card"><h2>Rep reminders</h2>
     <div class="hm-row"><span>Status</span><b>${q?esc(q):'On'}</b></div>
@@ -5151,14 +5169,14 @@ function roPlan(){
 
 // ── step 1: full backup with a fingerprint ──
 async function roBackup(){
-  if(level!=='master'||RO.busy)return;RO.busy=true;RO.msg='Making the backup…';RO.kind='';roDraw();
+  if(!can('rollover')||RO.busy)return;RO.busy=true;RO.msg='Making the backup…';RO.kind='';roDraw();
   try{
     const r=await wBackup();if(!r.ok)throw new Error(r.error||'Backup failed');
     const txt=JSON.stringify(r.backup),bytes=new TextEncoder().encode(txt);
     const sha=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
     let off=0;try{off=Number((await get(ref(db,'.info/serverTimeOffset'))).val())||0}catch(e){}
     const d=new Date(),p=n=>String(n).padStart(2,'0'),name='akiba-backup-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.json';
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    await saveFile(new Blob([txt],{type:'application/json'}),name);
     RO.bak={name,size:bytes.length,sha,at:Math.round(Date.now()+off-1000),local:Date.now(),skipped:r.backup.skipped||[]};RO.ack=false;
     RO.msg='Backup downloaded: '+name+' ('+Math.round(bytes.length/1024)+' KB).';RO.kind='ok';
   }catch(e){RO.msg='Could not make the backup: '+e.message;RO.kind='bad'}
@@ -5167,7 +5185,7 @@ async function roBackup(){
 
 // ── commit ──
 async function roCommit(){
-  const P=roPlan();if(level!=='master'||RO.busy||P.blockers.length)return;
+  const P=roPlan();if(!can('rollover')||RO.busy||P.blockers.length)return;
   const want='ROLL OVER '+ayLbl(P.from),typed=String(($('roPhrase')||{}).value||'').trim().toUpperCase().replace(/-/g,'–');
   if(typed!==want){RO.msg='Type '+want+' exactly to confirm.';RO.kind='bad';roDraw();return}
   RO.busy=true;RO.msg='Saving the rollover… keep this page open.';RO.kind='';roDraw();
@@ -5214,7 +5232,7 @@ function roUndoIssues(L){
   return out;
 }
 async function roUndo(){
-  const L=roLast();if(!L||level!=='master'||RO.busy)return;
+  const L=roLast();if(!L||!can('rollover')||RO.busy)return;
   const issues=roUndoIssues(L);if(issues.length){RO.msg='Cannot undo automatically: '+issues.slice(0,3).join('; ')+'.';RO.kind='bad';roDraw();return}
   const why=String(($('roWhy')||{}).value||'').trim(),typed=String(($('roUndoPhrase')||{}).value||'').trim().toUpperCase();
   if(why.length<3){RO.msg='Write why you are undoing the rollover.';RO.kind='bad';roDraw();return}
@@ -5265,7 +5283,7 @@ function roSnapSpec(P){
 // ── the Settings tab ──
 function roDraw(){if(document.querySelector('#sm .sbox')&&sTab==='roll'){const a=document.activeElement;if(a&&a.closest&&a.closest('#roBox')&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;roRender($('sbody'))}}
 function roRender(B){
-  if(!B)return;const master=level==='master',L=roLast(),P=roPlan(),lbl=ayLbl(P.from);
+  if(!B)return;const master=can('rollover'),L=roLast(),P=roPlan(),lbl=ayLbl(P.from);
   const msg=RO.msg?`<p class="ro-msg ${RO.kind}" role="status">${esc(RO.msg)}</p>`:'';
   const y11=(rosterByCls['Year 11']||[]).map(r=>({r,sid:(LG.aliases['Year 11']||{})[r.k]||''})).filter(x=>x.sid).sort((a,b)=>a.r.n.localeCompare(b.r.n));
   const dec=y11.filter(x=>RO.dec[x.sid]).length,seg3=(sid,opts)=>{const d=RO.dec[sid]||'up';return `<div class="seg small" role="group">${opts.map(([v,t])=>`<button type="button" data-rodec="${v}" data-sid="${esc(sid)}"${d===v?' class="on"':''} aria-pressed="${d===v}">${t}</button>`).join('')}</div>`};
@@ -5311,8 +5329,8 @@ function roRender(B){
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest&&e.target.closest('#roBox [data-ro],#roBox [data-rodec],#roBox [data-roy]');if(!t)return;
-  if(t.dataset.roy){if(level!=='master'||RO.year)return;RO.from=Number(t.dataset.roy);roRender($('sbody'));return}
-  if(t.dataset.rodec){if(level!=='master')return;const s=t.dataset.sid,v=t.dataset.rodec,open=[...document.querySelectorAll('#roBox details[open][data-k]')].map(d=>d.dataset.k),y=($('sbody')||{}).scrollTop;
+  if(t.dataset.roy){if(!can('rollover')||RO.year)return;RO.from=Number(t.dataset.roy);roRender($('sbody'));return}
+  if(t.dataset.rodec){if(!can('rollover'))return;const s=t.dataset.sid,v=t.dataset.rodec,open=[...document.querySelectorAll('#roBox details[open][data-k]')].map(d=>d.dataset.k),y=($('sbody')||{}).scrollTop;
     if(v==='up'||RO.dec[s]===v)delete RO.dec[s];else RO.dec[s]=v;roSaveDec();roRender($('sbody'));
     document.querySelectorAll('#roBox details[data-k]').forEach(d=>{if(open.includes(d.dataset.k))d.open=true});return}
   const a=t.dataset.ro;
@@ -5386,7 +5404,7 @@ function odCheck(d){
 // Rebuild the parts that depend on live counters (ticket tiers) at send time.
 function odBuild(d){
   const m=JSON.parse(JSON.stringify(d.m));
-  if(d.tier){const e=events.find(x=>x.id===d.ev),t=e&&v2NextTier(e);
+  if(d.tier){const e=events.find(x=>x.id===d.ev),t=e&&v2Tiers(e).find(x=>x.k===d.tier.k&&x.sold<x.cap);
     if(!t||t.k!==d.tier.k||Number(t.price)!==Number(d.tier.price))return {err:'The ticket price changed while this was waiting (now '+(t?'UGX '+fmt(t.price)+' · '+t.label:'sold out')+').'};
     m['ledger/tiers/'+d.ev+'/'+d.tier.k]=t.sold+1}
   return {m};
@@ -5499,9 +5517,9 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   i.value=String(Math.max(0,(Number(i.value)||0)+Number(b.dataset.vtcStep)));i.dispatchEvent(new Event('input',{bubbles:true}))});
 // ── First cash count: the master (who holds the cash), or an admin by agreement ──
 const vtAskLive=a=>!!a&&((a.status==='pending'&&apLiveP(a))||(a.status==='accepted'&&apLiveU(a)));
-const vtCanFirst=()=>level==='master'||(vtAskLive(VT.countAsk)&&VT.countAsk.status==='accepted'&&VT.countAsk.counter===me.id);
+const vtCanFirst=()=>can('cash')||(vtAskLive(VT.countAsk)&&VT.countAsk.status==='accepted'&&VT.countAsk.counter===me.id);
 function vtAskHtml(){
-  const a=vtAskLive(VT.countAsk)?VT.countAsk:null,master=level==='master';
+  const a=vtAskLive(VT.countAsk)?VT.countAsk:null,master=can('cash');
   if(!a){
     if(master){const ad=team.filter(t=>t.level==='admin'&&!t.restricted);return ad.length?'<div class="vt-inv"><label for="vtAskTo">Or ask an admin to do the first count</label><div class="vt-inv-row"><select id="vtAskTo">'+ad.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('')+'</select><button class="btn ghost" type="button" data-vtask="ask">Send request</button></div></div>':''}
     return '<p class="mute" style="margin:0;font-size:14px">The master admin holds the cash and does the first count.</p><button class="btn ghost" type="button" data-vtask="offer">Ask to do the first count</button>';
@@ -5612,7 +5630,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closes
   if(t.dataset.obTick){OB.tick[t.dataset.obTick]=t.checked;obRender($('sbody'));return}
   if(t.dataset.obAmt){OB.edit[t.dataset.obAmt]=t.value;obRender($('sbody'))}});
 document.addEventListener('click',async e=>{
-  if(!e.target.closest||!e.target.closest('#obBox [data-ob="go"]')||level!=='master'||OB.busy)return;
+  if(!e.target.closest||!e.target.closest('#obBox [data-ob="go"]')||!can('oldbal')||OB.busy)return;
   const rows=obRows().filter(obTicked);if(!rows.length||rows.some(x=>!(obAmt(x)>0)))return;
   const tot=rows.reduce((t,x)=>t+obAmt(x),0);
   if(!confirm('Add '+rows.length+' balance'+(rows.length===1?'':'s')+' (UGX '+fmt(tot)+' in total) to students\' tabs?\n\nThey will show in Balances and on each profile, and can be paid like any other balance. Old event records are not changed. A balance can be corrected or written off later from the student\'s profile.'))return;
@@ -5627,6 +5645,54 @@ document.addEventListener('click',async e=>{
   catch(err){OB.msg='Nothing was added: '+(/PERMISSION/i.test(String(err.message))?'the database refused it. Reload and try again.':err.message);OB.kind='bad'}
   OB.busy=false;obRender($('sbody'));
 });
+// ── Permissions: master-only features the master can switch on for individual admins ──
+// Enforced by the database rules (see grants in rules.json) and by these checks; account settings stay master-only.
+const PERMS=[
+  ['ids','Assign missing Student IDs','Settings → Student IDs: give students without an ID their permanent ID.','db'],
+  ['backup','Download the full backup (export all data)','Settings → Backup. The file contains everything, including sign-in history.','db'],
+  ['publish','Publish the public page','Update what the public treasury page shows.','db'],
+  ['reminders','Change reminder settings','Pause reminders and set quiet hours or exam/holiday mode.','db'],
+  ['vaultApprove','Approve withdrawal requests','Approve or reject Vault withdrawal requests and mark them paid — never their own.','db'],
+  ['vaultReverse','Reverse Vault entries','Add a linked reversal to a Vault entry (the original stays on record).','db'],
+  ['loans','Record loans','Record loans the council gives or receives, and their repayments.','db'],
+  ['handover','Save handover snapshots','Save the end-of-term Vault handover snapshot.','db'],
+  ['cash','Cash counts without asking','Do the first cash count directly, accept count requests, and cancel any count.','db'],
+  ['downloads','Approve download requests','Approve or deny other people\'s report requests, see download history, and download reports without asking.','db'],
+  ['rollover','Run the year-end rollover','Run or undo the year-end rollover (a fresh backup is still forced).','db'],
+  ['appearance','Labels, text and appearance','Change labels, colours and the notification sound for everyone.','db'],
+  ['oldbal','Add old-event balances to tabs','Settings → Old balances.','app'],
+  ['delete','Permanently delete','Permanently delete archived events and students that have no money history.','app'],
+  ['reopen','Reopen finished events','Reopen an event that was marked done.','app'],
+  ['undo','Undo actions from Activity','Undo other people\'s changes from the Activity log.','app']
+];
+const GR={mine:{},all:{}};
+function can(f){if(level==='master')return true;return level==='admin'&&!(me&&me.restricted)&&GR.mine[f]===true}
+function bindGrants(){
+  if(level==='master')bind('grants',v=>{GR.all=v||{};if(document.querySelector('#sm .sbox')&&sTab==='perm')drawSet()});
+  else if(level==='admin')bind('grants/'+me.id,v=>{const was=JSON.stringify(GR.mine);GR.mine=v||{};if(was===JSON.stringify(GR.mine))return;
+    if(can('downloads')&&!AP.allBound){AP.allBound=true;bind('approvals',x=>{AP.all=x||{};AP.loaded=true;apDraw()})}
+    try{drawAll()}catch(e){}try{if(curPage==='vault')drawVault('force')}catch(e){}try{apDraw()}catch(e){}if(document.querySelector('#sm .sbox'))drawSet()});
+}
+function resetGrants(){GR.mine={};GR.all={}}
+function permHtml(){
+  const admins=team.filter(t=>t.level==='admin').sort((a,b)=>a.name.localeCompare(b.name));
+  if(!admins.length)return '<p class="mute">There are no admin accounts yet.</p>';
+  return '<p class="mute">Choose which of your master-only features each admin may use. Changes apply straight away. Account settings (roles, restricting, removing, profile pictures), the Vault PIN, direct withdrawals and these permissions always stay yours.</p>'+
+    admins.map(a=>{const g=GR.all[a.id]||{},on=PERMS.filter(([k])=>g[k]===true).length;
+      return '<details class="perm-a"'+(PERM_OPEN.has(a.id)?' open':'')+' data-perm-a="'+esc(a.id)+'"><summary><span><b>'+esc(a.name)+'</b>'+(a.restricted?' <span class="badge red">Restricted</span>':'')+'</span><span class="lgp-c">'+on+' of '+PERMS.length+' on</span></summary><div class="perm-l">'+
+        PERMS.map(([k,t,d,how])=>'<label class="perm-r"><span><b>'+esc(t)+'</b><small>'+esc(d)+(how==='app'?' (checked by the app)':'')+'</small></span><input type="checkbox" class="perm-sw" role="switch" data-perm="'+esc(k)+'" data-uid="'+esc(a.id)+'"'+(g[k]===true?' checked':'')+' aria-label="'+esc(t)+' for '+esc(a.name)+'"></label>').join('')+
+        '<div class="acts"><button class="btn ghost" type="button" data-perm-all="1" data-uid="'+esc(a.id)+'">Turn all on</button><button class="btn ghost" type="button" data-perm-all="0" data-uid="'+esc(a.id)+'">Turn all off</button></div></div></details>'}).join('');
+}
+const PERM_OPEN=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.permA){d.open?PERM_OPEN.add(d.dataset.permA):PERM_OPEN.delete(d.dataset.permA)}},true);
+document.addEventListener('change',async e=>{const t=e.target;if(!t.classList||!t.classList.contains('perm-sw')||level!=='master')return;
+  const uid=t.dataset.uid,k=t.dataset.perm,v=t.checked;t.disabled=true;
+  try{await set(ref(db,'grants/'+uid+'/'+k),v);toast({msg:(v?'Allowed':'Switched off')+' · '+vtWho(uid),sub:(PERMS.find(p=>p[0]===k)||[,k])[1],kind:'ok',dur:3000})}
+  catch(err){t.checked=!v;toast({msg:'Could not change the permission',sub:/PERMISSION/i.test(String(err.message))?'Publish the latest Firebase rules first.':err.message,kind:'err'})}
+  t.disabled=false});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-perm-all]');if(!b||level!=='master')return;
+  const on=b.dataset.permAll==='1',uid=b.dataset.uid,m={};PERMS.forEach(([k])=>m['grants/'+uid+'/'+k]=on);
+  try{await update(ref(db),m);toast({msg:on?'Everything allowed for '+vtWho(uid):'Everything switched off for '+vtWho(uid),kind:'ok'})}catch(err){toast({msg:'Could not change permissions',sub:err.message,kind:'err'})}});
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
   const sel=$('stuCls'),cls=level==='rep'?[me.cls]:CLASSES,keep=sel.value;
@@ -6861,7 +6927,7 @@ function openPerson(id){
     ${status?`<div class="profile-status"><span class="profile-status-dot${p&&p.online?' online':''}"></span><span>${status}</span></div>`:''}
     <div class="profile-actions">
       <button class="btn" id="ppChat" type="button" data-id="${esc(a.id)}">Open chat</button>
-      ${(level==='master'||level==='admin')&&a.level!=='master'?`<button class="btn ghost" id="ppAct" type="button">See their activity${(()=>{const n=Object.values(logRaw).filter(l=>l&&l.who_id===a.id&&(l.role!=='file'||level==='master')&&((typeof l.at==='number'?l.at:Date.parse(l.time))||0)>Date.now()-7*864e5).length;return n?' ('+n+' this week)':''})()}</button>`:''}
+      ${(level==='master'||level==='admin')&&a.level!=='master'?`<button class="btn ghost" id="ppAct" type="button">See their activity${(()=>{const n=Object.values(logRaw).filter(l=>l&&l.who_id===a.id&&(l.role!=='file'||can('downloads'))&&((typeof l.at==='number'?l.at:Date.parse(l.time))||0)>Date.now()-7*864e5).length;return n?' ('+n+' this week)':''})()}</button>`:''}
       ${level==='master'&&a.level!=='master'?`<button class="btn ghost ${a.restricted?'':'danger'}" id="ppRes" type="button" data-res="${esc(a.id)}">${a.restricted?'Lift restriction':'Restrict account'}</button>`:''}
       ${level==='master'&&a.level!=='master'?`<button class="btn ghost danger" id="ppDel" type="button" data-del="${esc(a.id)}">Remove account</button>`:''}
     </div>
@@ -7026,7 +7092,7 @@ const LGO={p:new Set(),a:new Set(),more:new Set()}; // which people / action gro
 function drawLogs(items){
   $('logs')._items=items;
   const people=[...new Map(items.map(i=>[i.wid||i.who,i.who])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
-  const types=LG_TYPES.filter(([k])=>k!=='downloads'||level==='master');
+  const types=LG_TYPES.filter(([k])=>k!=='downloads'||can('downloads'));
   const views=lgViews();
   const sel=(id,cur,opts,all)=>`<select id="${id}" aria-label="${all}"><option value="">${all}</option>${opts.map(([v,t])=>`<option value="${esc(v)}"${cur===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
   const f=$('actF');
@@ -7042,7 +7108,7 @@ function drawLogs(items){
   const entry=i=>{const canEdit=i.role!=='file'&&(i.scope||i.event)&&(i.action!=='Signed in'&&i.action!=='Signed out');return `<details class="lg2" data-lid="${esc(i.id)}"><summary><span class="lg-main"><span class="lact">${esc(i.action)}</span>${i.status==='reversed'?' <span class="badge">Reversed</span>':''}${i.event?` <span class="tag">${esc(i.event)}</span>`:''}${i.scope?` <b>${esc(i.scope)}</b>`:''}${i.summary?`<span class="lg-sum mute">${esc(i.summary)}</span>`:''}</span><time>${when(i.t)}</time></summary>
       <div class="lg-d"><dl><dt>When</dt><dd>${esc(new Date(i.t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12(),second:'2-digit'}))}</dd>
       <dt>Who</dt><dd>${esc(i.who)} · ${roleL(i.role)}</dd>${i.event?`<dt>Event</dt><dd>${esc(i.event)}</dd>`:''}${i.scope?`<dt>Scope</dt><dd>${esc(i.scope)}</dd>`:''}${i.summary?`<dt>Change</dt><dd>${esc(i.summary)}</dd>`:''}${i.undoText?`<dt>Undo</dt><dd>${esc(i.undoText)}</dd>`:''}<dt>Type</dt><dd>${esc((LG_TYPES.find(t=>t[0]===i.ty)||[,''])[1])}</dd></dl>
-      <div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-lgwho="${esc(i.wid||i.who)}">All by ${esc(i.who.split(' ')[0]||'this person')}</button>${canEdit?`<button class="btn ghost" type="button" data-ledit="${esc(i.id)}">Open</button>`:''}${i.canUndo&&level==='master'&&i.status!=='reversed'?`<button class="btn ghost" type="button" data-rev="${esc(i.id)}">Reverse</button>`:''}</div></div></details>`;};
+      <div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-lgwho="${esc(i.wid||i.who)}">All by ${esc(i.who.split(' ')[0]||'this person')}</button>${canEdit?`<button class="btn ghost" type="button" data-ledit="${esc(i.id)}">Open</button>`:''}${i.canUndo&&can('undo')&&i.status!=='reversed'?`<button class="btn ghost" type="button" data-rev="${esc(i.id)}">Reverse</button>`:''}</div></div></details>`;};
   const byP=new Map();list.forEach(i=>{const k=i.wid||i.who;if(!byP.has(k))byP.set(k,[]);byP.get(k).push(i)});
   let h=[...byP.entries()].sort((a,b)=>b[1][0].t-a[1][0].t).map(([pk,L])=>{
     const p=L[0],acts=new Map();L.forEach(i=>{if(!acts.has(i.action))acts.set(i.action,[]);acts.get(i.action).push(i)});
@@ -7515,7 +7581,7 @@ async function idsRead(){
   const v=await Promise.all(IDS_PATHS.map(p=>get(ref(db,p)).then(s=>s.val())));
   return {roster:v[0],contribs:v[1],events:v[2],students:v[3],aliases:v[4],counter:v[5],batches:v[6]};
 }
-const idsIsMaster=()=>level==='master'&&!(me&&me.restricted);
+const idsIsMaster=()=>can('ids')&&!(me&&me.restricted);
 async function idsDoStatus(){
   if(!idsIsMaster())return {ok:false,error:'Only the master admin can use this.'};
   try{const d=await idsRead();return {ok:true,verify:idsVerify(d),batches:Object.keys(idsObj(d.batches)).length}}
@@ -7640,9 +7706,9 @@ function openSet(){document.getElementById('sm')?.remove();const m=document.crea
   m.onclick=e=>{if(e.target===m||e.target.id==='sx'){m.remove();applyBg(ui.bg);if(location.hash.startsWith('#/settings'))location.replace('#/'+curPage)}};drawSet()}
 $('bSet').onclick=openSet;
 function drawSet(){
-  const T=[['me','My profile'],['notif','Notifications']].concat(level==='master'?[['acc','Accounts'],['labels','Labels & Text'],['bak','Backup'],['ids','Student IDs'],['roll','Year-end rollover'],['oldbal','Old balances'],['ui','Appearance (caution)']]:level==='admin'?[['roll','Year-end rollover']]:[]);
+  const T=[['me','My profile'],['notif','Notifications']].concat(level==='master'?[['acc','Accounts'],['perm','Permissions'],['labels','Labels & Text'],['bak','Backup'],['ids','Student IDs'],['roll','Year-end rollover'],['oldbal','Old balances'],['ui','Appearance (caution)']]:level==='admin'?[...(can('appearance')?[['labels','Labels & Text']]:[]),...(can('backup')?[['bak','Backup']]:[]),...(can('ids')?[['ids','Student IDs']]:[]),['roll','Year-end rollover'],...(can('oldbal')?[['oldbal','Old balances']]:[]),...(can('appearance')?[['ui','Appearance (caution)']]:[])]:[]);
   if(!T.some(t=>t[0]===sTab))sTab='me';           // a leftover master-only tab falls back to My profile
-  if(level!=='master'&&notifSub!=='prefs')notifSub='prefs';
+  if(!can('appearance')&&notifSub!=='prefs')notifSub='prefs';
   $('stabs').innerHTML=T.map(t=>`<button class="btn${sTab===t[0]?' on':''}${t[0]==='ui'?' danger':''}" data-t="${t[0]}">${t[1]}</button>`).join('');
   const B=$('sbody');
   if(sTab==='me'){
@@ -7679,8 +7745,8 @@ function drawSet(){
       :perm==='unsupported'
       ?`<div class="notif-status bad">This browser does not support push notifications.</div>`
       :`<button class="btn" id="notifOn" style="width:100%;margin-top:4px">Enable push notifications</button>`;
-    const subTabs=level==='master'?`<div class="tabs" style="margin:8px 0 14px"><button class="btn${notifSub==='prefs'?' on':''}" data-notif-sub="prefs">Notification preferences</button><button class="btn${notifSub==='sound'?' on':''}" data-notif-sub="sound">Global sound</button></div>`:'';
-    if(level==='master'&&notifSub==='sound'){
+    const subTabs=can('appearance')?`<div class="tabs" style="margin:8px 0 14px"><button class="btn${notifSub==='prefs'?' on':''}" data-notif-sub="prefs">Notification preferences</button><button class="btn${notifSub==='sound'?' on':''}" data-notif-sub="sound">Global sound</button></div>`:'';
+    if(can('appearance')&&notifSub==='sound'){
       B.innerHTML=`${subTabs}
         <p class="mute" style="margin-bottom:12px">Choose the default short notification sound for master admins, admins and class reps. Students are not affected. The tones are lightweight, original synthesized sounds inspired by familiar mobile notification styles, not copied recordings.</p>
         <label for="notifSoundChoice">Website notification sound</label>
@@ -7765,6 +7831,7 @@ function drawSet(){
   if(sTab==='ids'){drawIds(B);}
   if(sTab==='roll')roRender(B);
   if(sTab==='oldbal')obRender(B);
+  if(sTab==='perm'&&level==='master')B.innerHTML='<div id="permBox">'+permHtml()+'</div>';
   if(sTab==='ui'){
     const c=ui.c||{},t=ui.t||[],D=UI_DEF;
     B.innerHTML=`<div id="uiBox"><p class="red"><b>Caution.</b> These changes show on every panel for everyone, including this page. Use Reset if something becomes unreadable.</p>
@@ -7947,7 +8014,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.notifSub){notifSub=t.dataset.notifSub;drawSet();return}
   if(t.id==='notifSoundPreview'){playNotificationSound($('notifSoundChoice').value,true);return}
   if(t.id==='notifSoundSave'){
-    if(level!=='master')return;
+    if(!can('appearance'))return;
     const sound=$('notifSoundChoice').value;
     if(!GLOBAL_SOUND_OPTIONS.some(o=>o.value===sound))return;
     try{
@@ -7998,7 +8065,12 @@ document.addEventListener('click',async e=>{
     const r=await api({action:'restrict',id,restricted:!a.restricted});
     if(r.ok){a.restricted=!a.restricted;drawSet();}else alert(r.error);
   }
-  if(t.id==='bd'){const r=await api({action:'backup'});if(r.ok){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r.backup)],{type:'application/json'}));a.download='treasury-backup-'+today()+'.json';a.click();logActivity('Downloaded full backup','','')}else $('bm').textContent=r.error}
+  if(t.id==='bd'){const m=$('bm'),b=t;b.disabled=true;m.className='err ok';m.textContent='Preparing the backup…';
+    try{const r=await api({action:'backup'});if(!r.ok)throw new Error(r.error||'Backup failed');
+      const name='treasury-backup-'+today()+'.json',how=await saveFile(new Blob([JSON.stringify(r.backup)],{type:'application/json'}),name);
+      m.className='err ok';m.textContent=how==='shared'?'Backup ready — choose “Save to Files” (or Drive) in the share sheet.':'Backup downloaded: '+name+(r.backup.skipped&&r.backup.skipped.length?' (not included: '+r.backup.skipped.join(', ')+')':'');logActivity('Downloaded full backup','','')}
+    catch(err){m.className='err';m.textContent=String(err.message||err).replace(/^Backup failed: /,'Could not make the backup: ')}
+    finally{b.disabled=false}}
   if(t.id==='uta'){const d=document.createElement('div');d.className='orow';d.innerHTML='<input placeholder="Find"><input placeholder="Replace with"><button class="x" type="button">×</button>';$('ut').append(d)}
   if(t.closest&&t.closest('#ut')&&t.classList.contains('x'))t.parentNode.remove();
   if(t.id==='uprev'){
