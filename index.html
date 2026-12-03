@@ -7729,11 +7729,9 @@ function drawSet(){
           <input type="checkbox" class="notif-cb-hidden" id="themeTog"${document.documentElement.getAttribute('data-theme')==='dark'?' checked':''}>
           <span class="notif-knob" aria-hidden="true"></span>
         </span>
-      </label>
-      <p class="err" id="pm"></p>
-      <button class="btn" id="psv" style="width:100%;margin-top:4px">Save profile</button>`;
+      </label>`;
   }
-  if(sTab==='me'){const t12=TF12();B.insertAdjacentHTML('beforeend','<div class="pwa-card"><h3>Time format</h3><p class="mute">How times are shown for your account on this device.</p><div class="seg small" role="group" aria-label="Time format"><button type="button" data-tf="24"'+(t12?'':' class="on"')+' aria-pressed="'+!t12+'">24-hour (14:30)</button><button type="button" data-tf="12"'+(t12?' class="on"':'')+' aria-pressed="'+t12+'">12-hour (2:30 pm)</button></div></div>');B.insertAdjacentHTML('beforeend',pwaCard())}
+  if(sTab==='me'){const t12=TF12();B.insertAdjacentHTML('beforeend','<div class="pwa-card"><h3>Time format</h3><p class="mute">How times are shown for your account on this device.</p><div class="seg small" role="group" aria-label="Time format"><button type="button" data-tf="24"'+(t12?'':' class="on"')+' aria-pressed="'+!t12+'">24-hour (14:30)</button><button type="button" data-tf="12"'+(t12?' class="on"':'')+' aria-pressed="'+t12+'">12-hour (2:30 pm)</button></div></div>');B.insertAdjacentHTML('beforeend',pwaCard());B.insertAdjacentHTML('beforeend','<p class="err" id="pm"></p><button class="btn" id="psv" style="width:100%;margin-top:12px">Save profile</button>')}
   if(sTab==='notif'){
     const defs=Object.entries(NOTIF_DEFS).filter(([,d])=>d.roles.includes(level));
     const prefs=me.notifyPrefs||{};
