@@ -433,6 +433,7 @@ async function pdfRaster(pagesDl,ctx){
     g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.setTransform(S,0,0,S,0,0);g.textBaseline='alphabetic';
     for(const o of list){
       if(o.k==='R'){g.fillStyle=pdfRgb(o.col);g.fillRect(o.x,o.y,o.w,o.h)}
+      else if(o.k==='I'){try{g.drawImage(o.img,o.x,o.y,o.w,o.h)}catch(e){}}
       else if(o.k==='L'){g.strokeStyle=pdfRgb(o.col);g.lineWidth=o.w;g.beginPath();g.moveTo(o.x1,o.y);g.lineTo(o.x2,o.y);g.stroke()}
       else if(o.k==='T'){g.font=(o.f==='F2'?'bold ':o.f==='F3'?'italic ':'')+o.size+'px '+fam;g.fillStyle=pdfRgb(o.col);g.textAlign=o.align==='r'?'right':o.align==='c'?'center':'left';g.fillText(pdfDec(o.s),o.x,o.y)}
       else if(o.k==='W'){g.save();g.globalAlpha=.075;g.fillStyle='#1a1a1a';g.textAlign='left';
@@ -504,6 +505,13 @@ async function pdfMake(spec,ctx){
     y+=14;
   });
   (spec.notes||[]).forEach(nt=>{pdfWrap(pdfEnc(nt),8.5,false,CW).forEach(l=>{room(12);text(M,y+10,l,8.5,'F3',C.mute);y+=11.5});y+=4});
+  // evidence photos (printed into the page images; each scaled to fit, one or more per page)
+  if(spec.images&&spec.images.length){
+    const fit=im=>{const iw=im.w||1,ih=im.h||1,maxH=Math.min(BOT-(M+66)-30,430);let w=CW,hh=w*ih/iw;if(hh>maxH){hh=maxH;w=hh*iw/ih}return [w,hh]};
+    // keep the heading together with the first photo
+    if(y+26+fit(spec.images[0])[1]+24>BOT)newPage();y+=8;text(M,y+10,'Evidence',11,'F2');y+=18;
+    for(const im of spec.images){let [w,hh]=fit(im);
+      if(y+hh+24>BOT)newPage();rect(M-1,y-1,w+2,hh+2,C.line);dl.push({k:'I',img:im.img,x:M,y,w,h:hh});y+=hh+6;if(im.cap){pdfWrap(pdfEnc(im.cap),8,false,CW).forEach(l=>{text(M,y+8,l,8,'F1',C.mute);y+=11})}y+=10}}
   // every page: footer, microtext security band, page number, then the watermark printed over everything
   const total=pages.length;
   pages.forEach((pg,i)=>{ops=pg.ops;dl=pg.dl;

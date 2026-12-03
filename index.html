@@ -1073,6 +1073,20 @@ body.side-mini .ks-side kbd{display:none}
 #permBox .perm-sw:checked{background:var(--pos)}#permBox .perm-sw:checked::after{transform:translateX(18px)}
 #permBox .perm-sw:focus-visible{outline:2px solid var(--bright);outline-offset:2px}
 #permBox .acts{margin-top:8px}
+/* ── Photo evidence ── */
+.ev-pick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.ev-th{position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--panel)}
+.ev-th img{width:100%;height:100%;object-fit:cover;display:block}
+.ev-th button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:24px;padding:0;cursor:pointer}
+.ev-add{display:inline-grid;place-items:center;min-width:72px;height:72px;padding:0 12px;border:1px dashed var(--mute);border-radius:10px;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer;margin:0}
+.ev-add input{display:none}
+#evAddBox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}#evAddBox .ev-add{height:44px}
+.ev-btn{white-space:nowrap}
+.ev-box{width:min(760px,100%)}
+.ev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:8px}
+.ev-fig{margin:0;display:grid;gap:4px}.ev-fig figcaption{font-size:12px;color:var(--mute)}
+.ev-img{width:100%;max-height:260px;object-fit:contain;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:zoom-in}
+.ev-img.big{max-height:none;cursor:zoom-out}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -3676,12 +3690,13 @@ const OPENING=[
   {id:'opening-loan',to:'receivable',amt:50000,purpose:'National Student Council owes AKHS Student Council (interest-free loan)',loanId:'L-national'}
 ];
 function bindVault(){
+  bind('evMeta',v=>{EV.meta=v||{};if(curPage==='vault')drawVault()});
   bind('vault/countAsk',v=>{VT.countAsk=v||null;try{rmBell()}catch(x){}if(curPage==='vault')drawVault()});
   if(!isStaffAdmin())return;
   ['entries','requests','loans','reversed','counts','recons','receipts','handovers'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(k==='entries')rcSweepSoon();if(k==='counts')try{rmBell()}catch(x){}if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
   bind('vault/pin',v=>{VT.pin=v||null;if(curPage==='vault')drawVault()});
 }
-function resetVault(){vtSinceBase=null;VT.countAsk=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
+function resetVault(){vtSinceBase=null;EV.meta={};EV.cache={};VT.countAsk=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
 function vtBalances(){
   const b={};Object.keys(ACCT).forEach(a=>b[a]=0);
   Object.values(VT.entries).forEach(e=>{if(!e)return;const a=Number(e.amt)||0;b[e.to]=(b[e.to]||0)+a;b[e.from]=(b[e.from]||0)-a});
@@ -3958,11 +3973,11 @@ function drawVault(mode){
       <div class="acts" style="margin-top:14px;flex-wrap:wrap"><button class="btn" type="button" data-vtf="deposit">Record deposit</button><button class="btn ghost" type="button" data-vtf="transfer">Move between accounts</button><button class="btn ghost" type="button" data-vtf="withdraw">${master?'Withdraw':'Request a withdrawal'}</button>${can('loans')?'<button class="btn ghost" type="button" data-vtf="loan">Record a loan</button>':''}${loans.some(l=>l.status==='open'&&l.left>0&&(l.dir==='out'||can('loans')))?'<button class="btn ghost" type="button" data-vtf="repay">Record a loan repayment</button>':''}</div>
       ${vtForm?vtFormHtml():''}<p class="err" id="vtMsg" role="status"></p></div>
     ${master&&!opened?vtOpeningHtml():''}
-    ${pending.length?`<div class="card"><h2>Withdrawal requests</h2>${pending.map(([k,r])=>`<div class="vt-req"><div><b>UGX ${fmt(r.amt)} from ${esc(ACCT[r.from])} to ${esc(r.party)}</b><small>${esc(r.purpose)}${r.ref?' · '+esc(r.ref):''} · asked by ${esc(who(r.by))} · ${esc(when(r.at))}</small><span class="badge">${r.status==='pending'?'Waiting for the master':'Approved — not paid yet'}</span></div><div class="acts" style="flex-wrap:wrap">${r.status==='pending'&&(master||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="approve" data-id="${esc(k)}">Approve</button><button class="btn ghost danger" type="button" data-vtreq="reject" data-id="${esc(k)}">Reject</button>`:''}${r.status==='pending'&&r.by===me.id?`<button class="btn ghost" type="button" data-vtreq="cancel" data-id="${esc(k)}">Cancel</button>`:''}${r.status==='approved'&&(master||r.by===me.id||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="paid" data-id="${esc(k)}">Mark as paid out</button>`:''}</div></div>`).join('')}</div>`:''}
+    ${pending.length?`<div class="card"><h2>Withdrawal requests</h2>${pending.map(([k,r])=>`<div class="vt-req"><div><b>UGX ${fmt(r.amt)} from ${esc(ACCT[r.from])} to ${esc(r.party)}</b><small>${esc(r.purpose)}${r.ref?' · '+esc(r.ref):''} · asked by ${esc(who(r.by))} · ${esc(when(r.at))}</small><span class="badge">${r.status==='pending'?'Waiting for the master':'Approved — not paid yet'}</span></div><div class="acts" style="flex-wrap:wrap">${r.status==='pending'&&(master||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="approve" data-id="${esc(k)}">Approve</button><button class="btn ghost danger" type="button" data-vtreq="reject" data-id="${esc(k)}">Reject</button>`:''}${r.status==='pending'&&r.by===me.id?`<button class="btn ghost" type="button" data-vtreq="cancel" data-id="${esc(k)}">Cancel</button>`:''}<button class="btn ghost ev-btn" type="button" data-evopen="${esc(k)}" data-evtitle="${esc('Withdrawal request · UGX '+fmt(r.amt)+' · '+r.party)}">${evCount(k)?'Photos ('+evCount(k)+')':'+ Photo'}</button>${r.status==='approved'&&(master||r.by===me.id||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="paid" data-id="${esc(k)}">Mark as paid out</button>`:''}</div></div>`).join('')}</div>`:''}
     ${loans.length?`<div class="card"><h2>Loans</h2>${loans.map(l=>`<div class="prow"><b>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'}</b><span class="num">UGX ${fmt(l.left)} left of ${fmt(l.principal)}${l.status==='closed'?' · closed':''}</span></div>`).join('')}</div>`:''}
     ${vtChecksHtml()}
     <div class="card"><h2>Ledger</h2><p class="mute">Every movement, newest first. Entries are never edited; mistakes are fixed with a linked reversal.</p>
-      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${(()=>{const x=rcOf('vault','vault/entries/'+k);return x?`<button class="btn ghost rc-btn" type="button" data-rcpt="vault/entries/${esc(k)}">${esc(x.rid)}</button>`:''})()}${can('vaultReverse')&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
+      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${(()=>{const x=rcOf('vault','vault/entries/'+k);return x?`<button class="btn ghost rc-btn" type="button" data-rcpt="vault/entries/${esc(k)}">${esc(x.rid)}</button>`:''})()}${(()=>{const n=evKeysFor(k).reduce((t,x)=>t+evCount(x),0);return n||!rv?`<button class="btn ghost ev-btn" type="button" data-evopen="${esc(k)}" data-evtitle="${esc((VKIND[e.kind]||e.kind)+' · UGX '+fmt(e.amt)+' · '+e.date)}">${n?'Photos ('+n+')':'+ Photo'}</button>`:''})()}${can('vaultReverse')&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
       ${ent.length>25?`<div class="acts" style="margin-top:10px">${vtPage?'<button class="btn ghost" type="button" data-vtpg="-1">Newer</button>':''}${(vtPage+1)*25<ent.length?'<button class="btn ghost" type="button" data-vtpg="1">Older</button>':''}</div>`:''}</div>
     ${master?`<details class="card"><summary><b>Change the Vault PIN</b></summary>${vtPinSetHtml()}</details>`:''}`;
   const note=$('vtCoinNote');
@@ -3993,7 +4008,7 @@ function vtFormHtml(){
   if(f.type==='repay'){title='Record a loan repayment';const ls=Object.keys(VT.loans).map(k=>[k,vtLoanStatus(k)]).filter(([,l])=>l&&l.status==='open'&&l.left>0&&(l.dir==='out'||master));
     body=`<label class="v2lbl" for="vt_loan">Which loan</label><select id="vt_loan" data-vtf-in="loan">${ls.map(([k,l])=>`<option value="${esc(k)}"${f.loan===k?' selected':''}>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'} UGX ${fmt(l.left)}</option>`).join('')}</select>`+amt+'<p class="v2lbl">Account</p>'+seg('acct',liq)+inp('ref','Reference (optional)','');}
   const v=v2Ugx(f.amt),n=v.err?0:v.n,verb=vtVerb(f,n);
-  return `<div class="vt-form"><h3>${esc(title)}</h3>${body}<label class="v2lbl" for="vt_date">Date</label><input id="vt_date" type="date" data-vtf-in="date" value="${esc(f.date||today2())}">
+  return `<div class="vt-form"><h3>${esc(title)}</h3>${body}${evPickHtml(f.photos||[])}<label class="v2lbl" for="vt_date">Date</label><input id="vt_date" type="date" data-vtf-in="date" value="${esc(f.date||today2())}">
     <div class="acts" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" data-vt="save">${esc(n?verb:'Enter an amount')}</button><button class="btn ghost" type="button" data-vt="cancel">Cancel</button></div><p class="err" id="vtFormMsg" role="status"></p></div>`;
 }
 function vtVerb(f,n){
@@ -4033,6 +4048,7 @@ async function vtSave(){
     m['vault/entries/'+key()]=l.dir==='out'?{...base,kind:'repay_in',from:'receivable',to:f.acct,loanId:f.loan,party:l.party,purpose:'Loan repayment from '+l.party}:{...base,kind:'repay_out',from:f.acct,to:'payable',loanId:f.loan,party:l.party,purpose:'Loan repaid to '+l.party};
     vtLog(m,'Vault loan repayment','UGX '+fmt(amt)+' · '+l.party);}
   say('Saving…');
+  {const ph=f.photos||[],tk=Object.keys(m).filter(x=>/^vault\/(entries|requests)\/[^/]+$/.test(x)).map(x=>x.split('/')[2]).pop();if(ph.length&&tk)evWrites(m,tk,ph,0)}
   try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}
   vtForm=null;drawVault('force');const n=$('vtMsg');if(n){n.className='err ok';n.textContent=master||f.type!=='withdraw'?'Saved.':'Request sent. The master will see it in the Vault.'}
   const eids=Object.keys(m).filter(k=>k.startsWith('vault/entries/')).map(k=>k.split('/')[2]),en=eids.length?m['vault/entries/'+eids[eids.length-1]]:null;
@@ -4384,6 +4400,7 @@ function rcSpec(src){
 async function rcptDownload(src,btn){
   const spec=rcSpec(src);if(!spec){alert('This receipt is not available yet. It is issued a moment after the entry is saved.');return}
   const orig=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Preparing PDF…'}
+  if(src.startsWith('vault/entries/'))try{const ims=await evImagesFor(src.split('/')[2]);if(ims.length)spec.images=ims}catch(e){}
   try{await downloadReport(spec,spec.ref,'Downloaded '+spec.docType.toLowerCase(),spec.title,'')}catch(e){alert('Could not create the PDF: '+e.message)}
   if(btn){btn.disabled=false;btn.textContent=orig}
 }
@@ -5693,6 +5710,66 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.classList||!
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-perm-all]');if(!b||level!=='master')return;
   const on=b.dataset.permAll==='1',uid=b.dataset.uid,m={};PERMS.forEach(([k])=>m['grants/'+uid+'/'+k]=on);
   try{await update(ref(db),m);toast({msg:on?'Everything allowed for '+vtWho(uid):'Everything switched off for '+vtWho(uid),kind:'ok'})}catch(err){toast({msg:'Could not change permissions',sub:err.message,kind:'err'})}});
+// ── Photo evidence (optional) for Vault entries and withdrawal requests ──
+// Photos are shrunk on this device (about 100–300 KB each) and kept in the database: the small details load with
+// the Vault; the pictures themselves are only fetched when someone opens them or prints a receipt. Up to 4 per item.
+const EV={meta:{},cache:{}};
+const evCount=k=>Object.keys(EV.meta[k]||{}).length;
+const evKeysFor=k=>{const e=VT.entries[k];return [k].concat(e&&e.req?[e.req]:[])};
+async function evShrink(file){
+  const url=URL.createObjectURL(file);
+  try{const img=new Image();img.src=url;await img.decode();let max=1400,q=.72,d='',w=1,hh=1;
+    for(let t=0;t<6;t++){const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));w=Math.max(1,Math.round(img.naturalWidth*s));hh=Math.max(1,Math.round(img.naturalHeight*s));
+      const c=document.createElement('canvas');c.width=w;c.height=hh;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,hh);g.drawImage(img,0,0,w,hh);
+      d=c.toDataURL('image/jpeg',q);if(d.length<=450000)break;max=Math.round(max*.8);q=Math.max(.5,q-.08)}
+    if(!d.startsWith('data:image/jpeg'))throw new Error('This picture could not be read.');
+    return {data:d,w,h:hh,size:d.length,name:String(file.name||'photo').slice(0,60)}}
+  catch(e){throw new Error('Could not read that picture ('+(e.message||'unknown format')+'). Try a JPEG or PNG photo.')}
+  finally{URL.revokeObjectURL(url)}
+}
+// add photos to an existing entry/request (or, with m, to the same save as a new one)
+function evWrites(m,k,photos,startAt){photos.forEach((p,i)=>{const id='p'+(startAt+i+1);m['evMeta/'+k+'/'+id]={by:me.id,at:serverTimestamp(),w:p.w,h:p.h,size:p.size,name:p.name};m['evImg/'+k+'/'+id]=p.data})}
+async function evLoad(k){if(EV.cache[k])return EV.cache[k];const s=await get(ref(db,'evImg/'+k));const v=s.val()||{};EV.cache[k]=v;return v}
+function evPickHtml(list){
+  const n=list.length;
+  return '<label class="v2lbl">Photos <span class="mute" style="font-weight:400">(optional — receipt, MoMo screenshot, signed note)</span></label><div class="ev-pick">'+
+    list.map((p,i)=>'<span class="ev-th"><img src="'+p.data+'" alt="Photo '+(i+1)+'"><button type="button" data-ev-rm="'+i+'" aria-label="Remove photo '+(i+1)+'">×</button></span>').join('')+
+    (n<4?'<label class="ev-add"><input type="file" accept="image/*" multiple data-ev-in hidden><span>+ Add photo</span></label>':'')+'</div>'+(n?'<small class="mute">'+n+' of 4 · saved with this entry and printed on its receipt.</small>':'');
+}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.matches||!t.matches('[data-ev-in]')||!vtForm)return;
+  const files=[...(t.files||[])];t.value='';const room=4-(vtForm.photos||[]).length;if(!files.length)return;
+  const say=x=>{const n=$('vtFormMsg');if(n)n.textContent=x};say('Preparing photo…');
+  try{for(const f of files.slice(0,room)){const p=await evShrink(f);(vtForm.photos=vtForm.photos||[]).push(p)}say(files.length>room?'Only 4 photos can be added.':'')}catch(err){say(err.message)}
+  drawVault('force')});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ev-rm]');if(!b||!vtForm)return;e.preventDefault();(vtForm.photos||[]).splice(Number(b.dataset.evRm),1);drawVault('force')});
+// the viewer: see the photos of an entry (and of the request it paid out), add more later
+async function evOpen(k,title){
+  document.getElementById('evV')?.remove();
+  const ov=document.createElement('div');ov.id='evV';ov.className='gs-ov';
+  ov.innerHTML='<div class="ks-box ev-box" role="dialog" aria-modal="true" aria-labelledby="evT"><div class="ks-h"><h2 id="evT">Photos</h2><button type="button" class="btn ghost" data-evx aria-label="Close"><svg class="li" viewBox="0 0 24 24" aria-hidden="true">'+ICONS.close+'</svg></button></div><p class="mute ks-s">'+esc(title||'')+'</p><div class="ev-grid" id="evG"><p class="mute">Loading…</p></div><div id="evAddBox"></div><p class="err" id="evMsg" role="status"></p></div>';
+  document.body.append(ov);
+  ov.addEventListener('click',x=>{if(x.target===ov||x.target.closest('[data-evx]'))ov.remove();const im=x.target.closest('.ev-img');if(im)im.classList.toggle('big')});
+  ov.addEventListener('keydown',x=>{if(x.key==='Escape')ov.remove()});
+  const draw=async()=>{const keys=evKeysFor(k),items=[];
+    for(const kk of keys){const meta=EV.meta[kk]||{};if(!Object.keys(meta).length)continue;let imgs={};try{imgs=await evLoad(kk)}catch(err){}
+      Object.keys(meta).sort().forEach(id=>items.push({kk,id,m:meta[id],src:imgs[id]}))}
+    $('evG').innerHTML=items.length?items.map(it=>'<figure class="ev-fig">'+(it.src?'<img class="ev-img" src="'+it.src+'" alt="Evidence photo">':'<p class="mute">Could not load this photo.</p>')+'<figcaption>'+(it.kk!==k?'From the request · ':'')+'Added by '+esc(vtWho(it.m.by))+(it.m.at?' · '+esc(when(it.m.at)):'')+'</figcaption></figure>').join(''):'<p class="mute">No photos yet.</p>';
+    const n=evCount(k);
+    $('evAddBox').innerHTML=isStaffAdmin()&&!me.restricted&&n<4?'<label class="ev-add"><input type="file" accept="image/*" multiple data-ev-later hidden><span>+ Add photo</span></label><small class="mute"> '+(4-n)+' more can be added. Photos cannot be removed once saved.</small>':''};
+  ov.addEventListener('change',async x=>{const t=x.target;if(!t.matches('[data-ev-later]'))return;const files=[...(t.files||[])];t.value='';const n=evCount(k),room=4-n;if(!files.length||room<=0)return;
+    const msg=$('evMsg');msg.className='err';msg.textContent='Saving…';
+    try{const ps=[];for(const f of files.slice(0,room))ps.push(await evShrink(f));const m={};evWrites(m,k,ps,n);
+      if(!confirm('Save '+ps.length+' photo'+(ps.length===1?'':'s')+' with this entry? Photos cannot be removed later.')){msg.textContent='';return}
+      await update(ref(db),m);delete EV.cache[k];msg.className='err ok';msg.textContent='Saved.';setTimeout(draw,300)}
+    catch(err){msg.textContent=/PERMISSION/i.test(String(err.message))?'The database refused this (it may need the latest Firebase rules).':err.message}});
+  draw();
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-evopen]');if(!b)return;e.preventDefault();evOpen(b.dataset.evopen,b.dataset.evtitle||'')});
+// pictures for a receipt PDF
+async function evImagesFor(k){const out=[];for(const kk of evKeysFor(k)){const meta=EV.meta[kk]||{};if(!Object.keys(meta).length)continue;let imgs={};try{imgs=await evLoad(kk)}catch(e){continue}
+  for(const id of Object.keys(meta).sort()){const src=imgs[id];if(!src)continue;const im=new Image();im.src=src;try{await im.decode()}catch(e){continue}
+    out.push({img:im,w:im.naturalWidth,h:im.naturalHeight,cap:'Photo '+(out.length+1)+(kk!==k?' (from the withdrawal request)':'')+' · added by '+vtWho(meta[id].by)+(meta[id].at?' · '+when(meta[id].at):'')})}}
+  return out}
 // ── Students (G1): the authorized roster only — reps see their own class/section ──
 function drawStudents(){
   const sel=$('stuCls'),cls=level==='rep'?[me.cls]:CLASSES,keep=sel.value;
@@ -6597,6 +6674,7 @@ async function pdfRaster(pagesDl,ctx){
     g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle='#fff';g.fillRect(0,0,W,H);g.setTransform(S,0,0,S,0,0);g.textBaseline='alphabetic';
     for(const o of list){
       if(o.k==='R'){g.fillStyle=pdfRgb(o.col);g.fillRect(o.x,o.y,o.w,o.h)}
+      else if(o.k==='I'){try{g.drawImage(o.img,o.x,o.y,o.w,o.h)}catch(e){}}
       else if(o.k==='L'){g.strokeStyle=pdfRgb(o.col);g.lineWidth=o.w;g.beginPath();g.moveTo(o.x1,o.y);g.lineTo(o.x2,o.y);g.stroke()}
       else if(o.k==='T'){g.font=(o.f==='F2'?'bold ':o.f==='F3'?'italic ':'')+o.size+'px '+fam;g.fillStyle=pdfRgb(o.col);g.textAlign=o.align==='r'?'right':o.align==='c'?'center':'left';g.fillText(pdfDec(o.s),o.x,o.y)}
       else if(o.k==='W'){g.save();g.globalAlpha=.075;g.fillStyle='#1a1a1a';g.textAlign='left';
@@ -6668,6 +6746,13 @@ async function pdfMake(spec,ctx){
     y+=14;
   });
   (spec.notes||[]).forEach(nt=>{pdfWrap(pdfEnc(nt),8.5,false,CW).forEach(l=>{room(12);text(M,y+10,l,8.5,'F3',C.mute);y+=11.5});y+=4});
+  // evidence photos (printed into the page images; each scaled to fit, one or more per page)
+  if(spec.images&&spec.images.length){
+    const fit=im=>{const iw=im.w||1,ih=im.h||1,maxH=Math.min(BOT-(M+66)-30,430);let w=CW,hh=w*ih/iw;if(hh>maxH){hh=maxH;w=hh*iw/ih}return [w,hh]};
+    // keep the heading together with the first photo
+    if(y+26+fit(spec.images[0])[1]+24>BOT)newPage();y+=8;text(M,y+10,'Evidence',11,'F2');y+=18;
+    for(const im of spec.images){let [w,hh]=fit(im);
+      if(y+hh+24>BOT)newPage();rect(M-1,y-1,w+2,hh+2,C.line);dl.push({k:'I',img:im.img,x:M,y,w,h:hh});y+=hh+6;if(im.cap){pdfWrap(pdfEnc(im.cap),8,false,CW).forEach(l=>{text(M,y+8,l,8,'F1',C.mute);y+=11})}y+=10}}
   // every page: footer, microtext security band, page number, then the watermark printed over everything
   const total=pages.length;
   pages.forEach((pg,i)=>{ops=pg.ops;dl=pg.dl;
