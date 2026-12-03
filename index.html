@@ -1049,6 +1049,19 @@ body.side-mini .ks-side kbd{display:none}
 #obBox .ob-ok{color:var(--pos)!important}#obBox .ob-no{color:var(--bad)!important}
 #obBox .ob-amt{margin:0}#obBox .ob-tk input{width:20px;height:20px}
 @media(max-width:560px){#obBox .ob-row{grid-template-columns:28px minmax(0,1fr)}#obBox .ob-amt{grid-column:2}}
+/* ── Activity: person ▸ action ▸ entries ── */
+#logs .lgp{border:1px solid var(--line);border-radius:14px;background:var(--card);margin:8px 0}
+#logs .lgp>summary,#logs .lga>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;list-style:none;cursor:pointer}
+#logs .lgp>summary{padding:12px 14px;min-height:52px}
+#logs .lgp-n{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+#logs .lgp-c{font-size:13px;color:var(--mute);text-align:right;margin-left:auto}
+#logs .lgp-b{padding:0 12px 8px}
+#logs .lga{border-top:1px solid var(--line)}
+#logs .lga>summary{padding:10px 4px;min-height:44px}
+#logs .lga-x{font-size:12px;font-weight:700;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-left:4px}
+#logs .lga-b{margin:0 0 10px 6px;padding-left:12px;border-left:2px solid var(--line)}
+#logs .lga-b .btn{margin-top:6px}
+@media(max-width:600px){#logs .lgp>summary,#logs .lga>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px}#logs .lgp-c{grid-column:1;text-align:left;margin:0}#logs .lgp>summary::after,#logs .lga>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -7009,6 +7022,7 @@ function lgType(i){
 function lgCls(i){const t=team.find(x=>x.id===i.wid);if(t&&t.cls)return t.cls;const c=CLASSES.find(c=>(i.scope+' '+i.summary).includes(c));return c||''}
 function lgViews(){try{return JSON.parse(localStorage.getItem('akiba.logviews')||'[]')}catch(e){return []}}
 function lgSaveViews(v){try{localStorage.setItem('akiba.logviews',JSON.stringify(v.slice(0,12)))}catch(e){}}
+const LGO={p:new Set(),a:new Set(),more:new Set()}; // which people / action groups are open, kept across redraws
 function drawLogs(items){
   $('logs')._items=items;
   const people=[...new Map(items.map(i=>[i.wid||i.who,i.who])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
@@ -7017,34 +7031,37 @@ function drawLogs(items){
   const sel=(id,cur,opts,all)=>`<select id="${id}" aria-label="${all}"><option value="">${all}</option>${opts.map(([v,t])=>`<option value="${esc(v)}"${cur===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
   const f=$('actF');
   if(f)f.innerHTML=`${sel('lgWho',lgF.who,people,'Everyone')}${sel('lgCls',lgF.cls,CLASSES.map(c=>[c,c]),'All classes')}${sel('lgType',lgF.type,types,'All types')}
-    ${views.length?sel('lgView','',views.map((v,i)=>[String(i),v.name]),'Saved views'):''}<button class="btn ghost" type="button" data-lgsave>Save view</button>${lgF.who||lgF.cls||lgF.type?'<button class="btn ghost" type="button" data-lgclear>Clear</button>':''}`;
+    ${views.length?sel('lgView','',views.map((v,i)=>[String(i),v.name]),'Saved views'):''}<button class="btn ghost" type="button" data-lgexp="1">Expand all</button><button class="btn ghost" type="button" data-lgexp="0">Collapse all</button><button class="btn ghost" type="button" data-lgsave>Save view</button>${lgF.who||lgF.cls||lgF.type?'<button class="btn ghost" type="button" data-lgclear>Clear</button>':''}`;
   if(f&&window.themeAllSelects)themeAllSelects(f);
   const list=items.map(i=>({...i,ty:lgType(i),cl:lgCls(i)})).filter(i=>(!lgF.who||(i.wid||i.who)===lgF.who)&&(!lgF.cls||i.cl===lgF.cls)&&(!lgF.type||i.ty===lgF.type));
-  const pages=Math.max(1,Math.ceil(list.length/25));if(lgPage>=pages)lgPage=pages-1;
-  const pg=list.slice(lgPage*25,lgPage*25+25);
   const tm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()});
   const day=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?'Today':d.toDateString()===new Date(n-864e5).toDateString()?'Yesterday':d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
   const roleL=r=>r==='rep'?'Class rep':r==='file'?'Download':r==='master'?'Master admin':'Admin';
-  let h='',lastDay='',lastWho='';
-  pg.forEach(i=>{
-    const dy=day(i.t),who=(i.wid||i.who)+'|'+dy;
-    if(dy!==lastDay){h+=`<p class="lday">${esc(dy)}</p>`;lastDay=dy;lastWho=''}
-    if(who!==lastWho){h+=`<div class="lwho"><button class="lg-person" type="button" data-lgwho="${esc(i.wid||i.who)}" title="See everything by ${esc(i.who)}">${esc(i.who)}</button> <span class="badge">${roleL(i.role)}</span>${i.cl?` <span class="mute" style="font-size:13px">${esc(i.cl)}</span>`:''}</div>`;lastWho=who}
-    const canEdit=i.role!=='file'&&(i.scope||i.event)&&(i.action!=='Signed in'&&i.action!=='Signed out');
-    h+=`<details class="lg2" data-lid="${esc(i.id)}"><summary><span class="lg-main"><span class="lact">${esc(i.action)}</span>${i.status==='reversed'?' <span class="badge">Reversed</span>':''}${i.event?` <span class="tag">${esc(i.event)}</span>`:''}${i.scope?` <b>${esc(i.scope)}</b>`:''}${i.summary?`<span class="lg-sum mute">${esc(i.summary)}</span>`:''}</span><time>${tm(i.t)}</time></summary>
+  const when=t=>{const d=day(t);return (d==='Today'||d==='Yesterday'?d:new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+' · '+tm(t)};
+  // person ▸ kind of action ▸ the entries themselves (newest first at every level)
+  const entry=i=>{const canEdit=i.role!=='file'&&(i.scope||i.event)&&(i.action!=='Signed in'&&i.action!=='Signed out');return `<details class="lg2" data-lid="${esc(i.id)}"><summary><span class="lg-main"><span class="lact">${esc(i.action)}</span>${i.status==='reversed'?' <span class="badge">Reversed</span>':''}${i.event?` <span class="tag">${esc(i.event)}</span>`:''}${i.scope?` <b>${esc(i.scope)}</b>`:''}${i.summary?`<span class="lg-sum mute">${esc(i.summary)}</span>`:''}</span><time>${when(i.t)}</time></summary>
       <div class="lg-d"><dl><dt>When</dt><dd>${esc(new Date(i.t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12(),second:'2-digit'}))}</dd>
       <dt>Who</dt><dd>${esc(i.who)} · ${roleL(i.role)}</dd>${i.event?`<dt>Event</dt><dd>${esc(i.event)}</dd>`:''}${i.scope?`<dt>Scope</dt><dd>${esc(i.scope)}</dd>`:''}${i.summary?`<dt>Change</dt><dd>${esc(i.summary)}</dd>`:''}${i.undoText?`<dt>Undo</dt><dd>${esc(i.undoText)}</dd>`:''}<dt>Type</dt><dd>${esc((LG_TYPES.find(t=>t[0]===i.ty)||[,''])[1])}</dd></dl>
-      <div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-lgwho="${esc(i.wid||i.who)}">All by ${esc(i.who.split(' ')[0]||'this person')}</button>${canEdit?`<button class="btn ghost" type="button" data-ledit="${esc(i.id)}">Open</button>`:''}${i.canUndo&&level==='master'&&i.status!=='reversed'?`<button class="btn ghost" type="button" data-rev="${esc(i.id)}">Reverse</button>`:''}</div></div></details>`;
-  });
+      <div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" data-lgwho="${esc(i.wid||i.who)}">All by ${esc(i.who.split(' ')[0]||'this person')}</button>${canEdit?`<button class="btn ghost" type="button" data-ledit="${esc(i.id)}">Open</button>`:''}${i.canUndo&&level==='master'&&i.status!=='reversed'?`<button class="btn ghost" type="button" data-rev="${esc(i.id)}">Reverse</button>`:''}</div></div></details>`;};
+  const byP=new Map();list.forEach(i=>{const k=i.wid||i.who;if(!byP.has(k))byP.set(k,[]);byP.get(k).push(i)});
+  let h=[...byP.entries()].sort((a,b)=>b[1][0].t-a[1][0].t).map(([pk,L])=>{
+    const p=L[0],acts=new Map();L.forEach(i=>{if(!acts.has(i.action))acts.set(i.action,[]);acts.get(i.action).push(i)});
+    const cls=[...new Set(L.map(i=>i.cl).filter(Boolean))];
+    return '<details class="lgp" data-lgp="'+esc(pk)+'"'+(LGO.p.has(pk)?' open':'')+'><summary><span class="lgp-n"><b>'+esc(p.who)+'</b> <span class="badge">'+roleL(p.role)+'</span>'+(cls.length===1?' <span class="mute" style="font-size:13px">'+esc(cls[0])+'</span>':'')+'</span><span class="lgp-c">'+L.length+' action'+(L.length===1?'':'s')+' · last '+esc(when(p.t))+'</span></summary><div class="lgp-b">'+
+      [...acts.entries()].sort((a,b)=>b[1][0].t-a[1][0].t).map(([an,AL])=>{const key=pk+'|'+an,show=LGO.more.has(key)?AL:AL.slice(0,20);
+        return '<details class="lga" data-lga="'+esc(key)+'"'+(LGO.a.has(key)?' open':'')+'><summary><span class="lga-n"><b>'+esc(an)+'</b> <span class="lga-x">×'+AL.length+'</span></span><span class="lgp-c">last '+esc(when(AL[0].t))+'</span></summary><div class="lga-b">'+show.map(entry).join('')+(AL.length>show.length?'<button class="btn ghost" type="button" data-lgmore="'+esc(key)+'">Show '+(AL.length-show.length)+' more</button>':'')+'</div></details>'}).join('')+'</div></details>'}).join('');
   $('logs').innerHTML=(h||`<p class="mute" style="margin-top:10px">${items.length?'Nothing matches these filters.':'No activity yet.'}</p>`);
-  const pgEl=$('logPg');if(pgEl)pgEl.innerHTML=list.length>25?`<button class="btn ghost" type="button" data-lgpg="-1"${lgPage?'':' disabled'}>Newer</button><span class="mute">Page ${lgPage+1} of ${pages} · ${list.length} entries</span><button class="btn ghost" type="button" data-lgpg="1"${lgPage<pages-1?'':' disabled'}>Older</button>`:list.length?`<span class="mute">${list.length} entr${list.length===1?'y':'ies'}</span>`:'';
+  const pgEl=$('logPg');if(pgEl)pgEl.innerHTML=list.length?'<span class="mute">'+list.length+' entries · '+byP.size+' '+(byP.size===1?'person':'people')+'</span>':'';
 }
+$('actC').addEventListener('toggle',e=>{const d=e.target;if(!d.classList)return;if(d.classList.contains('lgp'))d.open?LGO.p.add(d.dataset.lgp):LGO.p.delete(d.dataset.lgp);else if(d.classList.contains('lga'))d.open?LGO.a.add(d.dataset.lga):LGO.a.delete(d.dataset.lga)},true);
 $('actC').addEventListener('change',e=>{
   const t=e.target;if(t.id==='lgWho')lgF.who=t.value;else if(t.id==='lgCls')lgF.cls=t.value;else if(t.id==='lgType')lgF.type=t.value;
   else if(t.id==='lgView'){const v=lgViews()[Number(t.value)];if(v)lgF={who:v.who||'',cls:v.cls||'',type:v.type||''}}else return;
   lgPage=0;loadLogs();
 });
 $('actC').addEventListener('click',async e=>{
+  const ex=e.target.closest('[data-lgexp]');if(ex){const on=ex.dataset.lgexp==='1';document.querySelectorAll('#logs details.lgp,#logs details.lga').forEach(d=>{d.open=on;const s=d.classList.contains('lgp')?LGO.p:LGO.a,k=d.dataset.lgp||d.dataset.lga;on?s.add(k):s.delete(k)});return}
+  const mo=e.target.closest('[data-lgmore]');if(mo){LGO.more.add(mo.dataset.lgmore);loadLogs();return}
   const w=e.target.closest('[data-lgwho]');if(w){e.preventDefault();lgF={who:w.dataset.lgwho,cls:'',type:''};lgPage=0;loadLogs();$('actC').scrollIntoView({block:'start',behavior:'smooth'});return}
   const p=e.target.closest('[data-lgpg]');if(p){lgPage=Math.max(0,lgPage+Number(p.dataset.lgpg));loadLogs();$('actC').scrollIntoView({block:'start'});return}
   if(e.target.closest('[data-lgclear]')){lgF={who:'',cls:'',type:''};lgPage=0;loadLogs();return}
