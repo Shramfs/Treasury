@@ -3864,10 +3864,10 @@ function v2SectionsHtml(e){
 // ── G3 Vault: where the treasury's money actually sits ──
 // Every movement is one write-once entry moving an amount FROM one account TO another, so the journal always
 // balances. Balances are worked out here and never stored. The database rules decide who may post what.
-const VT={entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},places:{},unknown:{},placeDefault:'',pin:null,loaded:false};
+const VT={entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},places:{},unknown:{},prepaidTags:{},placeDefault:'',pin:null,loaded:false};
 const ACCT={cash:'Cash on hand',mtn:'MTN MoMo',airtel:'Airtel Money',bank:'Bank',receivable:'Owed to us (loans)',payable:'We owe (loans)',prepaid:'Prepaid deposits',income:'Money in',expense:'Money out',opening:'Opening balances'};
 const LIQ=['cash','mtn','airtel','bank'];
-const VKIND={move:'Cash moved',opening:'Opening balance',deposit:'Deposit',transfer:'Transfer',withdrawal:'Withdrawal',loan_out:'Loan paid out',repay_in:'Loan repayment received',loan_in:'Loan received',repay_out:'Loan repaid',reversal:'Reversal'};
+const VKIND={move:'Cash moved',opening:'Opening balance',deposit:'Deposit',transfer:'Transfer',withdrawal:'Withdrawal',loan_out:'Loan paid out',repay_in:'Loan repayment received',loan_in:'Loan received',repay_out:'Loan repaid',reversal:'Reversal',settle:'Prepaid deposit settled'};
 const OPENING=[
   {id:'opening-cash',to:'cash',amt:175000,purpose:'Opening cash on hand'},
   {id:'opening-prepaid',to:'prepaid',amt:300000,purpose:'Producer deposit already paid (prepaid, not spendable)',ref:'Signed producer contract — evidence pending'},
@@ -3879,10 +3879,10 @@ function bindVault(){
   bind('vault/countAsk',v=>{VT.countAsk=v||null;try{rmBell()}catch(x){}if(curPage==='vault')drawVault()});
   if(!isStaffAdmin())return;
   bind('vault/placeDefault',v=>{VT.placeDefault=typeof v==='string'?v:'';if(curPage==='vault')drawVault()});
-  ['entries','requests','loans','reversed','counts','recons','receipts','handovers','places','unknown'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(k==='entries')rcSweepSoon();if(k==='counts')try{rmBell()}catch(x){}if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
+  ['entries','requests','loans','reversed','counts','recons','receipts','handovers','places','unknown','prepaidTags'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(k==='entries')rcSweepSoon();if(k==='counts')try{rmBell()}catch(x){}if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
   bind('vault/pin',v=>{VT.pin=v||null;if(curPage==='vault')drawVault()});
 }
-function resetVault(){vtSinceBase=null;EV.meta={};EV.cache={};VT.countAsk=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},places:{},unknown:{},placeDefault:'',pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
+function resetVault(){vtSinceBase=null;EV.meta={};EV.cache={};VT.countAsk=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},places:{},unknown:{},prepaidTags:{},placeDefault:'',pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
 // Student payments recorded on Collect (from when this started) count in the Vault straight away as money
 // "with collectors" — counted, not yet spendable — until the treasury records it as received from that person.
 const COLLECT_FROM=1796317500000; // 2026-12-03T17:05:00.000Z — earlier payments were deposited by hand
@@ -4027,9 +4027,13 @@ function vtBalances(){
   Object.values(VT.entries).forEach(e=>{if(!e)return;const a=Number(e.amt)||0;b[e.to]=(b[e.to]||0)+a;b[e.from]=(b[e.from]||0)-a});
   const liquid=LIQ.reduce((t,a)=>t+b[a],0);
   const committed=Object.values(VT.requests).filter(r=>r&&r.status==='approved').reduce((t,r)=>t+(Number(r.amt)||0),0);
-  return {b,liquid,committed,spendable:liquid-committed,owedToUs:b.receivable,weOwe:b.payable?-b.payable:0,prepaid:b.prepaid};
+  return {b,liquid,committed,spendable:liquid-committed,owedToUs:b.receivable,weOwe:b.payable?-b.payable:0,prepaid:b.prepaid+vtTagged(),tagged:vtTagged()};
 }
 const vaultReady=()=>VT.loaded&&Object.keys(VT.entries).length>0;
+// loans we gave that the master tagged "also counts as prepaid deposit"; a reversed loan stops counting
+const vtLoanReversed=id=>Object.entries(VT.entries).some(([k,e])=>e&&e.loanId===id&&e.kind==='loan_out'&&VT.reversed[k]);
+const vtTagged=()=>Object.entries(VT.prepaidTags||{}).reduce((t,[id,x])=>t+(x&&!vtLoanReversed(id)?Number(x.amt)||0:0),0);
+const vtPrepaidNote=B=>B.tagged?'includes UGX '+fmt(B.tagged)+' also shown under loans':'already paid out';
 function vtLoanStatus(id){
   const l=VT.loans[id];if(!l)return null;
   const repaid=Object.values(VT.entries).filter(e=>e&&e.loanId===id&&(e.kind==='repay_in'||e.kind==='repay_out')).reduce((t,e)=>t+(Number(e.amt)||0),0);
@@ -4285,7 +4289,7 @@ function drawVault(mode){
   const map=LIQ.filter(a=>B.b[a]>0);
   const opened=Object.keys(VT.entries).some(k=>k.startsWith('opening-'));
   const pending=Object.entries(VT.requests).filter(([,r])=>r&&(r.status==='pending'||r.status==='approved')).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
-  const loans=Object.keys(VT.loans).map(vtLoanStatus).filter(Boolean);
+  const loans=Object.keys(VT.loans).map(id=>{const l=vtLoanStatus(id);return l&&{...l,id}}).filter(Boolean);
   const ent=Object.entries(VT.entries).filter(([,e])=>e).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),pg=ent.slice(vtPage*25,vtPage*25+25);
   const who=id=>{const t=team.find(x=>x.id===id);return t?t.name:'Someone'},tk=vtTicked();
   box.innerHTML=`<div class="card vt-hero">
@@ -4294,13 +4298,13 @@ function drawVault(mode){
       ${simple?'':'<canvas class="vt-coins" id="vtCoins" aria-hidden="true"></canvas>'}<p class="mute" id="vtCoinNote" style="font-size:14px;margin:0"></p>
       ${map.length?`<div class="vt-map" aria-label="Where the money is">${map.map(a=>`<i class="m-${a}" style="flex:${B.b[a]}"></i>`).join('')}</div>`:''}
       <div class="cards4" style="margin-top:12px">${LIQ.map(a=>`<div class="mcard${B.b[a]<0?' neg':''}"><span>${ACCT[a]}</span><b>${B.b[a]<0?'−':''}UGX ${fmt(Math.abs(B.b[a]))}</b>${B.b[a]<0?'<small>below zero, covered by other money</small>':''}</div>`).join('')}</div>
-      <div class="cards4" style="margin-top:12px"><div class="mcard"><span>With collectors</span><b>UGX ${fmt(vtWithCollectors())}</b><small>recorded, not yet received</small></div><div class="mcard"><span>Owed to us (loans)</span><b>UGX ${fmt(B.owedToUs)}</b><small>not spendable</small></div><div class="mcard"><span>We owe (loans)</span><b>UGX ${fmt(B.weOwe)}</b></div><div class="mcard"><span>Prepaid deposits</span><b>UGX ${fmt(B.prepaid)}</b><small>already paid out</small></div></div>
-      <div class="acts" style="margin-top:14px;flex-wrap:wrap"><button class="btn" type="button" data-vtf="deposit">Record deposit</button><button class="btn ghost" type="button" data-vtf="transfer">Move between accounts</button><button class="btn ghost" type="button" data-vtf="withdraw">${master||can('spend')?'Withdraw':'Request a withdrawal'}</button>${can('loans')?'<button class="btn ghost" type="button" data-vtf="loan">Record a loan</button>':''}${loans.some(l=>l.status==='open'&&l.left>0&&(l.dir==='out'||can('loans')))?'<button class="btn ghost" type="button" data-vtf="repay">Record a loan repayment</button>':''}</div>
+      <div class="cards4" style="margin-top:12px"><div class="mcard"><span>With collectors</span><b>UGX ${fmt(vtWithCollectors())}</b><small>recorded, not yet received</small></div><div class="mcard"><span>Owed to us (loans)</span><b>UGX ${fmt(B.owedToUs)}</b><small>not spendable</small></div><div class="mcard"><span>We owe (loans)</span><b>UGX ${fmt(B.weOwe)}</b></div><div class="mcard"><span>Prepaid deposits</span><b>UGX ${fmt(B.prepaid)}</b><small>${vtPrepaidNote(B)}</small></div></div>
+      <div class="acts" style="margin-top:14px;flex-wrap:wrap"><button class="btn" type="button" data-vtf="deposit">Record deposit</button><button class="btn ghost" type="button" data-vtf="transfer">Move between accounts</button>${master&&!me.restricted&&B.b.prepaid>0?'<button class="btn ghost" type="button" data-vtf="settle">Settle prepaid</button>':''}<button class="btn ghost" type="button" data-vtf="withdraw">${master||can('spend')?'Withdraw':'Request a withdrawal'}</button>${can('loans')?'<button class="btn ghost" type="button" data-vtf="loan">Record a loan</button>':''}${loans.some(l=>l.status==='open'&&l.left>0&&(l.dir==='out'||can('loans')))?'<button class="btn ghost" type="button" data-vtf="repay">Record a loan repayment</button>':''}</div>
       ${vtForm?vtFormHtml():''}<p class="err" id="vtMsg" role="status"></p></div>
     ${vtCollectHtml()}${vtSlotsHtml()}${vtPlacesHtml()}
     ${master&&!opened?vtOpeningHtml():''}
     ${pending.length?`<div class="card"><h2>Withdrawal requests</h2>${pending.map(([k,r])=>`<div class="vt-req"><div><b>UGX ${fmt(r.amt)} from ${esc(ACCT[r.from])} to ${esc(r.party)}</b><small>${esc(r.purpose)}${r.ref?' · '+esc(r.ref):''} · asked by ${esc(who(r.by))} · ${esc(when(r.at))}</small><span class="badge">${r.status==='pending'?'Waiting for the master':'Approved — not paid yet'}</span></div><div class="acts" style="flex-wrap:wrap">${r.status==='pending'&&(master||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="approve" data-id="${esc(k)}">Approve</button><button class="btn ghost danger" type="button" data-vtreq="reject" data-id="${esc(k)}">Reject</button>`:''}${r.status==='pending'&&r.by===me.id?`<button class="btn ghost" type="button" data-vtreq="cancel" data-id="${esc(k)}">Cancel</button>`:''}<button class="btn ghost ev-btn" type="button" data-evopen="${esc(k)}" data-evtitle="${esc('Withdrawal request · UGX '+fmt(r.amt)+' · '+r.party)}">${evCount(k)?'Photos ('+evCount(k)+')':'+ Photo'}</button>${r.status==='approved'&&(master||r.by===me.id||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="paid" data-id="${esc(k)}">Mark as paid out</button>`:''}</div></div>`).join('')}</div>`:''}
-    ${loans.length?`<div class="card"><h2>Loans</h2>${loans.map(l=>`<div class="prow"><b>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'}</b><span class="num">UGX ${fmt(l.left)} left of ${fmt(l.principal)}${l.status==='closed'?' · closed':''}</span></div>`).join('')}</div>`:''}
+    ${loans.length?`<div class="card"><h2>Loans</h2>${loans.map(l=>`<div class="prow"><b>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'}</b><span class="num">UGX ${fmt(l.left)} left of ${fmt(l.principal)}${l.status==='closed'?' · closed':''}</span>${VT.prepaidTags[l.id]?'<span class="badge">Also counts as prepaid deposit</span>':''}${master&&!me.restricted&&l.dir==='out'&&!vtLoanReversed(l.id)?`<button class="btn ghost" type="button" data-pptag="${esc(l.id)}">${VT.prepaidTags[l.id]?'Remove prepaid tag':'Count as prepaid deposit'}</button>`:''}</div>`).join('')}</div>`:''}
     ${vtChecksHtml()}
     ${vtLedgerHtml(ent,tk)}
     ${master?`<details class="card"><summary><b>Change the Vault PIN</b></summary>${vtPinSetHtml()}</details>`:''}`;
@@ -4312,6 +4316,11 @@ function drawVault(mode){
   if(justOpened)vtCountUp($('vtTotal'),last,B.spendable);
   try{localStorage.setItem('akiba.vault.last.'+me.id,String(B.spendable))}catch(e){}
 }
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-pptag]');if(!b||level!=='master'||me.restricted)return;
+  const id=b.dataset.pptag,l=VT.loans[id];if(!l||l.dir!=='out')return;const on=!VT.prepaidTags[id];
+  if(!confirm(on?'Also count this UGX '+fmt(l.principal)+' loan to '+l.party+' as a prepaid deposit?\n\nThis only changes the Prepaid deposits total shown. No money moves and the loan stays in Owed to us.':'Stop counting this loan as a prepaid deposit?'))return;
+  const m={};m['vault/prepaidTags/'+id]=on?{amt:Number(l.principal),by:me.id,at:serverTimestamp()}:null;vtLog(m,on?'Vault loan tagged as prepaid':'Vault prepaid tag removed','UGX '+fmt(l.principal)+' · '+l.party);
+  b.disabled=true;try{await update(ref(db),m)}catch(err){alert(/PERMISSION/i.test(String(err.message))?'Publish the latest Firebase rules first.':'Could not save: '+err.message);b.disabled=false}});
 // receipt numbers a viewer may not download become plain labels; "+ Photo" buttons go; photos open only with the Requests + photos switch
 function vwPlain(box,keep){box.querySelectorAll('[data-rcpt]').forEach(b=>{if(b.dataset.rcpt.startsWith(keep))return;const s=document.createElement('span');s.className='badge';s.textContent=b.textContent;b.replaceWith(s)});
   if(level==='rep')box.querySelectorAll('[data-evopen]').forEach(b=>{if(!vw('vwReq')||!evCount(b.dataset.evopen))b.remove()})}
@@ -4321,7 +4330,7 @@ function vtViewHtml(){
   out.push('<div class="card"><p class="mute" style="margin:0"><b>View only.</b> The master chose which parts of the Vault you can see. Nothing can be changed from here.</p></div>');
   if(bal)out.push('<div class="card vt-hero"><div class="vt-top"><div><span class="mute">In money accounts</span><b class="v2hero">UGX '+fmt(B.liquid)+'</b></div></div>'+
     '<div class="cards4" style="margin-top:12px">'+LIQ.map(a=>'<div class="mcard'+(B.b[a]<0?' neg':'')+'"><span>'+ACCT[a]+'</span><b>'+(B.b[a]<0?'−':'')+'UGX '+fmt(Math.abs(B.b[a]))+'</b></div>').join('')+'</div>'+
-    '<div class="cards4" style="margin-top:12px"><div class="mcard"><span>Owed to us (loans)</span><b>UGX '+fmt(B.owedToUs)+'</b><small>not spendable</small></div><div class="mcard"><span>We owe (loans)</span><b>UGX '+fmt(B.weOwe)+'</b></div><div class="mcard"><span>Prepaid deposits</span><b>UGX '+fmt(B.prepaid)+'</b><small>already paid out</small></div></div></div>');
+    '<div class="cards4" style="margin-top:12px"><div class="mcard"><span>Owed to us (loans)</span><b>UGX '+fmt(B.owedToUs)+'</b><small>not spendable</small></div><div class="mcard"><span>We owe (loans)</span><b>UGX '+fmt(B.weOwe)+'</b></div><div class="mcard"><span>Prepaid deposits</span><b>UGX '+fmt(B.prepaid)+'</b><small>'+vtPrepaidNote(B)+'</small></div></div></div>');
   if(vw('vwPlaces')){const P=PL(),pb=bal?vtPlaceBal():{},d=vtDefPlace();
     const cs=Object.values(VT.counts||{}).filter(c=>c&&c.status==='done'&&c.c2).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5);
     out.push('<div class="card"><h2>Where the cash is</h2>'+(P.length?P.map(([id,p])=>'<div class="prow"><b>'+esc(p.name)+(id===d?' <span class="badge">Default</span>':'')+'</b><span class="num">'+(bal?'UGX '+fmt(pb[id]||0):'')+'</span></div>').join(''):'<p class="mute">No places named yet.</p>')+
@@ -4371,6 +4380,7 @@ function vtFormHtml(){
   const liq=LIQ.map(a=>[a,ACCT[a]]),inp=(k,lbl,ph,extra)=>`<label class="v2lbl" for="vt_${k}">${lbl}</label><input id="vt_${k}" data-vtf-in="${k}" value="${esc(f[k]||'')}" placeholder="${esc(ph||'')}" autocomplete="off"${extra||''}>`;
   const amt=`<label class="v2lbl" for="vt_amt">Amount</label><div class="mi"><span>UGX</span><input id="vt_amt" data-vtf-in="amt" inputmode="numeric" autocomplete="off" value="${esc(f.amt||'')}"></div>`;
   let body='',title='';
+  if(f.type==='settle'){title='Settle a prepaid deposit';body='<p class="mute">Use this when the event is done and the deposit has been used up. It leaves Prepaid deposits and is recorded as spent. Cash does not change: that money already went out when the deposit was paid.</p>'+amt+'<p class="mute">Prepaid not yet settled: UGX '+fmt(vtBalances().b.prepaid)+'</p>'+inp('party','Paid to (optional)','e.g. MR Events')+inp('purpose','What was settled','e.g. Junior Prom, producer deposit used');}
   if(f.type==='deposit'){title='Record a deposit';body=amt+'<p class="v2lbl">Into</p>'+seg('to',liq)+`<label class="v2lbl" for="vt_ev">For which event? (optional)</label><select id="vt_ev" data-vtf-in="ev"><option value="">Not for a specific event</option>${events.filter(x=>!x.archived).map(x=>`<option value="${esc(x.id)}"${f.ev===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`+inp('party','From whom (payer or source)','e.g. Year 7 casual day collection')+inp('purpose','What it is for','e.g. Casual day money handed in')+inp('ref','Receipt or reference (optional)','');}
   if(f.type==='transfer'){title='Move money between accounts';body=amt+'<p class="v2lbl">From</p>'+seg('from',liq)+'<p class="v2lbl">To</p>'+seg('to',liq)+inp('purpose','Why','e.g. Cash banked')+inp('ref','Reference (optional)','');}
   if(f.type==='withdraw'){title=master||can('spend')?'Withdraw money':'Request a withdrawal (the master approves)';body=amt+'<p class="v2lbl">From</p>'+seg('from',liq)+inp('party','Paid to','e.g. DJ Mike')+inp('contact','Their contact (optional)','')+inp('purpose','What it is for','e.g. Sound system hire')+inp('ref','Receipt or reference (optional)','');}
@@ -4389,7 +4399,7 @@ function vtFormHtml(){
 }
 function vtVerb(f,n){
   const master=level==='master';
-  return {move:`Move UGX ${fmt(n)} from ${((VT.places||{})[f.placeFrom]||{}).name||''} to ${((VT.places||{})[f.placeTo]||{}).name||''}`,deposit:`Record deposit of UGX ${fmt(n)} into ${ACCT[f.to]||''}`,transfer:`Move UGX ${fmt(n)} from ${ACCT[f.from]||''} to ${ACCT[f.to]||''}`,withdraw:master||can('spend')?`Withdraw UGX ${fmt(n)} from ${ACCT[f.from]||''}`:`Ask the master to approve UGX ${fmt(n)}`,loan:f.dir==='in'?`Record UGX ${fmt(n)} borrowed into ${ACCT[f.acct]||''}`:`Lend UGX ${fmt(n)} from ${ACCT[f.acct]||''}`,repay:`Record repayment of UGX ${fmt(n)}`}[f.type];
+  return {settle:`Settle UGX ${fmt(n)} of prepaid deposits`,move:`Move UGX ${fmt(n)} from ${((VT.places||{})[f.placeFrom]||{}).name||''} to ${((VT.places||{})[f.placeTo]||{}).name||''}`,deposit:`Record deposit of UGX ${fmt(n)} into ${ACCT[f.to]||''}`,transfer:`Move UGX ${fmt(n)} from ${ACCT[f.from]||''} to ${ACCT[f.to]||''}`,withdraw:master||can('spend')?`Withdraw UGX ${fmt(n)} from ${ACCT[f.from]||''}`:`Ask the master to approve UGX ${fmt(n)}`,loan:f.dir==='in'?`Record UGX ${fmt(n)} borrowed into ${ACCT[f.acct]||''}`:`Lend UGX ${fmt(n)} from ${ACCT[f.acct]||''}`,repay:`Record repayment of UGX ${fmt(n)}`}[f.type];
 }
 function vtLog(m,act,summary,scope){
   if(level==='master')return;
@@ -4406,6 +4416,12 @@ async function vtSave(){
     const pb=vtPlaceBal()[f.placeFrom]||0;if(amt>pb&&!confirm(VT.places[f.placeFrom].name+' only holds UGX '+fmt(pb)+' as far as the Vault knows. Record the move anyway?'))return say('');
     m['vault/entries/'+key()]={...base,kind:'move',from:'cash',to:'cash',placeFrom:f.placeFrom,placeTo:f.placeTo,purpose:wClean(f.purpose,200)||'Cash moved',...(wClean(f.handler,80)?{handler:wClean(f.handler,80)}:{})};
     vtLog(m,'Vault cash moved','UGX '+fmt(amt)+' '+VT.places[f.placeFrom].name+' → '+VT.places[f.placeTo].name,wClean(f.handler,80));}
+  else if(f.type==='settle'){if(!need('purpose','Say what was settled.'))return;if(level!=='master'||me.restricted)return say('Only the master can settle a prepaid deposit.');
+    if(amt>B.b.prepaid)return say('Only UGX '+fmt(B.b.prepaid)+' of prepaid deposit is left to settle.');
+    m['vault/entries/'+key()]={...base,kind:'settle',from:'prepaid',to:'expense',purpose:wClean(f.purpose,200),...(wClean(f.party,80)?{party:wClean(f.party,80)}:{})};
+    // loans tagged as part of the same deposit: offer to clear their tags too (the loan itself stays owed)
+    const tg=Object.keys(VT.prepaidTags||{}).filter(id=>!vtLoanReversed(id));
+    if(tg.length&&confirm('Also clear the prepaid tag on '+tg.map(id=>'UGX '+fmt(VT.prepaidTags[id].amt)+' ('+((VT.loans[id]||{}).party||'loan')+')').join(', ')+'?\n\nOK = the deposit for this is settled too. The loan stays in Owed to us.\nCancel = keep the tag.'))tg.forEach(id=>m['vault/prepaidTags/'+id]=null);}
   else if(f.type==='deposit'){if(!need('party','Say who the money came from (the payer or source).')||!need('purpose','Say what the deposit is for.'))return;
     m['vault/entries/'+key()]={...base,kind:'deposit',from:'income',to:f.to,purpose:wClean(f.purpose,200),...(f.ev&&events.some(x=>x.id===f.ev)?{evId:f.ev}:{}),...(wClean(f.party,80)?{party:wClean(f.party,80)}:{})};
     vtLog(m,'Vault deposit','UGX '+fmt(amt)+' into '+ACCT[f.to],wClean(f.party,80));}
@@ -4585,7 +4601,7 @@ function vtSnapshot(){
   const pend=Object.values(VT.requests).filter(r=>r&&(r.status==='pending'||r.status==='approved'));
   const lc=vtLastCount();
   ['mtn','airtel','bank'].forEach(a=>{const r=vtLastRecon(a);if(r)recons[a]={upTo:r[1].upTo,diff:r[1].stmt-r[1].ledger}});
-  const bal={};['cash','mtn','airtel','bank','receivable','payable','prepaid'].forEach(a=>bal[a]=B.b[a]||0);
+  const bal={};['cash','mtn','airtel','bank','receivable','payable','prepaid'].forEach(a=>bal[a]=B.b[a]||0);bal.prepaid=B.prepaid;
   return {date:today2(),bal,liquid:B.liquid,committed:B.committed,spendable:B.spendable,pending:{n:pend.length,amt:pend.reduce((t,r)=>t+(Number(r.amt)||0),0)},missing:vtMissing().length,
     ...(Object.keys(loans).length?{loans}:{}),...(lc?{count:{date:lc[1].date,counted:lc[1].c2.total,expected:lc[1].expected}}:{}),...(Object.keys(recons).length?{recons}:{})};
 }
@@ -4707,7 +4723,7 @@ $('vaultBox').addEventListener('change',e=>{const t=e.target;if(vtChk&&t.dataset
 // (29 Nov) are numbered by the master's device, oldest first, after the numbers already given (owner, 5 Dec).
 const RC={of:{},loaded:false};
 const RCPT_START=Date.parse('2026-11-29T00:00:00+03:00');
-const RC_TYPE={move:'Cash move record',pay:'Receipt',rev:'Reversal note',deposit:'Deposit record',withdrawal:'Withdrawal record',transfer:'Transfer record',loan_out:'Loan note',loan_in:'Loan note',repay_in:'Loan repayment',repay_out:'Loan repayment',reversal:'Reversal note'};
+const RC_TYPE={move:'Cash move record',pay:'Receipt',rev:'Reversal note',deposit:'Deposit record',withdrawal:'Withdrawal record',transfer:'Transfer record',loan_out:'Loan note',loan_in:'Loan note',repay_in:'Loan repayment',repay_out:'Loan repayment',reversal:'Reversal note',settle:'Settlement record'};
 const rcKey=src=>src.split('/').join('~');
 const rcOf=(scope,src)=>{const x=((RC.of[scope]||{})[rcKey(src)]);return x&&x.rid?x:null};
 function bindReceipts(){
@@ -6085,7 +6101,7 @@ const PERMS_VIEW=[
 const vw=k=>level==='rep'&&GR.mine[k]===true,vwVault=()=>['vwBal','vwLoans','vwPlaces','vwReq'].some(vw);
 const VWB=new Set(),VWL={charges:{},payments:{},reversed:{},voided:{},roster:{},aliases:{}};
 function vwBind(){const once=(p,fn)=>{if(VWB.has(p))return;VWB.add(p);bind(p,fn)},vd=()=>{if(curPage==='vault')drawVault()},ld=()=>{if(curPage==='ledger')drawLedger()};
-  if(vw('vwBal')){['entries','reversed','unknown','recons','receipts','handovers'].forEach(k=>once('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;vd()}));
+  if(vw('vwBal')){['entries','reversed','unknown','recons','receipts','handovers','prepaidTags'].forEach(k=>once('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;vd()}));
     once('receipts/byScope/vault',v=>{RC.of.vault=v||{};vd()})}
   if(vw('vwLoans'))once('vault/loans',v=>{VT.loans=v||{};VT.loaded=true;vd()});
   if(vw('vwPlaces')){once('vault/places',v=>{VT.places=v||{};vd()});once('vault/placeDefault',v=>{VT.placeDefault=typeof v==='string'?v:'';vd()});once('vault/counts',v=>{VT.counts=v||{};vd()})}
