@@ -683,6 +683,7 @@ body.shell #chatWrap{pointer-events:none}body.shell #chatPanel{pointer-events:au
 .hm-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .hm-row span{display:flex;align-items:center;gap:8px;color:var(--mute);min-width:0}.hm-row b{font-variant-numeric:tabular-nums;text-align:right}.hm-row small{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
 .hm-row .sw{width:10px;height:10px;border-radius:3px;flex:none}.hm-row.warn b{color:var(--fu)}.hm-sub{font-size:13px}
+.hm-coll-h{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12px;font-weight:600;color:var(--mute)}.coll-line{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;margin:0 0 8px}
 .hm-h{margin:6px 0 -4px;font-size:18px}
 .hm-evs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:stretch}.hm-evs .card{margin:0;display:flex;flex-direction:column}.hm-evs .card>.acts{margin-top:auto;padding-top:12px}
 .hm-evt{margin:0}.hm-dl{margin:2px 0 0;font-size:13px}
@@ -3051,7 +3052,7 @@ function drawHomeNow(){
       const parts=LIQ.filter(k=>VB.b[k]>0),tot=parts.reduce((s,k)=>s+VB.b[k],0);
       side+=`<div class="card hm-where"><h2>Where the money is</h2>${parts.length?`<div class="hm-stack" role="img" aria-label="${esc(parts.map(k=>ACCT[k]+' UGX '+fmt(VB.b[k])).join(', '))}">${parts.map(k=>`<i class="ac-${k}" style="flex:${VB.b[k]}"></i>`).join('')}</div>`:''}
         ${LIQ.map(k=>`<div class="hm-row"><span><i class="sw ac-${k}"></i>${ACCT[k]}${tot&&VB.b[k]>0?` <small>${Math.round(VB.b[k]/tot*100)}%</small>`:''}</span><b>UGX ${fmt(VB.b[k])}</b></div>`).join('')}
-        <div class="hm-row hm-sub"><span>Owed to us (loans)</span><b>UGX ${fmt(VB.owedToUs)}</b></div><div class="hm-row hm-sub"><span>Prepaid deposits</span><b>UGX ${fmt(VB.prepaid)}</b></div></div>`;
+        ${collHtml(VB.b.cash)}<div class="hm-row hm-sub"><span>Owed to us (loans)</span><b>UGX ${fmt(VB.owedToUs)}</b></div><div class="hm-row hm-sub"><span>Prepaid deposits</span><b>UGX ${fmt(VB.prepaid)}</b></div></div>`;
       const pend=Object.values(VT.requests).filter(r=>r&&(r.status==='pending'||r.status==='approved')),miss=vtMissing().length,lc=vtLastCount(),mt=['mtn','airtel','bank'].filter(k=>vtLastRecon(k)).length;
       side+=`<div class="card hm-checks"><h2>Vault checks</h2>
         <div class="hm-row"><span>Withdrawals waiting</span><b>${pend.length?pend.length+' · UGX '+fmt(pend.reduce((s,r)=>s+(Number(r.amt)||0),0)):'None'}</b></div>
@@ -3864,7 +3865,7 @@ function v2SectionsHtml(e){
 // ── G3 Vault: where the treasury's money actually sits ──
 // Every movement is one write-once entry moving an amount FROM one account TO another, so the journal always
 // balances. Balances are worked out here and never stored. The database rules decide who may post what.
-const VT={entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},places:{},unknown:{},prepaidTags:{},placeDefault:'',pin:null,loaded:false};
+const VT={entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},places:{},unknown:{},prepaidTags:{},tags:{},placeDefault:'',pin:null,loaded:false};
 const ACCT={cash:'Cash on hand',mtn:'MTN MoMo',airtel:'Airtel Money',bank:'Bank',receivable:'Owed to us (loans)',payable:'We owe (loans)',prepaid:'Prepaid deposits',income:'Money in',expense:'Money out',opening:'Opening balances'};
 const LIQ=['cash','mtn','airtel','bank'];
 const VKIND={move:'Cash moved',opening:'Opening balance',deposit:'Deposit',transfer:'Transfer',withdrawal:'Withdrawal',loan_out:'Loan paid out',repay_in:'Loan repayment received',loan_in:'Loan received',repay_out:'Loan repaid',reversal:'Reversal',settle:'Prepaid deposit settled'};
@@ -3879,10 +3880,10 @@ function bindVault(){
   bind('vault/countAsk',v=>{VT.countAsk=v||null;try{rmBell()}catch(x){}if(curPage==='vault')drawVault()});
   if(!isStaffAdmin())return;
   bind('vault/placeDefault',v=>{VT.placeDefault=typeof v==='string'?v:'';if(curPage==='vault')drawVault()});
-  ['entries','requests','loans','reversed','counts','recons','receipts','handovers','places','unknown','prepaidTags'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(k==='entries')rcSweepSoon();if(k==='counts')try{rmBell()}catch(x){}if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
+  ['entries','requests','loans','reversed','counts','recons','receipts','handovers','places','unknown','prepaidTags','tags'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(k==='entries')rcSweepSoon();if(k==='counts')try{rmBell()}catch(x){}if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
   bind('vault/pin',v=>{VT.pin=v||null;if(curPage==='vault')drawVault()});
 }
-function resetVault(){vtSinceBase=null;EV.meta={};EV.cache={};VT.countAsk=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},places:{},unknown:{},prepaidTags:{},placeDefault:'',pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
+function resetVault(){vtSinceBase=null;EV.meta={};EV.cache={};VT.countAsk=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},places:{},unknown:{},prepaidTags:{},tags:{},placeDefault:'',pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
 // Student payments recorded on Collect (from when this started) count in the Vault straight away as money
 // "with collectors" — counted, not yet spendable — until the treasury records it as received from that person.
 const COLLECT_FROM=1796317500000; // 2026-12-03T17:05:00.000Z — earlier payments were deposited by hand
@@ -4034,6 +4035,63 @@ const vaultReady=()=>VT.loaded&&Object.keys(VT.entries).length>0;
 const vtLoanReversed=id=>Object.entries(VT.entries).some(([k,e])=>e&&e.loanId===id&&e.kind==='loan_out'&&VT.reversed[k]);
 const vtTagged=()=>Object.entries(VT.prepaidTags||{}).reduce((t,[id,x])=>t+(x&&!vtLoanReversed(id)?Number(x.amt)||0:0),0);
 const vtPrepaidNote=B=>B.tagged?'includes UGX '+fmt(B.tagged)+' also shown under loans':'already paid out';
+// ---- collections: which event's money is where (display only; no entry or total changes) ----
+const collName=id=>{const x=events.find(e=>e.id===id);return x?x.name:'Another collection'};
+// who an entry's money belongs to: {eventId: amount}. The master's tag wins; otherwise reversals follow their entry,
+// loan repayments follow their loan, and deposits follow "For which event?" or their unknown-buyer slots.
+function collSrc(k,e,seen){
+  if(!e)return {};const amt=Number(e.amt)||0,t=(VT.tags||{})[k];seen=seen||{};if(seen[k])return {};seen[k]=1;
+  let o={};
+  if(t&&t.split)o={...t.split};
+  else if(e.kind==='reversal')o=collSrc(e.reverses,VT.entries[e.reverses],seen);
+  else if(e.kind==='repay_in'||e.kind==='repay_out'){const L=Object.entries(VT.entries).find(([id,x])=>x&&x.loanId===e.loanId&&x.kind===(e.kind==='repay_in'?'loan_out':'loan_in')&&!VT.reversed[id]);
+    if(L){const s=collSrc(L[0],L[1],seen),f=amt/(Number(L[1].amt)||amt);Object.entries(s).forEach(([ev,a])=>o[ev]=Math.round(a*f))}}
+  else if(e.kind==='deposit'){if(e.evId)o={[e.evId]:amt};else Object.values((VT.unknown||{})[k]||{}).forEach(s=>{if(s&&s.ev)o[s.ev]=(o[s.ev]||0)+(Number(s.amt)||0)})}
+  let left=amt;const out={};Object.entries(o).forEach(([ev,a])=>{const v=Math.min(left,Number(a)||0);if(v>0){out[ev]=v;left-=v}});return out;
+}
+// Cash on hand split by collection. "Not assigned" is whatever is left, so the lines always add up to the total.
+function collCash(cash){const by={};Object.entries(VT.entries).forEach(([k,e])=>{if(!e)return;const sign=(e.to==='cash')-(e.from==='cash');if(!sign)return;
+    Object.entries(collSrc(k,e)).forEach(([ev,a])=>by[ev]=(by[ev]||0)+sign*a)});
+  const rows=Object.entries(by).filter(([,v])=>v).sort((a,b)=>b[1]-a[1]);return {rows,rest:cash-rows.reduce((t,[,v])=>t+v,0)}}
+// "A owes B": money that came from B paid an expense tagged for A. A lent amount that was repaid no longer counts.
+function collOwes(){const o={};Object.entries(VT.tags||{}).forEach(([k,t])=>{const e=VT.entries[k];if(!e||!t||!t.for||VT.reversed[k])return;
+    let f=1;if(e.kind==='loan_out'&&e.loanId){const l=vtLoanStatus(e.loanId);if(l&&l.principal)f=l.left/l.principal}
+    Object.entries(collSrc(k,e)).forEach(([ev,a])=>{const v=Math.round(a*f);if(ev===t.for||!v)return;const rev=ev>t.for,key=rev?t.for+'|'+ev:ev+'|'+t.for;o[key]=(o[key]||0)+(rev?-v:v)})});
+  // key "x|y": positive means y owes x
+  return Object.entries(o).filter(([,v])=>v).map(([key,v])=>{const [x,y]=key.split('|');return v>0?{who:y,to:x,amt:v}:{who:x,to:y,amt:-v}})}
+function collHtml(cash){const c=collCash(cash),ow=collOwes();if(!c.rows.length&&!ow.length)return level==='master'?'<p class="mute" style="font-size:13px;margin:8px 0 0">To split Cash on hand by collection, open the Vault ledger and press “Collection” on each entry.</p>':'';
+  const row=(n,v)=>'<div class="hm-row hm-sub"><span>'+n+'</span><b>'+(v<0?'−':'')+'UGX '+fmt(Math.abs(v))+'</b></div>';
+  return '<div class="hm-coll"><p class="hm-coll-h">Cash on hand by collection</p>'+c.rows.map(([ev,v])=>row(esc(collName(ev)),v)).join('')+(c.rest?row('Not assigned',c.rest):'')+
+    ow.map(x=>'<div class="hm-row hm-sub warn"><span>'+esc(collName(x.who))+' owes '+esc(collName(x.to))+'</span><b>UGX '+fmt(x.amt)+'</b></div>').join('')+'</div>'}
+// ---- the master's tag box for one Vault entry ----
+const collTaggable=(k,e)=>level==='master'&&!me.restricted&&e&&e.kind!=='reversal'&&e.kind!=='move'&&e.kind!=='settle';
+function collTagBox(k){const e=VT.entries[k];if(!collTaggable(k,e))return;document.getElementById('collBox')?.remove();
+  const amt=Number(e.amt)||0,t=(VT.tags||{})[k]||{},spends=e.kind==='withdrawal'||e.kind==='loan_out'||e.to==='prepaid';
+  const evs=events.slice().sort((a,b)=>(a.archived?1:0)-(b.archived?1:0));
+  const opts=sel=>'<option value="">Choose a collection…</option>'+evs.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===sel?' selected':'')+'>'+esc(x.name)+(x.archived?' (archived)':'')+'</option>').join('');
+  const line=(ev,a)=>'<div class="coll-line"><select class="v2in" data-coll-ev aria-label="Collection">'+opts(ev)+'</select><input class="v2in" data-coll-amt inputmode="numeric" aria-label="Amount" value="'+(a?fmt(a):'')+'"></div>';
+  const cur=Object.entries(collSrc(k,e));
+  const ov=document.createElement('div');ov.id='collBox';ov.className='dlr-ov';
+  ov.innerHTML='<div class="dlr-box" role="dialog" aria-modal="true"><h3>Collection</h3><p class="mute">'+esc((VKIND[e.kind]||e.kind)+' · UGX '+fmt(amt)+' · '+e.purpose)+'<br>This only labels the money. No amount or total changes.</p>'+
+    '<label class="v2lbl">'+(e.to==='cash'?'Whose money came in':'Whose money was used')+'</label><div data-coll-lines>'+(cur.length?cur.map(([ev,a])=>line(ev,a)).join(''):line('',amt))+'</div>'+
+    '<button class="btn ghost" type="button" data-coll="add">Split between another collection</button>'+
+    (spends?'<label class="v2lbl">Which collection\'s expense did it pay?</label><select class="v2in" data-coll-for>'+opts(t.for||'')+'</select>':'')+
+    '<p class="err" role="status"></p><div class="acts"><button class="btn" type="button" data-coll="save">Save</button>'+((VT.tags||{})[k]?'<button class="btn ghost" type="button" data-coll="clear">Remove tag</button>':'')+'<button class="btn ghost" type="button" data-coll="close">Cancel</button></div></div>';
+  document.body.append(ov);
+  ov.addEventListener('click',async x=>{if(x.target===ov){ov.remove();return}const b=x.target.closest('[data-coll]');if(!b)return;const act=b.dataset.coll,say=m=>ov.querySelector('.err').textContent=m;
+    if(act==='close'){ov.remove();return}
+    if(act==='add'){ov.querySelector('[data-coll-lines]').insertAdjacentHTML('beforeend',line('',0));return}
+    let val=null;
+    if(act==='save'){const split={};let sum=0;
+      for(const l of ov.querySelectorAll('.coll-line')){const ev=l.querySelector('[data-coll-ev]').value,raw=l.querySelector('[data-coll-amt]').value.trim();if(!ev)continue;
+        const v=v2Ugx(raw);if(v.err||!v.n)return say('Type an amount for each collection.');split[ev]=(split[ev]||0)+v.n;sum+=v.n}
+      if(sum>amt)return say('The amounts add up to more than UGX '+fmt(amt)+'.');
+      const fr=ov.querySelector('[data-coll-for]'),f=fr?fr.value:'';
+      if(!sum&&!f)return say('Choose a collection first.');
+      val={...(sum?{split}:{}),...(f?{for:f}:{}),by:me.id,at:serverTimestamp()}}
+    b.disabled=true;try{await set(ref(db,'vault/tags/'+k),val);ov.remove()}catch(err){b.disabled=false;say(/PERMISSION/i.test(String(err.message))?'Publish the latest Firebase rules first.':err.message)}});
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-colltag]');if(b)collTagBox(b.dataset.colltag)});
 function vtLoanStatus(id){
   const l=VT.loans[id];if(!l)return null;
   const repaid=Object.values(VT.entries).filter(e=>e&&e.loanId===id&&(e.kind==='repay_in'||e.kind==='repay_out')).reduce((t,e)=>t+(Number(e.amt)||0),0);
@@ -4347,7 +4405,7 @@ const VTL={f:'all',open:{}};
 const VTL_F={all:'All',in:'Money in',out:'Money out',move:'Moves & transfers',loan:'Loans',rev:'Reversals'};
 function vtLedgerKind(k,e){const i=LIQ.includes(e.to)&&!LIQ.includes(e.from),o=LIQ.includes(e.from)&&!LIQ.includes(e.to);
   return {all:true,in:i&&e.kind!=='reversal',out:o&&e.kind!=='reversal',move:e.kind==='move'||e.kind==='transfer',loan:/^(loan|repay)/.test(e.kind),rev:e.kind==='reversal'||!!VT.reversed[k]}}
-function vtEntHtml(k,e,tk){const rv=VT.reversed[k],who=id=>{const t=team.find(x=>x.id===id);return t?t.name:'Someone'};return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(vtSide(e,'from'))} → ${esc(vtSide(e,'to'))} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${e.handler?' · '+(e.kind==='move'?'carried by ':'paid by ')+esc(e.handler):''}${VT.unknown&&VT.unknown[k]?' · '+Object.keys(VT.unknown[k]).length+' unknown buyer'+(Object.keys(VT.unknown[k]).length===1?'':'s'):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${(()=>{const x=rcOf('vault','vault/entries/'+k);return x?`<button class="btn ghost rc-btn" type="button" data-rcpt="vault/entries/${esc(k)}">${esc(x.rid)}</button>`:''})()}${(()=>{const n=evKeysFor(k).reduce((t,x)=>t+evCount(x),0);return n||!rv?`<button class="btn ghost ev-btn" type="button" data-evopen="${esc(k)}" data-evtitle="${esc((VKIND[e.kind]||e.kind)+' · UGX '+fmt(e.amt)+' · '+e.date)}">${n?'Photos ('+n+')':'+ Photo'}</button>`:''})()}${can('vaultReverse')&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}
+function vtEntHtml(k,e,tk){const rv=VT.reversed[k],who=id=>{const t=team.find(x=>x.id===id);return t?t.name:'Someone'};return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(vtSide(e,'from'))} → ${esc(vtSide(e,'to'))} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${e.handler?' · '+(e.kind==='move'?'carried by ':'paid by ')+esc(e.handler):''}${VT.unknown&&VT.unknown[k]?' · '+Object.keys(VT.unknown[k]).length+' unknown buyer'+(Object.keys(VT.unknown[k]).length===1?'':'s'):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small>${(()=>{const s=Object.entries(collSrc(k,e)),f=((VT.tags||{})[k]||{}).for;return s.length||f?'<small>'+(s.length?'Collection: '+s.map(([ev,a])=>esc(collName(ev))+(s.length>1||a!==Number(e.amt)?' '+fmt(a):'')).join(', '):'')+(f?(s.length?' · ':'')+'for '+esc(collName(f)):'')+'</small>':''})()}</div>${collTaggable(k,e)?`<button class="btn ghost" type="button" data-colltag="${esc(k)}">Collection</button>`:''}${(()=>{const x=rcOf('vault','vault/entries/'+k);return x?`<button class="btn ghost rc-btn" type="button" data-rcpt="vault/entries/${esc(k)}">${esc(x.rid)}</button>`:''})()}${(()=>{const n=evKeysFor(k).reduce((t,x)=>t+evCount(x),0);return n||!rv?`<button class="btn ghost ev-btn" type="button" data-evopen="${esc(k)}" data-evtitle="${esc((VKIND[e.kind]||e.kind)+' · UGX '+fmt(e.amt)+' · '+e.date)}">${n?'Photos ('+n+')':'+ Photo'}</button>`:''})()}${can('vaultReverse')&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}
 function vtLedgerHtml(ent,tk){
   const list=ent.filter(([k,e])=>vtLedgerKind(k,e)[VTL.f]),per=25,pages=Math.max(1,Math.ceil(list.length/per));if(vtPage>pages-1)vtPage=pages-1;
   const pg=list.slice(vtPage*per,vtPage*per+per),G=new Map();pg.forEach(([k,e])=>{const d=e.date||'';if(!G.has(d))G.set(d,[]);G.get(d).push([k,e])});
@@ -4452,6 +4510,9 @@ async function vtSave(){
   {const ph=f.photos||[],tk=Object.keys(m).filter(x=>/^vault\/(entries|requests)\/[^/]+$/.test(x)).map(x=>x.split('/')[2]).pop();if(ph.length&&tk)evWrites(m,tk,ph,0)}
   try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}
   vtForm=null;drawVault('force');const n=$('vtMsg');if(n){n.className='err ok';n.textContent=master||can('spend')||f.type!=='withdraw'?'Saved.':'Request sent. The master will see it in the Vault.'}
+  if(['withdraw','loan','transfer','deposit'].includes(f.type)){const k=Object.keys(m).filter(x=>x.startsWith('vault/entries/'))[0];if(k){const id=k.split('/')[2],en={...m[k]};
+    // wait for the entry to arrive; skip when it already has a collection (event chosen on a deposit)
+    setTimeout(()=>{if(VT.entries[id]&&collTaggable(id,VT.entries[id])&&!en.evId&&!Object.keys(collSrc(id,VT.entries[id])).length)collTagBox(id)},500)}}
   const eids=Object.keys(m).filter(k=>k.startsWith('vault/entries/')).map(k=>k.split('/')[2]),en=eids.length?m['vault/entries/'+eids[eids.length-1]]:null;
   if(en)toast({msg:(VKIND[en.kind]||'Entry')+' saved · UGX '+fmt(en.amt),sub:can('vaultReverse')?'Reversing adds a linked reversal; the entry stays in the ledger.':'',kind:'ok',dur:10000,action:can('vaultReverse')&&eids.length===1?{label:'Reverse',fn:()=>vtReverse(eids[0],true)}:null});
   else toast({msg:'Withdrawal request sent',sub:'The master will see it in the Vault.',kind:'ok'});
