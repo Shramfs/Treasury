@@ -848,6 +848,8 @@ body.boot-anim #pgHome .card{animation:none}
 .ap-card{margin-bottom:16px}.ap-card h2 .badge{vertical-align:middle}.ap-scope span{display:block}.ap-scope{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:8px 0}.ap-scope small{color:var(--mute)}.ap-body p{margin:0 0 8px}
 .ap-cfg-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,200px);gap:8px 12px;align-items:center;margin-top:10px}.ap-cfg-g label{margin:0;font-size:14px}
 @media(max-width:560px){.ap-cfg-g{grid-template-columns:minmax(0,1fr)}}
+/* the reminders card is a narrow side column even on wide screens: labels sit above their fields */
+.rm-card .ap-cfg-g{grid-template-columns:minmax(0,1fr);gap:6px}.rm-card .ap-cfg-g label{margin-top:6px}.rm-card .ap-cfg-g input,.rm-card .ap-cfg-g select{width:100%;min-width:0;margin:0}
 .pub-prev{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0}.pub-prev table{width:100%;border-collapse:collapse;font-size:13px}.pub-prev th,.pub-prev td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.pub-prev .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ap-hist{margin-top:10px}.ap-hist summary{cursor:pointer;color:var(--mute)}.now.ap{background:var(--accentsoft);color:var(--ink)}
 .rc-link{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}.rc-btn{font-variant-numeric:tabular-nums;font-size:13px}
