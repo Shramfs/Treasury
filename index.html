@@ -4350,7 +4350,7 @@ function vtAcctAt(a,upTo){let s=0;for(const e of Object.values(VT.entries)){if(!
 const vtRefOf=(k,e)=>e.ref||(VT.receipts[k]&&VT.receipts[k].ref)||'';
 function vtTicked(){const t={};Object.values(VT.recons).forEach(r=>{if(r&&r.ticked)Object.keys(r.ticked).forEach(k=>t[k]=1)});return t}
 // money that moved without a receipt or reference (opening figures, reversals and reversed mistakes don't need one)
-function vtMissing(){return Object.entries(VT.entries).filter(([k,e])=>e&&e.kind!=='opening'&&e.kind!=='reversal'&&e.kind!=='move'&&!VT.reversed[k]&&!vtRefOf(k,e)).sort((a,b)=>(b[1].at||0)-(a[1].at||0))}
+function vtMissing(){return Object.entries(VT.entries).filter(([k,e])=>e&&e.kind!=='opening'&&e.kind!=='reversal'&&e.kind!=='move'&&!VT.reversed[k]&&!vtRefOf(k,e)&&!rcOf('vault','vault/entries/'+k)).sort((a,b)=>(b[1].at||0)-(a[1].at||0))}
 const vtOpenCount=()=>Object.entries(VT.counts).find(([,c])=>c&&c.status==='open');
 const vtLastCount=()=>Object.entries(VT.counts).filter(([,c])=>c&&c.status==='done').sort((a,b)=>(b[1].doneAt||0)-(a[1].doneAt||0))[0];
 const vtLastRecon=a=>Object.entries(VT.recons).filter(([,r])=>r&&r.acct===a).sort((x,y)=>x[1].upTo===y[1].upTo?(y[1].at||0)-(x[1].at||0):(y[1].upTo>x[1].upTo?1:-1))[0];
@@ -4547,7 +4547,7 @@ $('vaultBox').addEventListener('change',e=>{const t=e.target;if(vtChk&&t.dataset
 // are not given made-up numbers.
 const RC={of:{},loaded:false};
 const RCPT_START=Date.parse('2026-11-29T00:00:00+03:00');
-const RC_TYPE={pay:'Receipt',rev:'Reversal note',deposit:'Deposit record',withdrawal:'Withdrawal record',transfer:'Transfer record',loan_out:'Loan note',loan_in:'Loan note',repay_in:'Loan repayment',repay_out:'Loan repayment',reversal:'Reversal note'};
+const RC_TYPE={move:'Cash move record',pay:'Receipt',rev:'Reversal note',deposit:'Deposit record',withdrawal:'Withdrawal record',transfer:'Transfer record',loan_out:'Loan note',loan_in:'Loan note',repay_in:'Loan repayment',repay_out:'Loan repayment',reversal:'Reversal note'};
 const rcKey=src=>src.split('/').join('~');
 const rcOf=(scope,src)=>{const x=((RC.of[scope]||{})[rcKey(src)]);return x&&x.rid?x:null};
 function bindReceipts(){
@@ -4557,13 +4557,16 @@ function bindReceipts(){
 function resetReceipts(){RC.of={};RC.loaded=false;clearTimeout(rcT);rcBusy=false}
 let rcT=0,rcBusy=false;
 function rcSweepSoon(){clearTimeout(rcT);rcT=setTimeout(rcSweep,1500)}
-// money entries this person recorded that have no receipt yet
+setInterval(()=>{try{if(me&&me.id&&RC.loaded&&document.visibilityState==='visible')rcSweepSoon()}catch(e){}},60000);
+// money entries with no receipt number yet: your own straight away; a master/admin also numbers other people's
+// after 2 minutes (in case the recorder's phone closed the app). The database refuses a second number for the same entry.
+const RC_GRACE=120000,rcMine=x=>x.by===me.id||(isStaffAdmin()&&!me.restricted&&Date.now()-Number(x.at)>RC_GRACE);
 function rcPending(){
   const out=[];if(!me.id||!RC.loaded)return out;
   (level==='rep'?[me.cls]:CLASSES).forEach(c=>{const P=LG.payments[c]||{};Object.entries(P).forEach(([sid,o])=>Object.entries(o||{}).forEach(([pid,x])=>{
-    if(!x||x.by!==me.id||!(Number(x.at)>=RCPT_START)||(x.kind!=='pay'&&x.kind!=='rev'))return;const src='ledger/payments/'+c+'/'+sid+'/'+pid;
+    if(!x||!rcMine(x)||!(Number(x.at)>=RCPT_START)||(x.kind!=='pay'&&x.kind!=='rev'))return;const src='ledger/payments/'+c+'/'+sid+'/'+pid;
     if(!rcOf(c,src))out.push({src,scope:c,type:RC_TYPE[x.kind],amt:Number(x.amt)||0,at:Number(x.at)})}))});
-  if(isStaffAdmin()&&VT.loaded)Object.entries(VT.entries).forEach(([k,e])=>{if(!e||e.by!==me.id||e.kind==='opening'||!(Number(e.at)>=RCPT_START))return;const src='vault/entries/'+k;
+  if(isStaffAdmin()&&VT.loaded)Object.entries(VT.entries).forEach(([k,e])=>{if(!e||!rcMine(e)||e.kind==='opening'||!(Number(e.at)>=RCPT_START))return;const src='vault/entries/'+k;
     if(!rcOf('vault',src))out.push({src,scope:'vault',type:RC_TYPE[e.kind]||'Record',amt:Number(e.amt)||0,at:Number(e.at)})});
   return out.sort((a,b)=>a.at-b.at);
 }
