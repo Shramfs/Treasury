@@ -1088,6 +1088,28 @@ body.side-mini .ks-side kbd{display:none}
 .ev-img{width:100%;max-height:260px;object-fit:contain;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:zoom-in}
 .ev-img.big{max-height:none;cursor:zoom-out}
 .ev-drag{outline:2px dashed var(--bright);outline-offset:4px;border-radius:12px;background:var(--accentsoft)}
+.mcard.neg b{color:var(--bad)}
+.ev-gone{grid-column:1/-1;display:grid;gap:4px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.v2grp{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
+.v2grp>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none}
+.v2grp>summary::-webkit-details-marker{display:none}
+.v2grp>summary>span:first-child{display:grid;gap:2px}
+.v2grp>summary>span:first-child::before{content:"";}
+.v2grp>summary b::before{content:"▸";display:inline-block;margin-right:8px;transition:transform .15s}
+.v2grp[open]>summary b::before{transform:rotate(90deg)}
+.v2grp>summary small{color:var(--mute)}
+.v2grp[open]>summary{border-bottom:1px solid var(--line)}
+.v2grp>.v2row{margin:0 8px}
+.v2grp>.v2row:last-child{margin-bottom:8px}
+.vt-choose{display:grid;gap:8px;margin:12px 0}
+.neg-t{color:var(--bad)}
+.slot-ed{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.slot-ed>summary{cursor:pointer;font-weight:600}
+.slot-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.slot-add{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;align-items:end;margin-top:8px}
+.slot-add label{display:grid;gap:4px;font-size:13px}
+.vt-slotdep{margin-top:10px}
+.now.dep{margin-bottom:10px}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -1321,6 +1343,7 @@ setTimeout(function(){var s=document.getElementById('splash'),t=document.getElem
       <p class="mute" style="margin:6px 0 0">Add, rename, waive, mark not participating, or remove a student directly in their class list below — open a class, edit their amount or name inline, and it saves straight away.</p>
       <label class="show"><input type="checkbox" id="onlyMiss"> Show only students not fully recorded</label>
       <p class="err" id="cmsg" role="status"></p>
+      <div class="acts" style="margin:8px 0"><button class="btn ghost" type="button" data-clsgrp="open">Expand all</button><button class="btn ghost" type="button" data-clsgrp="close">Collapse all</button></div>
       <div id="cls"></div>
       <div class="wsec">
         <h2>Waived students</h2>
@@ -3163,6 +3186,24 @@ function v2Ugx(raw){const s=String(raw||'').replace(/[\s,]/g,'');if(!s)return {e
 
 // ---- Collect screen ----
 let v2Open=null,v2Filter='all',v2Q='',v2Pending=false;
+// which class groups are open: st[class]=true/false once the user chooses; reset when the event, filter or search changes
+const V2C={key:'',st:{}};
+function v2Groups(e,list,rowHtml){
+  const key=e.id+'|'+v2Filter+'|'+v2Q.trim().toLowerCase();if(V2C.key!==key){V2C.key=key;V2C.st={}}
+  const forced=v2Filter!=='all'||!!v2Q.trim(),G=new Map();
+  list.forEach(x=>{if(!G.has(x.c))G.set(x.c,[]);G.get(x.c).push(x)});
+  if(!G.size)return '';
+  const many=G.size>1;
+  return (many?'<div class="acts lg-tools" style="margin:8px 0"><button class="btn ghost" type="button" data-v2grp="open">Expand all</button><button class="btn ghost" type="button" data-v2grp="close">Collapse all</button></div>':'')+
+    [...G].map(([c,xs])=>{
+      const open=!many||(c in V2C.st?V2C.st[c]:forced)||xs.some(x=>x.sid&&x.sid===v2Open);
+      const fu=xs.filter(x=>!x.noid&&x.st.k==='fu').length,full=xs.filter(x=>!x.noid&&x.st.k==='full').length,paid=xs.reduce((t,x)=>t+(x.s?x.s.paid:0),0);
+      return '<details class="v2grp" data-c="'+esc(c)+'"'+(open?' open':'')+'><summary><span><b>'+esc(c)+'</b><small>'+xs.length+' student'+(xs.length===1?'':'s')+' · '+full+' fully recorded'+(fu?' · '+fu+' follow-up':'')+'</small></span><span class="num">UGX '+fmt(paid)+'</span></summary>'+xs.map(rowHtml).join('')+'</details>'}).join('');
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-clsgrp]');if(!b)return;e.preventDefault();const on=b.dataset.clsgrp==='open';document.querySelectorAll('#cls>details').forEach(d=>d.open=on)});
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.v2grp'))return;V2C.st[d.dataset.c]=d.open},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-v2grp]');if(!b)return;e.preventDefault();const on=b.dataset.v2grp==='open';
+  document.querySelectorAll('#v2list details.v2grp').forEach(d=>{V2C.st[d.dataset.c]=on;d.open=on})});
 const v2Draft={sid:'',pick:'',custom:'',qty:1,received:'',method:'cash',ref:''};
 function v2ResetDraft(sid){Object.assign(v2Draft,{sid,pick:'',custom:'',qty:1,received:'',method:'cash',ref:''})}
 const V2_FILTERS={all:'Everyone',none:'Not yet recorded',part:'Partially recorded',full:'Fully recorded',fu:'Follow-up',np:'Not participating'};
@@ -3182,7 +3223,7 @@ function drawV2(e,force){
   const rows=v2Roster(e).map(x=>{if(!x.sid)return {...x,noid:true};const s=v2Stu(e,x.c,x.sid);return {...x,s,st:v2State(e,s)}});
   const counted=rows.filter(x=>!x.noid&&x.st.k!=='np'),full=counted.filter(x=>x.st.k==='full').length,fu=counted.filter(x=>x.st.k==='fu');
   const tot=rows.reduce((t,x)=>t+(x.s?x.s.paid:0),0);
-  const head=`<div class="v2head"><span class="badge">${esc(stageTxt)}</span>${p?`<span class="mute">${esc(v2PriceSummary(p,e))}</span>`:''}</div>`+
+  const head=(DEP&&DEP.ev===e.id?`<div class="now dep" role="status">Naming an unknown buyer: <b>UGX ${fmt(DEP.amt)}</b> from ${esc(DEP.party)}. Open the student who paid and press <b>Save payment</b> — the amount is fixed and it is not added to the Vault again. <button class="btn ghost" type="button" data-depx>Cancel</button></div>`:'')+`<div class="v2head"><span class="badge">${esc(stageTxt)}</span>${p?`<span class="mute">${esc(v2PriceSummary(p,e))}</span>`:''}</div>`+
     (dl?`<p class="mute" style="margin:6px 0 0">${esc(dl.label)}</p>`:'<p class="mute" style="margin:6px 0 0">No payment deadline set, so nobody is marked for follow-up.</p>')+
     `<div class="cards4" style="margin:12px 0"><div class="mcard"><span>Recorded</span><b>UGX ${fmt(tot)}</b><small>${e.target?'of UGX '+fmt(e.target)+' target':'no target set'}</small></div><div class="mcard"><span>Fully recorded</span><b>${full} of ${counted.length}</b><small>${counted.length-full} remaining</small></div></div>`+
     (fu.length?`<div class="now fu" role="status">${fu.length} student${fu.length===1?' has a balance':'s have balances'} requiring follow-up · UGX ${fmt(fu.reduce((t,x)=>t+x.s.owed,0))}</div>`:'')+
@@ -3193,15 +3234,15 @@ function drawV2(e,force){
   const q=v2Q.trim().toLowerCase();
   const list=rows.filter(x=>(v2Filter==='all'||(!x.noid&&x.st.k===v2Filter))&&(!q||x.r.n.toLowerCase().includes(q)));
   const chips=Object.entries(V2_FILTERS).map(([k,t])=>`<button type="button" class="chip${v2Filter===k?' on':''}" data-v2f="${k}" aria-pressed="${v2Filter===k}">${t}</button>`).join('');
-  let lastC='';
-  const body=list.map(x=>{
-    const ch=x.c!==lastC?`<p class="sech">${esc(x.c)}</p>`:'';lastC=x.c;
+  const rowHtml=x=>{
+    const ch='';
     const sub=esc(x.c)+(x.r.s?' · Section '+esc(x.r.s):'');
     if(x.noid)return ch+`<div class="v2row"><div class="v2main"><span class="v2name"><b>${esc(x.r.n)}</b><small>${sub}</small></span><span class="fl st-none">Needs a student ID first</span></div></div>`;
     const open=v2Open===x.sid;
     const amt=x.s.paid||x.s.expected?`UGX ${fmt(x.s.paid)}${x.s.expected?' / '+fmt(x.s.expected):''}`:'';
     return ch+`<div class="v2row${x.st.k==='fu'?' fu':''}${open?' open':''}" data-sid="${esc(x.sid)}" data-c="${esc(x.c)}"><button type="button" class="v2main" data-v2open="${esc(x.sid)}" aria-expanded="${open}"><span class="v2name"><b>${esc(x.r.n)}</b><small>${sub}</small></span><span class="v2right"><span class="fl st-${x.st.k}">${esc(x.st.t)}</span>${(()=>{const pd=odFor(e.id,x.sid);return pd.length?'<span class="fl st-pend">'+(pd.some(q=>q.state==='failed')?'Needs review':'Pending sync')+' · UGX '+fmt(pd.reduce((t,q)=>t+q.amt,0))+' not yet confirmed</span>':''})()}<span class="v2amt">${amt}</span></span></button>${open?v2PanelHtml(e,x):''}</div>`;
-  }).join('')||'<p class="mute" style="margin-top:12px">No students match.</p>';
+  };
+  const body=v2Groups(e,list,rowHtml)||'<p class="mute" style="margin-top:12px">No students match.</p>';
   const fresh=!v2HasActivity(e);
   box.innerHTML=head+(fresh&&e.stage!=='draft'?`<div class="onboard"><b>No payments recorded yet.</b> ${counted.length} student${counted.length===1?'':'s'} included · 0 fully recorded · UGX 0 recorded. Tap a student to record a payment.</div>`:'')+
     `<div class="v2tools"><input type="search" id="v2q" placeholder="Find a student" aria-label="Find a student" autocomplete="off" enterkeyhint="search" value="${esc(v2Q)}"></div><div class="chips" role="group" aria-label="Show">${chips}</div><p class="err" id="v2msg" role="status"></p><div id="v2list">${body}</div>`;
@@ -3246,6 +3287,10 @@ function v2PanelHtml(e,x){
 async function v2Save(e,c,sid,mode){
   const x=v2Roster(e).find(r=>r.sid===sid);if(!x)return;
   const s=v2Stu(e,c,sid),p=v2Pricing(e),d=v2Draft,m={},now=serverTimestamp();
+  const dep=DEP&&DEP.ev===e.id&&mode==='pay'&&isStaffAdmin()?DEP:null;
+  if(dep){if(!odOnline()){v2Say('','Linking an unknown buyer needs an internet connection.');return}
+    if(!confirm('Link UGX '+fmt(dep.amt)+' (from '+dep.party+') to '+x.r.n+' as their payment?\n\nThe money is already in the Vault, so the Vault total does not change.'))return;
+    d.received=String(dep.amt);d.method=dep.method;d.ref=''}
   let cid=s.ch.length?s.ch[0][0]:'',label='',owedAfter=s.owed,tierInfo=null;
   if(!s.ch.length){
     let ch;
@@ -3269,6 +3314,10 @@ async function v2Save(e,c,sid,mode){
     pidOut=pid;m['ledger/payments/'+c+'/'+sid+'/'+pid]={amt,kind:'pay',method:d.method,ev:e.id,cid,...(refTxt?{ref:refTxt}:{}),by:me.id,at:now};
   }
   v2Log(m,mode==='pay'?'Payment':'Charge (pay later)',e,x.r.n+' · '+c,mode==='pay'?'UGX '+fmt(amt)+' '+METHOD_LBL[d.method]+(label?' · '+label:''):label+' · UGX '+fmt(owedAfter));
+  if(dep&&pidOut){const pk='ledger/payments/'+c+'/'+sid+'/'+pidOut;m[pk].dep=dep.eid;m[pk].slot=dep.u;
+    m['vault/unknown/'+dep.eid+'/'+dep.u+'/res']={by:me.id,at:now,sid,cls:c,pid:pidOut,name:String(x.r.n).slice(0,80)};
+    v2Say('ok','Saving…');try{await update(ref(db),m)}catch(err){v2Say('','Could not save: '+(/PERMISSION/i.test(String(err.message))?'the database refused it (publish the latest Firebase rules).':err.message));return}
+    DEP=null;v2Say('ok','Linked: '+x.r.n+' — UGX '+fmt(amt)+' from '+dep.party+'. The Vault total did not change.');toast({msg:'Unknown buyer named · '+x.r.n,sub:'UGX '+fmt(amt)+' linked to the handover; nothing counted twice.',kind:'ok'});drawV2(e,true);return}
   v2Say('ok','Saving…');
   const odId=mode==='pay'?pidOut:(s.ch.length?'':cid);
   if(!odId){try{await update(ref(db),m)}catch(err){v2Say('','Could not save: '+err.message);return}}
@@ -3699,60 +3748,162 @@ function v2SectionsHtml(e){
 // ── G3 Vault: where the treasury's money actually sits ──
 // Every movement is one write-once entry moving an amount FROM one account TO another, so the journal always
 // balances. Balances are worked out here and never stored. The database rules decide who may post what.
-const VT={entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},pin:null,loaded:false};
+const VT={entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},places:{},unknown:{},placeDefault:'',pin:null,loaded:false};
 const ACCT={cash:'Cash on hand',mtn:'MTN MoMo',airtel:'Airtel Money',bank:'Bank',receivable:'Owed to us (loans)',payable:'We owe (loans)',prepaid:'Prepaid deposits',income:'Money in',expense:'Money out',opening:'Opening balances'};
 const LIQ=['cash','mtn','airtel','bank'];
-const VKIND={opening:'Opening balance',deposit:'Deposit',transfer:'Transfer',withdrawal:'Withdrawal',loan_out:'Loan paid out',repay_in:'Loan repayment received',loan_in:'Loan received',repay_out:'Loan repaid',reversal:'Reversal'};
+const VKIND={move:'Cash moved',opening:'Opening balance',deposit:'Deposit',transfer:'Transfer',withdrawal:'Withdrawal',loan_out:'Loan paid out',repay_in:'Loan repayment received',loan_in:'Loan received',repay_out:'Loan repaid',reversal:'Reversal'};
 const OPENING=[
   {id:'opening-cash',to:'cash',amt:175000,purpose:'Opening cash on hand'},
   {id:'opening-prepaid',to:'prepaid',amt:300000,purpose:'Producer deposit already paid (prepaid, not spendable)',ref:'Signed producer contract — evidence pending'},
   {id:'opening-loan',to:'receivable',amt:50000,purpose:'National Student Council owes AKHS Student Council (interest-free loan)',loanId:'L-national'}
 ];
 function bindVault(){
-  bind('evMeta',v=>{EV.meta=v||{};if(curPage==='vault')drawVault()});
+  bind('evMeta',v=>{EV.meta=v||{};if(curPage==='vault')drawVault();const o=document.getElementById('evV');if(o&&o._draw)o._draw()});
+  bind('evGone',v=>{EV.gone=v||{};const o=document.getElementById('evV');if(o&&o._draw)o._draw()});
   bind('vault/countAsk',v=>{VT.countAsk=v||null;try{rmBell()}catch(x){}if(curPage==='vault')drawVault()});
   if(!isStaffAdmin())return;
-  ['entries','requests','loans','reversed','counts','recons','receipts','handovers'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(k==='entries')rcSweepSoon();if(k==='counts')try{rmBell()}catch(x){}if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
+  bind('vault/placeDefault',v=>{VT.placeDefault=typeof v==='string'?v:'';if(curPage==='vault')drawVault()});
+  ['entries','requests','loans','reversed','counts','recons','receipts','handovers','places','unknown'].forEach(k=>bind('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;if(k==='entries')rcSweepSoon();if(k==='counts')try{rmBell()}catch(x){}if(curPage==='vault')drawVault();if(curPage==='home')drawHome()}));
   bind('vault/pin',v=>{VT.pin=v||null;if(curPage==='vault')drawVault()});
 }
-function resetVault(){vtSinceBase=null;EV.meta={};EV.cache={};VT.countAsk=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
+function resetVault(){vtSinceBase=null;EV.meta={};EV.cache={};VT.countAsk=null;Object.assign(VT,{entries:{},requests:{},loans:{},reversed:{},counts:{},recons:{},receipts:{},handovers:{},places:{},unknown:{},placeDefault:'',pin:null,loaded:false});vtForm=null;vtChk=null;vtUnlockedAt=0}
 // Student payments recorded on Collect (from when this started) count in the Vault straight away as money
 // "with collectors" — counted, not yet spendable — until the treasury records it as received from that person.
 const COLLECT_FROM=1796317500000; // 2026-12-03T17:05:00.000Z — earlier payments were deposited by hand
 function vtCollected(){
   const by={};
   Object.entries(LG.payments||{}).forEach(([c,o])=>Object.entries(o||{}).forEach(([sid,ps])=>{const rv=((LG.reversed[c]||{})[sid])||{};
-    Object.entries(ps||{}).forEach(([pid,p])=>{if(!p||p.kind!=='pay'||rv[pid]||typeof p.at!=='number'||p.at<COLLECT_FROM)return;
+    Object.entries(ps||{}).forEach(([pid,p])=>{if(!p||p.kind!=='pay'||p.dep||rv[pid]||typeof p.at!=='number'||p.at<COLLECT_FROM)return;
       const w=by[p.by]||(by[p.by]={got:0,m:{cash:0,mtn:0,airtel:0,bank:0},recv:0,n:0});const a=Number(p.amt)||0;w.got+=a;w.n++;w.m[p.method in w.m?p.method:'cash']+=a})}));
-  Object.entries(VT.entries).forEach(([k,e])=>{if(e&&e.kind==='deposit'&&e.collectedBy&&!VT.reversed[k]){const w=by[e.collectedBy]||(by[e.collectedBy]={got:0,m:{cash:0,mtn:0,airtel:0,bank:0},recv:0,n:0});w.recv+=Number(e.amt)||0}});
+  Object.entries(VT.entries).forEach(([k,e])=>{if(e&&e.kind==='deposit'&&e.collectedBy&&!VT.reversed[k]){const w=by[e.collectedBy]||(by[e.collectedBy]={got:0,m:{cash:0,mtn:0,airtel:0,bank:0},recv:0,n:0});w.recv+=Math.max(0,(Number(e.amt)||0)-vtSlotSum(k))}});
   Object.values(by).forEach(w=>{w.held=Math.max(0,w.got-w.recv)});
+  // oldest payment still being held (received money is counted against the oldest payments first)
+  Object.entries(LG.payments||{}).forEach(([c,o])=>Object.entries(o||{}).forEach(([sid,ps])=>{const rv=((LG.reversed[c]||{})[sid])||{};
+    Object.entries(ps||{}).forEach(([pid,p])=>{if(p&&p.kind==='pay'&&!p.dep&&!rv[pid]&&typeof p.at==='number'&&p.at>=COLLECT_FROM&&by[p.by])(by[p.by].list||(by[p.by].list=[])).push([p.at,Number(p.amt)||0])})}));
+  Object.values(by).forEach(w=>{let r=w.recv;(w.list||[]).sort((a,b)=>a[0]-b[0]).some(([at,a])=>{if(r>=a){r-=a;return false}w.since=at;return true});delete w.list});
   return by;
 }
+// ---- named places inside Cash on hand (e.g. Safekeeping (Miss Sara), Treasurer cash) ----
+const PL=()=>Object.entries(VT.places||{}).filter(([,p])=>p&&!p.archived).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+const vtDefPlace=()=>{const P=PL();return P.some(([id])=>id===VT.placeDefault)?VT.placeDefault:(P[0]||[''])[0]};
+function vtPlaceBal(){const d=vtDefPlace(),b={};PL().forEach(([id])=>b[id]=0);if(!d)return b;
+  const at=id=>id&&id in b?id:d;
+  Object.values(VT.entries).forEach(e=>{if(!e)return;const a=Number(e.amt)||0;if(e.to==='cash')b[at(e.placeTo)]+=a;if(e.from==='cash')b[at(e.placeFrom)]-=a});return b}
+const vtSide=(e,s)=>{const a=e[s],p=e[s==='from'?'placeFrom':'placeTo'];return (ACCT[a]||a)+(p&&VT.places[p]?' · '+VT.places[p].name:'')};
+function vtChoose(title,opts,def){return new Promise(res=>{const ov=document.createElement('div');ov.className='dlr-ov';
+  ov.innerHTML='<div class="dlr-box" role="dialog" aria-modal="true"><h3>'+esc(title)+'</h3><div class="vt-choose">'+opts.map(([v,t])=>'<button type="button" class="btn'+(v===def?'':' ghost')+'" data-ch="'+esc(v)+'">'+esc(t)+'</button>').join('')+'</div><div class="acts"><button class="btn ghost" type="button" data-ch="">Cancel</button></div></div>';
+  document.body.append(ov);ov.addEventListener('click',x=>{if(x.target===ov){ov.remove();res(null);return}const b=x.target.closest('[data-ch]');if(!b)return;ov.remove();res(b.dataset.ch||null)})})}
+function vtPlacesHtml(){
+  if(!isStaffAdmin())return '';const P=PL(),master=level==='master'&&!me.restricted;
+  if(!P.length)return master?'<div class="card vt-places"><h2>Where the cash is</h2><p class="mute">Name the places cash is kept — for example Safekeeping (Miss Sara) or Treasurer cash. Every deposit and spend then says which place holds the cash, and moving cash between places never changes the total.</p><div class="acts"><button class="btn ghost" type="button" data-plc="add">Add a place</button></div></div>':'';
+  const b=vtPlaceBal(),d=vtDefPlace();
+  return '<div class="card vt-places"><h2>Where the cash is</h2><p class="mute">Cash on hand, by who or where is holding it. Moving cash between places never changes the total.</p>'+
+    P.map(([id,p])=>'<div class="vt-req"><div><b>'+esc(p.name)+(id===d?' <span class="badge">Default</span>':'')+'</b><small'+(b[id]<0?' class="neg-t"':'')+'>'+(b[id]<0?'−':'')+'UGX '+fmt(Math.abs(b[id]||0))+'</small></div>'+(master?'<div class="acts"><button class="btn ghost" type="button" data-plc="ren" data-id="'+esc(id)+'">Rename</button>'+(id!==d?'<button class="btn ghost" type="button" data-plc="def" data-id="'+esc(id)+'">Make default</button>':'')+'</div>':'')+'</div>').join('')+
+    '<div class="acts" style="margin-top:10px;flex-wrap:wrap">'+(P.length>1&&!me.restricted?'<button class="btn" type="button" data-plc="move">Move cash between places</button>':'')+(master?'<button class="btn ghost" type="button" data-plc="add">Add a place</button>':'')+'</div>'+
+    '<small class="mute">Cash recorded before places existed counts in the default place.</small></div>';
+}
+async function vtPlaceAct(act,id){
+  const say=t=>{const n=$('vtMsg');if(n){n.className='err'+(/^(Saved|Added|Renamed|Default)/.test(t)?' ok':'');n.textContent=t}};
+  if(act==='move'){const P=PL(),d=vtDefPlace();vtForm={type:'move',placeFrom:d,placeTo:(P.find(([x])=>x!==d)||[''])[0],date:today2()};drawVault('force');const a=$('vt_amt');if(a)a.focus();return}
+  if(level!=='master')return;
+  if(act==='add'||act==='ren'){const cur=act==='ren'?(VT.places[id]||{}).name:'';const nm=prompt(act==='add'?'Name of the new place (e.g. Safekeeping (Miss Sara), Treasurer cash):':'New name for this place:',cur||'');if(nm===null)return;const v=wClean(nm,60);if(v.length<2)return say('A place needs a name of at least 2 letters.');
+    const m={};if(act==='add'){const k=push(ref(db,'vault/places')).key;m['vault/places/'+k]={name:v,by:me.id,at:serverTimestamp()};if(!vtDefPlace())m['vault/placeDefault']=k}else m['vault/places/'+id+'/name']=v;
+    try{await update(ref(db),m);say(act==='add'?'Added '+v+'.':'Renamed.')}catch(err){say('Could not save: '+(/PERMISSION/i.test(String(err.message))?'publish the latest Firebase rules first.':err.message))}return}
+  if(act==='def'){try{await update(ref(db),{'vault/placeDefault':id});say('Default place changed.')}catch(err){say('Could not save: '+err.message)}}
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-plc]');if(!b)return;e.preventDefault();vtPlaceAct(b.dataset.plc,b.dataset.id)});
+// ---- buyers nobody recorded yet, carried by a deposit ("unknown slots") ----
+const vtSlotSum=eid=>Object.values((VT.unknown||{})[eid]||{}).reduce((t,s)=>t+(Number(s&&s.amt)||0),0);
+const SLOTS={};let DEP=null;
+function slotEdHtml(list,pfx){
+  const evs=events.filter(x=>!x.archived&&isV2(x)),tot=list.reduce((t,s)=>t+s.n*s.amt,0);
+  return '<details class="slot-ed"'+(list.length||SLOTS[pfx]&&SLOTS[pfx].open?' open':'')+' data-slotpfx="'+pfx+'"><summary>Includes buyers nobody recorded in the app? <span class="mute">(optional)</span></summary><p class="mute">Say how many buyers this money covers and how much each paid. You can name them later; that never changes the amount, so nothing is counted twice.</p>'+
+    list.map((s,i)=>'<div class="slot-row"><span>'+s.n+' × UGX '+fmt(s.amt)+(s.ev?' · '+esc((events.find(x=>x.id===s.ev)||{}).name||''):'')+'</span><button type="button" class="btn ghost" data-slotrm="'+pfx+'|'+i+'" aria-label="Remove">×</button></div>').join('')+
+    '<div class="slot-add"><label>How many<input id="'+pfx+'_sn" inputmode="numeric" value="1" autocomplete="off"></label><label>UGX each<input id="'+pfx+'_sa" inputmode="numeric" autocomplete="off" placeholder="e.g. 60,000"></label><label>Event<select id="'+pfx+'_se"><option value="">Not sure</option>'+evs.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select></label><button type="button" class="btn ghost" data-slotadd="'+pfx+'">Add</button></div>'+
+    (list.length?'<small class="mute">Unknown buyers: UGX '+fmt(tot)+' in total.</small>':'')+'<p class="err" id="'+pfx+'_sm"></p></details>';
+}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.slot-ed')&&SLOTS[d.dataset.slotpfx])SLOTS[d.dataset.slotpfx].open=d.open},true);
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-slotadd],[data-slotrm]');if(!a)return;e.preventDefault();
+  const pfx=a.dataset.slotadd||a.dataset.slotrm.split('|')[0],S=SLOTS[pfx];if(!S)return;const list=S.get();
+  if(a.dataset.slotrm){list.splice(Number(a.dataset.slotrm.split('|')[1]),1);S.redraw();return}
+  const n=Number(String($(pfx+'_sn').value).replace(/[^\d]/g,'')),v=v2Ugx($(pfx+'_sa').value),msg=$(pfx+'_sm');
+  if(!n||n<1||n>50)return msg.textContent='How many: 1 to 50.';if(v.err||!v.n)return msg.textContent=v.err||'Enter how much each paid.';
+  if(list.reduce((t,s)=>t+s.n,0)+n>50)return msg.textContent='At most 50 unknown buyers on one deposit.';
+  list.push({n,amt:v.n,ev:$(pfx+'_se').value||''});S.open=true;S.redraw()});
+function slotWrites(m,eid,list){list.forEach(s=>{for(let i=0;i<s.n;i++)m['vault/unknown/'+eid+'/'+push(ref(db,'vault/unknown/'+eid)).key]={amt:s.amt,...(s.ev?{ev:s.ev}:{}),by:me.id,at:serverTimestamp()}})}
+const slotTotal=list=>(list||[]).reduce((t,s)=>t+s.n*s.amt,0);
+function vtSlotsHtml(){
+  const rows=[];Object.entries(VT.unknown||{}).forEach(([eid,o])=>{const e=VT.entries[eid];if(!e||VT.reversed[eid])return;const L=Object.entries(o||{}).filter(([,s])=>s).sort((a,b)=>(a[1].at||0)-(b[1].at||0));if(L.some(([,s])=>!s.res))rows.push([eid,e,L])});
+  if(!rows.length)return '';const st=isStaffAdmin()&&!me.restricted;
+  return '<div class="card vt-slots"><h2>Buyers to name</h2><p class="mute">Money handed in for buyers nobody recorded yet. Naming them only labels the money: the Vault total never changes, so nothing is counted twice.</p>'+
+    rows.map(([eid,e,L])=>'<div class="vt-slotdep"><p><b>'+esc(e.party||'Deposit')+' · UGX '+fmt(e.amt)+'</b> <small class="mute">'+esc(e.date)+' · '+L.filter(([,s])=>s.res).length+' of '+L.length+' named</small></p>'+
+      L.map(([u,s])=>{const ev=events.find(x=>x.id===s.ev),id=esc(eid+'|'+u);return '<div class="vt-req"><div><b>UGX '+fmt(s.amt)+(ev?' · '+esc(ev.name):'')+'</b><small>'+(s.res?(s.res.sid?'Paid by ':'Named: ')+esc(s.res.name||'')+(s.res.cls?' · '+esc(s.res.cls):'')+' · by '+esc(vtWho(s.res.by)):'Not named yet')+'</small></div>'+
+        (!s.res&&st?'<div class="acts"><button class="btn" type="button" data-slotpick="'+id+'">Pick student…</button><button class="btn ghost" type="button" data-slotname="'+id+'">Just a name…</button></div>':s.res&&!s.res.pid&&level==='master'&&!me.restricted?'<div class="acts"><button class="btn ghost" type="button" data-slotclear="'+id+'">Clear name</button></div>':'')+'</div>'}).join('')+'</div>').join('')+'</div>';
+}
+async function slotPick(eid,u){
+  const s=((VT.unknown||{})[eid]||{})[u],en=VT.entries[eid];if(!s||!en||s.res)return;
+  const ok=x=>x&&!x.archived&&isV2(x)&&x.stage!=='done';let ev=ok(events.find(x=>x.id===s.ev))?s.ev:'';
+  if(!ev){const opts=events.filter(ok).map(x=>[x.id,x.name]);if(!opts.length)return toast({msg:'No open event to link this buyer to',kind:'err'});ev=await vtChoose('Which event did this buyer pay for?',opts,'');if(!ev)return}
+  DEP={eid,u,amt:Number(s.amt)||0,ev,method:LIQ.includes(en.to)?en.to:'cash',party:en.party||'a deposit'};
+  location.hash='#/contributions';setTimeout(()=>{const sel=$('ce');if(sel&&[...sel.options].some(o=>o.value===ev)){sel.value=ev;sel.dispatchEvent(new Event('change',{bubbles:true}))}else drawCon()},60);
+  toast({msg:'Now open the student who paid',sub:'UGX '+fmt(DEP.amt)+' from '+DEP.party+' will be linked to them.',kind:'ok',dur:8000});
+}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-slotpick],[data-slotname],[data-slotclear],[data-depx]');if(!b)return;e.preventDefault();
+  if(b.hasAttribute('data-depx')){DEP=null;const ev=curE();if(ev&&isV2(ev))drawV2(ev,true);return}
+  const [eid,u]=(b.dataset.slotpick||b.dataset.slotname||b.dataset.slotclear).split('|'),say=t=>{const n=$('vtMsg');if(n){n.className='err'+(/^(Named|Cleared)/.test(t)?' ok':'');n.textContent=t}};
+  if(b.dataset.slotpick)return slotPick(eid,u);
+  const s=((VT.unknown||{})[eid]||{})[u];if(!s)return;
+  if(b.dataset.slotname){const nm=prompt('Who was this buyer? (UGX '+fmt(s.amt)+')\n\nThis only labels the money; the Vault total does not change.','');if(nm===null)return;const v=wClean(nm,80);if(v.length<2)return say('Enter a name of at least 2 letters.');
+    const m={['vault/unknown/'+eid+'/'+u+'/res']:{by:me.id,at:serverTimestamp(),name:v}};vtLog(m,'Unknown buyer named','UGX '+fmt(s.amt)+' → '+v);
+    try{await update(ref(db),m);say('Named: '+v+'.')}catch(err){say('Could not save: '+(/PERMISSION/i.test(String(err.message))?'publish the latest Firebase rules first.':err.message))}return}
+  if(b.dataset.slotclear&&level==='master'){if(!confirm('Clear the name "'+((s.res||{}).name||'')+'" from this buyer?'))return;try{await update(ref(db),{['vault/unknown/'+eid+'/'+u+'/res']:null});say('Cleared.')}catch(err){say('Could not save: '+err.message)}}
+});
 const vtWithCollectors=()=>Object.values(vtCollected()).reduce((t,w)=>t+w.held,0);
+// Paying UGX amt out of one account. Fine if the account has it. If not, it may go below zero when the
+// other money accounts plus money still with collectors cover the gap (the user is asked first).
+function vtCover(acct,amt,B){
+  const have=B.b[acct]||0;if(amt<=have)return true;
+  const held=vtWithCollectors(),other=LIQ.filter(a=>a!==acct).reduce((t,a)=>t+Math.max(0,B.b[a]),0),total=have+other+held;
+  const parts=LIQ.filter(a=>a!==acct&&B.b[a]>0).map(a=>ACCT[a]+' UGX '+fmt(B.b[a])).concat(held?['money still with collectors UGX '+fmt(held)]:[]);
+  if(amt>total)return confirm('Heads up: UGX '+fmt(amt)+' is more than the treasury holds right now.\n\n'+ACCT[acct]+': UGX '+fmt(have)+(parts.length?'\n'+parts.join('\n'):'')+'\nTotal: UGX '+fmt(total)+'\n\n'+ACCT[acct]+' will show −UGX '+fmt(amt-have)+' until money comes in. Record it anyway?');
+  return confirm(ACCT[acct]+' has UGX '+fmt(have)+', so it will go to −UGX '+fmt(amt-have)+'.\n\nThis is covered by '+parts.join(', ')+'.\n\nRecord it anyway? Move money into '+ACCT[acct]+' (or record collections as received) to bring it back above zero.');
+}
 function vtCollectHtml(){
   const by=vtCollected(),L=Object.entries(by).filter(([,w])=>w.held>0).sort((a,b)=>b[1].held-a[1].held);
   if(!L.length)return '';
   return '<div class="card vt-col"><h2>With collectors</h2><p class="mute">Payments recorded on Collect, still with the person who recorded them. They count in the Vault but are not spendable until you record them as received.</p>'+
-    L.map(([uid,w])=>'<div class="vt-req"><div><b>'+esc(vtWho(uid))+' · UGX '+fmt(w.held)+'</b><small>'+['cash','mtn','airtel','bank'].filter(k=>w.m[k]).map(k=>esc(ACCT[k])+' UGX '+fmt(w.m[k])).join(' · ')+(w.recv?' · UGX '+fmt(w.recv)+' already received':'')+'</small></div>'+(isStaffAdmin()&&!me.restricted?'<div class="acts"><button class="btn" type="button" data-vtrecv="'+esc(uid)+'">Received…</button></div>':'')+'</div>').join('')+'</div>';
+    L.map(([uid,w])=>'<div class="vt-req"><div><b>'+esc(vtWho(uid))+' · UGX '+fmt(w.held)+' to hand in</b><small>Recorded UGX '+fmt(w.got)+' ('+['cash','mtn','airtel','bank'].filter(k=>w.m[k]).map(k=>esc(ACCT[k])+' '+fmt(w.m[k])).join(' · ')+')'+(w.recv?' · UGX '+fmt(w.recv)+' received so far':'')+'</small>'+(w.since?'<small>Waiting since '+esc(when(w.since))+'</small>':'')+(w.recv?'<span class="badge">Part received · follow up</span>':'')+'</div>'+(isStaffAdmin()&&!me.restricted&&(level==='master'||uid!==me.id)?'<div class="acts"><button class="btn" type="button" data-vtrecv="'+esc(uid)+'">Received…</button></div>':'')+'</div>').join('')+'</div>';
 }
 async function vtReceive(uid){
   const w=vtCollected()[uid];if(!w||!w.held)return;
-  // suggest how much of each kind is still held (oldest-first is not needed: amounts are what matters)
-  let left=w.held;const sug={};['bank','airtel','mtn','cash'].forEach(k=>{const a=Math.min(left,w.m[k]);sug[k]=a;left-=a});
-  const ov=document.createElement('div');ov.className='dlr-ov';
-  ov.innerHTML='<div class="dlr-box" role="dialog" aria-modal="true" aria-labelledby="rcvT"><h3 id="rcvT">Received from '+esc(vtWho(uid))+'</h3><p class="mute">'+esc(vtWho(uid))+' holds UGX '+fmt(w.held)+'. Enter what you actually received, and where it went.</p>'+
-    ['cash','mtn','airtel','bank'].map(k=>'<label class="v2lbl" for="rcv_'+k+'">Into '+esc(ACCT[k])+'</label><div class="mi"><span>UGX</span><input id="rcv_'+k+'" inputmode="numeric" autocomplete="off" value="'+(sug[k]?sug[k]:'')+'" placeholder="0"></div>').join('')+
-    '<p class="err" id="rcvM"></p><div class="acts"><button class="btn" type="button" data-rcv="ok">Record as received</button><button class="btn ghost" type="button" data-rcv="no">Cancel</button></div></div>';
-  document.body.append(ov);const close=()=>ov.remove();
-  ov.addEventListener('click',async x=>{if(x.target===ov)return close();const b=x.target.closest('[data-rcv]');if(!b)return;if(b.dataset.rcv==='no')return close();
-    const amts={};let tot=0,bad='';['cash','mtn','airtel','bank'].forEach(k=>{const raw=$('rcv_'+k).value.trim();if(!raw)return;const v=v2Ugx(raw);if(v.err){bad=v.err;return}if(v.n){amts[k]=v.n;tot+=v.n}});
-    const msg=$('rcvM');if(bad)return msg.textContent=bad;if(!tot)return msg.textContent='Enter the amount received.';
-    if(tot>w.held&&!confirm('That is UGX '+fmt(tot-w.held)+' more than '+vtWho(uid)+' is holding. Record it anyway?'))return;
-    const m={},TS=serverTimestamp();Object.entries(amts).forEach(([k,a])=>{m['vault/entries/'+push(ref(db,'vault/entries')).key]={kind:'deposit',from:'income',to:k,amt:a,date:today2(),purpose:'Collected payments handed over',party:vtWho(uid),collectedBy:uid,by:me.id,at:TS}});
-    vtLog(m,'Collected money received','UGX '+fmt(tot)+' from '+vtWho(uid));
-    b.disabled=true;try{await update(ref(db),m);close();toast({msg:'Received UGX '+fmt(tot)+' from '+vtWho(uid),sub:'Now in '+Object.keys(amts).map(k=>ACCT[k]).join(' and ')+'.',kind:'ok'})}
+  if(level!=='master'&&uid===me.id)return toast({msg:'Someone else must record your collections as received',kind:'err'});
+  const name=vtWho(uid),ov=document.createElement('div');ov.className='dlr-ov';const st={to:'cash',place:vtDefPlace(),slots:[],amt:String(w.held)};
+  const left=()=>{const l=$('rcvL');if(!l)return;const v=v2Ugx(st.amt),n=v.err?0:(v.n||0)-slotTotal(st.slots),r=w.held-n;l.textContent=v.err?'':(st.slots.length?'UGX '+fmt(slotTotal(st.slots))+' of it is for unknown buyers. ':'')+(r>0?'UGX '+fmt(r)+' will stay with '+name+' to follow up.':r<0?'UGX '+fmt(-r)+' more than they hold.':'This clears everything they hold.')};
+  const draw=()=>{const P=PL();
+    ov.innerHTML='<div class="dlr-box" role="dialog" aria-modal="true" aria-labelledby="rcvT"><h3 id="rcvT">Received from '+esc(name)+'</h3><p class="mute">'+esc(name)+' recorded UGX '+fmt(w.got)+(w.recv?' and has handed in UGX '+fmt(w.recv):'')+', so they hold <b>UGX '+fmt(w.held)+'</b>. Type what you actually received. If it is only part, the rest stays listed to follow up.</p>'+
+      '<label class="v2lbl" for="rcvA">Amount received</label><div class="mi"><span>UGX</span><input id="rcvA" inputmode="numeric" autocomplete="off" value="'+esc(st.amt)+'"></div><small class="mute" id="rcvL"></small>'+
+      '<label class="v2lbl">Put into</label><div class="seg" role="group" aria-label="Put into">'+['cash','mtn','airtel','bank'].map(k=>'<button type="button" class="'+(k===st.to?'on':'')+'" aria-pressed="'+(k===st.to)+'" data-rcvto="'+k+'">'+esc(ACCT[k])+'</button>').join('')+'</div>'+
+      (st.to==='cash'&&P.length?'<label class="v2lbl">Cash now kept at</label><div class="seg" role="group" aria-label="Cash now kept at">'+P.map(([id,p])=>'<button type="button" class="'+(id===st.place?'on':'')+'" aria-pressed="'+(id===st.place)+'" data-rcvpl="'+esc(id)+'">'+esc(p.name)+'</button>').join('')+'</div>':'')+
+      slotEdHtml(st.slots,'rcv')+
+      '<p class="err" id="rcvM"></p><div class="acts"><button class="btn" type="button" data-rcv="ok">Record as received</button><button class="btn ghost" type="button" data-rcv="no">Cancel</button></div></div>';
+    left()};
+  SLOTS.rcv={get:()=>st.slots,redraw:draw,open:false};
+  document.body.append(ov);draw();const close=()=>{ov.remove();delete SLOTS.rcv};
+  ov.addEventListener('input',x=>{if(x.target.id==='rcvA'){st.amt=x.target.value;left()}});
+  ov.addEventListener('click',async x=>{if(x.target===ov)return close();
+    const s=x.target.closest('[data-rcvto]');if(s){st.to=s.dataset.rcvto;draw();return}
+    const pl=x.target.closest('[data-rcvpl]');if(pl){st.place=pl.dataset.rcvpl;draw();return}
+    const b=x.target.closest('[data-rcv]');if(!b)return;if(b.dataset.rcv==='no')return close();
+    const msg=$('rcvM'),v=v2Ugx(st.amt);if(v.err)return msg.textContent=v.err;if(!v.n)return msg.textContent='Enter the amount received.';const tot=v.n,unk=slotTotal(st.slots),theirs=tot-unk;
+    if(unk>tot)return msg.textContent='The unknown buyers add up to more than the amount received.';
+    if(theirs>w.held&&!confirm('That is UGX '+fmt(theirs-w.held)+' more than '+name+' is holding'+(unk?' (after the unknown buyers)':'')+'. Record it anyway?'))return;
+    const m={},eid=push(ref(db,'vault/entries')).key;
+    m['vault/entries/'+eid]={kind:'deposit',from:'income',to:st.to,amt:tot,date:today2(),purpose:'Collected payments handed over',party:name,collectedBy:uid,...(st.to==='cash'&&VT.places[st.place]?{placeTo:st.place}:{}),by:me.id,at:serverTimestamp()};
+    if(st.slots.length)slotWrites(m,eid,st.slots);
+    vtLog(m,'Collected money received','UGX '+fmt(tot)+' from '+name+' into '+ACCT[st.to]+(unk?' · UGX '+fmt(unk)+' for unknown buyers':''));
+    b.disabled=true;try{await update(ref(db),m);close();toast({msg:'Received UGX '+fmt(tot)+' from '+name,sub:'Now in '+ACCT[st.to]+(st.to==='cash'&&VT.places[st.place]?' · '+VT.places[st.place].name:'')+(theirs<w.held?' · UGX '+fmt(w.held-theirs)+' still to follow up.':'.'),kind:'ok'})}
     catch(err){b.disabled=false;msg.textContent='Could not save: '+(/PERMISSION/i.test(String(err.message))?'publish the latest Firebase rules first.':err.message)}});
-  setTimeout(()=>{const i=ov.querySelector('input');if(i)i.focus()},30);
+  setTimeout(()=>{const i=ov.querySelector('#rcvA');if(i)i.focus()},30);
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vtrecv]');if(!b)return;e.preventDefault();vtReceive(b.dataset.vtrecv)});
 function vtBalances(){
@@ -4026,21 +4177,21 @@ function drawVault(mode){
       <div class="vt-topb"><button class="btn ghost" type="button" data-vt="lock">Lock Vault</button><button class="btn ghost" type="button" data-vt="simple" aria-pressed="${simple}">${simple?'Show coins':'Simple view'}</button></div></div>
       ${simple?'':'<canvas class="vt-coins" id="vtCoins" aria-hidden="true"></canvas>'}<p class="mute" id="vtCoinNote" style="font-size:14px;margin:0"></p>
       ${map.length?`<div class="vt-map" aria-label="Where the money is">${map.map(a=>`<i class="m-${a}" style="flex:${B.b[a]}"></i>`).join('')}</div>`:''}
-      <div class="cards4" style="margin-top:12px">${LIQ.map(a=>`<div class="mcard"><span>${ACCT[a]}</span><b>UGX ${fmt(B.b[a])}</b></div>`).join('')}</div>
+      <div class="cards4" style="margin-top:12px">${LIQ.map(a=>`<div class="mcard${B.b[a]<0?' neg':''}"><span>${ACCT[a]}</span><b>${B.b[a]<0?'−':''}UGX ${fmt(Math.abs(B.b[a]))}</b>${B.b[a]<0?'<small>below zero, covered by other money</small>':''}</div>`).join('')}</div>
       <div class="cards4" style="margin-top:12px"><div class="mcard"><span>With collectors</span><b>UGX ${fmt(vtWithCollectors())}</b><small>recorded, not yet received</small></div><div class="mcard"><span>Owed to us (loans)</span><b>UGX ${fmt(B.owedToUs)}</b><small>not spendable</small></div><div class="mcard"><span>We owe (loans)</span><b>UGX ${fmt(B.weOwe)}</b></div><div class="mcard"><span>Prepaid deposits</span><b>UGX ${fmt(B.prepaid)}</b><small>already paid out</small></div></div>
-      <div class="acts" style="margin-top:14px;flex-wrap:wrap"><button class="btn" type="button" data-vtf="deposit">Record deposit</button><button class="btn ghost" type="button" data-vtf="transfer">Move between accounts</button><button class="btn ghost" type="button" data-vtf="withdraw">${master?'Withdraw':'Request a withdrawal'}</button>${can('loans')?'<button class="btn ghost" type="button" data-vtf="loan">Record a loan</button>':''}${loans.some(l=>l.status==='open'&&l.left>0&&(l.dir==='out'||can('loans')))?'<button class="btn ghost" type="button" data-vtf="repay">Record a loan repayment</button>':''}</div>
+      <div class="acts" style="margin-top:14px;flex-wrap:wrap"><button class="btn" type="button" data-vtf="deposit">Record deposit</button><button class="btn ghost" type="button" data-vtf="transfer">Move between accounts</button><button class="btn ghost" type="button" data-vtf="withdraw">${master||can('spend')?'Withdraw':'Request a withdrawal'}</button>${can('loans')?'<button class="btn ghost" type="button" data-vtf="loan">Record a loan</button>':''}${loans.some(l=>l.status==='open'&&l.left>0&&(l.dir==='out'||can('loans')))?'<button class="btn ghost" type="button" data-vtf="repay">Record a loan repayment</button>':''}</div>
       ${vtForm?vtFormHtml():''}<p class="err" id="vtMsg" role="status"></p></div>
-    ${vtCollectHtml()}
+    ${vtCollectHtml()}${vtSlotsHtml()}${vtPlacesHtml()}
     ${master&&!opened?vtOpeningHtml():''}
     ${pending.length?`<div class="card"><h2>Withdrawal requests</h2>${pending.map(([k,r])=>`<div class="vt-req"><div><b>UGX ${fmt(r.amt)} from ${esc(ACCT[r.from])} to ${esc(r.party)}</b><small>${esc(r.purpose)}${r.ref?' · '+esc(r.ref):''} · asked by ${esc(who(r.by))} · ${esc(when(r.at))}</small><span class="badge">${r.status==='pending'?'Waiting for the master':'Approved — not paid yet'}</span></div><div class="acts" style="flex-wrap:wrap">${r.status==='pending'&&(master||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="approve" data-id="${esc(k)}">Approve</button><button class="btn ghost danger" type="button" data-vtreq="reject" data-id="${esc(k)}">Reject</button>`:''}${r.status==='pending'&&r.by===me.id?`<button class="btn ghost" type="button" data-vtreq="cancel" data-id="${esc(k)}">Cancel</button>`:''}<button class="btn ghost ev-btn" type="button" data-evopen="${esc(k)}" data-evtitle="${esc('Withdrawal request · UGX '+fmt(r.amt)+' · '+r.party)}">${evCount(k)?'Photos ('+evCount(k)+')':'+ Photo'}</button>${r.status==='approved'&&(master||r.by===me.id||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="paid" data-id="${esc(k)}">Mark as paid out</button>`:''}</div></div>`).join('')}</div>`:''}
     ${loans.length?`<div class="card"><h2>Loans</h2>${loans.map(l=>`<div class="prow"><b>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'}</b><span class="num">UGX ${fmt(l.left)} left of ${fmt(l.principal)}${l.status==='closed'?' · closed':''}</span></div>`).join('')}</div>`:''}
     ${vtChecksHtml()}
     <div class="card"><h2>Ledger</h2><p class="mute">Every movement, newest first. Entries are never edited; mistakes are fixed with a linked reversal.</p>
-      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${(()=>{const x=rcOf('vault','vault/entries/'+k);return x?`<button class="btn ghost rc-btn" type="button" data-rcpt="vault/entries/${esc(k)}">${esc(x.rid)}</button>`:''})()}${(()=>{const n=evKeysFor(k).reduce((t,x)=>t+evCount(x),0);return n||!rv?`<button class="btn ghost ev-btn" type="button" data-evopen="${esc(k)}" data-evtitle="${esc((VKIND[e.kind]||e.kind)+' · UGX '+fmt(e.amt)+' · '+e.date)}">${n?'Photos ('+n+')':'+ Photo'}</button>`:''})()}${can('vaultReverse')&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
+      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(vtSide(e,'from'))} → ${esc(vtSide(e,'to'))} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${e.handler?' · '+(e.kind==='move'?'carried by ':'paid by ')+esc(e.handler):''}${VT.unknown&&VT.unknown[k]?' · '+Object.keys(VT.unknown[k]).length+' unknown buyer'+(Object.keys(VT.unknown[k]).length===1?'':'s'):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${(()=>{const x=rcOf('vault','vault/entries/'+k);return x?`<button class="btn ghost rc-btn" type="button" data-rcpt="vault/entries/${esc(k)}">${esc(x.rid)}</button>`:''})()}${(()=>{const n=evKeysFor(k).reduce((t,x)=>t+evCount(x),0);return n||!rv?`<button class="btn ghost ev-btn" type="button" data-evopen="${esc(k)}" data-evtitle="${esc((VKIND[e.kind]||e.kind)+' · UGX '+fmt(e.amt)+' · '+e.date)}">${n?'Photos ('+n+')':'+ Photo'}</button>`:''})()}${can('vaultReverse')&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
       ${ent.length>25?`<div class="acts" style="margin-top:10px">${vtPage?'<button class="btn ghost" type="button" data-vtpg="-1">Newer</button>':''}${(vtPage+1)*25<ent.length?'<button class="btn ghost" type="button" data-vtpg="1">Older</button>':''}</div>`:''}</div>
     ${master?`<details class="card"><summary><b>Change the Vault PIN</b></summary>${vtPinSetHtml()}</details>`:''}`;
   const note=$('vtCoinNote');
-  if(B.liquid<0){note.className='err';note.textContent='The money accounts are overdrawn by UGX '+fmt(-B.liquid)+': more has been recorded going out than coming in. Check the latest entries.';if(!simple)vtCoins($('vtCoins'),0,false)}
+  if(B.liquid<0){const held=vtWithCollectors();note.className='err';note.textContent=held>=-B.liquid?'The money accounts are UGX '+fmt(-B.liquid)+' below zero, covered by the UGX '+fmt(held)+' still with collectors. Record it as received below.':'The money accounts are overdrawn by UGX '+fmt(-B.liquid)+': more has been recorded going out than coming in. Check the latest entries.';if(!simple)vtCoins($('vtCoins'),0,false)}
   else if(simple){note.textContent=B.liquid>0?'Simple view: exact figures only.':'The money accounts are empty.'}
   else{const D=vtCoins($('vtCoins'),B.liquid,!!justOpened&&!vtSkip()),n=Math.min(60,Math.floor(B.liquid/D)),rest=B.liquid-n*D;
     note.textContent=B.liquid>0?'Each coin stands for UGX '+fmt(D)+(rest>0?', plus UGX '+fmt(rest)+' not shown as a coin':'')+'. Drag or flick them. Exact amounts are shown below.':'The money accounts are empty.'}
@@ -4062,17 +4213,23 @@ function vtFormHtml(){
   let body='',title='';
   if(f.type==='deposit'){title='Record a deposit';body=amt+'<p class="v2lbl">Into</p>'+seg('to',liq)+`<label class="v2lbl" for="vt_ev">For which event? (optional)</label><select id="vt_ev" data-vtf-in="ev"><option value="">Not for a specific event</option>${events.filter(x=>!x.archived).map(x=>`<option value="${esc(x.id)}"${f.ev===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`+inp('party','From whom (payer or source)','e.g. Year 7 casual day collection')+inp('purpose','What it is for','e.g. Casual day money handed in')+inp('ref','Receipt or reference (optional)','');}
   if(f.type==='transfer'){title='Move money between accounts';body=amt+'<p class="v2lbl">From</p>'+seg('from',liq)+'<p class="v2lbl">To</p>'+seg('to',liq)+inp('purpose','Why','e.g. Cash banked')+inp('ref','Reference (optional)','');}
-  if(f.type==='withdraw'){title=master?'Withdraw money':'Request a withdrawal (the master approves)';body=amt+'<p class="v2lbl">From</p>'+seg('from',liq)+inp('party','Paid to','e.g. DJ Mike')+inp('contact','Their contact (optional)','')+inp('purpose','What it is for','e.g. Sound system hire')+inp('ref','Receipt or reference (optional)','');}
+  if(f.type==='withdraw'){title=master||can('spend')?'Withdraw money':'Request a withdrawal (the master approves)';body=amt+'<p class="v2lbl">From</p>'+seg('from',liq)+inp('party','Paid to','e.g. DJ Mike')+inp('contact','Their contact (optional)','')+inp('purpose','What it is for','e.g. Sound system hire')+inp('ref','Receipt or reference (optional)','');}
   if(f.type==='loan'){title='Record a loan';body=seg('dir',[['out','We lend money'],['in','We borrow money']])+amt+'<p class="v2lbl">'+(f.dir==='in'?'Into':'From')+'</p>'+seg('acct',liq)+inp('party',f.dir==='in'?'Lender':'Borrower','e.g. Debate club')+inp('purpose','Reason','e.g. Trip deposit')+inp('resolution','Council decision or note (optional)','')+inp('due','Repayment due date (optional)','','type="date"');}
   if(f.type==='repay'){title='Record a loan repayment';const ls=Object.keys(VT.loans).map(k=>[k,vtLoanStatus(k)]).filter(([,l])=>l&&l.status==='open'&&l.left>0&&(l.dir==='out'||master));
     body=`<label class="v2lbl" for="vt_loan">Which loan</label><select id="vt_loan" data-vtf-in="loan">${ls.map(([k,l])=>`<option value="${esc(k)}"${f.loan===k?' selected':''}>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'} UGX ${fmt(l.left)}</option>`).join('')}</select>`+amt+'<p class="v2lbl">Account</p>'+seg('acct',liq)+inp('ref','Reference (optional)','');}
+  if(f.type==='move'){title='Move cash between places';const pl=PL().map(([id,p])=>[id,p.name]);body=amt+'<p class="v2lbl">From</p>'+seg('placeFrom',pl)+'<p class="v2lbl">To</p>'+seg('placeTo',pl)+inp('handler','Who carried it (optional)','e.g. Miss Sara')+inp('purpose','Why (optional)','e.g. Treasurer took cash for the trip');}
+  else if(PL().length){const pl=PL().map(([id,p])=>[id,p.name]),L=f.type==='repay'?(VT.loans[f.loan]||{}):null;
+    const src={transfer:f.from,withdraw:f.from,loan:f.dir==='out'?f.acct:'',repay:L&&L.dir==='in'?f.acct:''}[f.type],dst={deposit:f.to,transfer:f.to,loan:f.dir==='in'?f.acct:'',repay:L&&L.dir==='out'?f.acct:''}[f.type];
+    if(src==='cash')body+='<p class="v2lbl">Cash taken from</p>'+seg('placeFrom',pl);if(dst==='cash')body+='<p class="v2lbl">Cash now kept at</p>'+seg('placeTo',pl)}
+  if(f.type==='withdraw')body+=inp('handler','Who physically paid (optional)','e.g. Miss Sara paid from the safekeeping money');
+  if(f.type==='deposit'){SLOTS.vt={get:()=>vtForm.slots||(vtForm.slots=[]),redraw:()=>drawVault('force'),open:SLOTS.vt&&SLOTS.vt.open};body+=slotEdHtml(f.slots||[],'vt')}
   const v=v2Ugx(f.amt),n=v.err?0:v.n,verb=vtVerb(f,n);
   return `<div class="vt-form"><h3>${esc(title)}</h3>${body}${evPickHtml(f.photos||[])}<label class="v2lbl" for="vt_date">Date</label><input id="vt_date" type="date" data-vtf-in="date" value="${esc(f.date||today2())}">
     <div class="acts" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" data-vt="save">${esc(n?verb:'Enter an amount')}</button><button class="btn ghost" type="button" data-vt="cancel">Cancel</button></div><p class="err" id="vtFormMsg" role="status"></p></div>`;
 }
 function vtVerb(f,n){
   const master=level==='master';
-  return {deposit:`Record deposit of UGX ${fmt(n)} into ${ACCT[f.to]||''}`,transfer:`Move UGX ${fmt(n)} from ${ACCT[f.from]||''} to ${ACCT[f.to]||''}`,withdraw:master?`Withdraw UGX ${fmt(n)} from ${ACCT[f.from]||''}`:`Ask the master to approve UGX ${fmt(n)}`,loan:f.dir==='in'?`Record UGX ${fmt(n)} borrowed into ${ACCT[f.acct]||''}`:`Lend UGX ${fmt(n)} from ${ACCT[f.acct]||''}`,repay:`Record repayment of UGX ${fmt(n)}`}[f.type];
+  return {move:`Move UGX ${fmt(n)} from ${((VT.places||{})[f.placeFrom]||{}).name||''} to ${((VT.places||{})[f.placeTo]||{}).name||''}`,deposit:`Record deposit of UGX ${fmt(n)} into ${ACCT[f.to]||''}`,transfer:`Move UGX ${fmt(n)} from ${ACCT[f.from]||''} to ${ACCT[f.to]||''}`,withdraw:master||can('spend')?`Withdraw UGX ${fmt(n)} from ${ACCT[f.from]||''}`:`Ask the master to approve UGX ${fmt(n)}`,loan:f.dir==='in'?`Record UGX ${fmt(n)} borrowed into ${ACCT[f.acct]||''}`:`Lend UGX ${fmt(n)} from ${ACCT[f.acct]||''}`,repay:`Record repayment of UGX ${fmt(n)}`}[f.type];
 }
 function vtLog(m,act,summary,scope){
   if(level==='master')return;
@@ -4085,31 +4242,40 @@ async function vtSave(){
   const amt=v.n,date=f.date||today2(),now=serverTimestamp(),m={},key=()=>push(ref(db,'vault/entries')).key;
   const base={amt,date,by:me.id,at:now,...(wClean(f.ref,60)?{ref:wClean(f.ref,60)}:{})};
   const need=(k,msg)=>{if(!wClean(f[k],200)||wClean(f[k],200).length<2){say(msg);return false}return true};
-  if(f.type==='deposit'){if(!need('party','Say who the money came from (the payer or source).')||!need('purpose','Say what the deposit is for.'))return;
+  if(f.type==='move'){if(PL().length<2)return say('Add at least two places first.');if(!VT.places[f.placeFrom]||!VT.places[f.placeTo]||f.placeFrom===f.placeTo)return say('Choose two different places.');
+    const pb=vtPlaceBal()[f.placeFrom]||0;if(amt>pb&&!confirm(VT.places[f.placeFrom].name+' only holds UGX '+fmt(pb)+' as far as the Vault knows. Record the move anyway?'))return say('');
+    m['vault/entries/'+key()]={...base,kind:'move',from:'cash',to:'cash',placeFrom:f.placeFrom,placeTo:f.placeTo,purpose:wClean(f.purpose,200)||'Cash moved',...(wClean(f.handler,80)?{handler:wClean(f.handler,80)}:{})};
+    vtLog(m,'Vault cash moved','UGX '+fmt(amt)+' '+VT.places[f.placeFrom].name+' → '+VT.places[f.placeTo].name,wClean(f.handler,80));}
+  else if(f.type==='deposit'){if(!need('party','Say who the money came from (the payer or source).')||!need('purpose','Say what the deposit is for.'))return;
     m['vault/entries/'+key()]={...base,kind:'deposit',from:'income',to:f.to,purpose:wClean(f.purpose,200),...(f.ev&&events.some(x=>x.id===f.ev)?{evId:f.ev}:{}),...(wClean(f.party,80)?{party:wClean(f.party,80)}:{})};
     vtLog(m,'Vault deposit','UGX '+fmt(amt)+' into '+ACCT[f.to],wClean(f.party,80));}
-  else if(f.type==='transfer'){if(f.from===f.to)return say('Choose two different accounts.');if(amt>B.b[f.from])return say(ACCT[f.from]+' only has UGX '+fmt(B.b[f.from])+'.');
+  else if(f.type==='transfer'){if(f.from===f.to)return say('Choose two different accounts.');if(!vtCover(f.from,amt,B))return say('');
     m['vault/entries/'+key()]={...base,kind:'transfer',from:f.from,to:f.to,purpose:wClean(f.purpose,200)||'Transfer'};
     vtLog(m,'Vault transfer','UGX '+fmt(amt)+' '+ACCT[f.from]+' → '+ACCT[f.to]);}
   else if(f.type==='withdraw'){if(!need('party','Say who the money is paid to.')||!need('purpose','Say what it is for.'))return;
-    if(master){if(amt>B.b[f.from])return say(ACCT[f.from]+' only has UGX '+fmt(B.b[f.from])+'.');
-      m['vault/entries/'+key()]={...base,kind:'withdrawal',from:f.from,to:'expense',party:wClean(f.party,80),purpose:wClean(f.purpose,200)};}
+    if(master||can('spend')){if(!vtCover(f.from,amt,B))return say('');
+      m['vault/entries/'+key()]={...base,kind:'withdrawal',from:f.from,to:'expense',party:wClean(f.party,80),purpose:wClean(f.purpose,200)};
+      vtLog(m,'Vault withdrawal','UGX '+fmt(amt)+' from '+ACCT[f.from]+' to '+wClean(f.party,80),wClean(f.purpose,120));}
     else{const rid=push(ref(db,'vault/requests')).key;
       m['vault/requests/'+rid]={amt,from:f.from,purpose:wClean(f.purpose,200),party:wClean(f.party,80),...(wClean(f.contact,80)?{contact:wClean(f.contact,80)}:{}),...(wClean(f.ref,60)?{ref:wClean(f.ref,60)}:{}),status:'pending',by:me.id,at:now};
       vtLog(m,'Vault withdrawal requested','UGX '+fmt(amt)+' from '+ACCT[f.from]+' to '+wClean(f.party,80),wClean(f.purpose,120));}}
   else if(f.type==='loan'){if(!need('party','Name the '+(f.dir==='in'?'lender':'borrower')+'.')||!need('purpose','Give the reason.'))return;
-    if(f.dir==='out'&&amt>B.b[f.acct])return say(ACCT[f.acct]+' only has UGX '+fmt(B.b[f.acct])+'.');
+    if(f.dir==='out'&&!vtCover(f.acct,amt,B))return say('');
     const lid=push(ref(db,'vault/loans')).key;
     m['vault/loans/'+lid]={dir:f.dir,party:wClean(f.party,80),principal:amt,reason:wClean(f.purpose,200),...(wClean(f.resolution,120)?{resolution:wClean(f.resolution,120)}:{}),date,...(/^\d{4}-\d{2}-\d{2}$/.test(f.due||'')?{due:f.due}:{}),rate:0,status:'open',by:me.id,at:now};
     m['vault/entries/'+key()]=f.dir==='in'?{...base,kind:'loan_in',from:'payable',to:f.acct,loanId:lid,party:wClean(f.party,80),purpose:'Loan received: '+wClean(f.purpose,180)}:{...base,kind:'loan_out',from:f.acct,to:'receivable',loanId:lid,party:wClean(f.party,80),purpose:'Loan paid out: '+wClean(f.purpose,180)};}
   else if(f.type==='repay'){const l=vtLoanStatus(f.loan);if(!l)return say('Choose a loan.');if(amt>l.left)return say('Only UGX '+fmt(l.left)+' is left on this loan.');
-    if(l.dir==='in'&&amt>B.b[f.acct])return say(ACCT[f.acct]+' only has UGX '+fmt(B.b[f.acct])+'.');
+    if(l.dir==='in'&&!vtCover(f.acct,amt,B))return say('');
     m['vault/entries/'+key()]=l.dir==='out'?{...base,kind:'repay_in',from:'receivable',to:f.acct,loanId:f.loan,party:l.party,purpose:'Loan repayment from '+l.party}:{...base,kind:'repay_out',from:f.acct,to:'payable',loanId:f.loan,party:l.party,purpose:'Loan repaid to '+l.party};
     vtLog(m,'Vault loan repayment','UGX '+fmt(amt)+' · '+l.party);}
+  {const ents=Object.keys(m).filter(k=>/^vault\/entries\/[^/]+$/.test(k));
+    if(PL().length)ents.forEach(k=>{const en=m[k];if(en.kind==='move')return;if(en.from==='cash')en.placeFrom=VT.places[f.placeFrom]?f.placeFrom:vtDefPlace();if(en.to==='cash')en.placeTo=VT.places[f.placeTo]?f.placeTo:vtDefPlace()});
+    if(f.type==='withdraw'&&wClean(f.handler,80))ents.forEach(k=>m[k].handler=wClean(f.handler,80));
+    if(f.type==='deposit'&&(f.slots||[]).length){if(slotTotal(f.slots)>amt)return say('The unknown buyers add up to more than the deposit.');slotWrites(m,ents[ents.length-1].split('/')[2],f.slots)}}
   say('Saving…');
   {const ph=f.photos||[],tk=Object.keys(m).filter(x=>/^vault\/(entries|requests)\/[^/]+$/.test(x)).map(x=>x.split('/')[2]).pop();if(ph.length&&tk)evWrites(m,tk,ph,0)}
   try{await update(ref(db),m)}catch(err){return say(/PERMISSION_DENIED/i.test(String(err.message))?'The database refused this. Nothing was saved.':'Could not save: '+err.message)}
-  vtForm=null;drawVault('force');const n=$('vtMsg');if(n){n.className='err ok';n.textContent=master||f.type!=='withdraw'?'Saved.':'Request sent. The master will see it in the Vault.'}
+  vtForm=null;drawVault('force');const n=$('vtMsg');if(n){n.className='err ok';n.textContent=master||can('spend')||f.type!=='withdraw'?'Saved.':'Request sent. The master will see it in the Vault.'}
   const eids=Object.keys(m).filter(k=>k.startsWith('vault/entries/')).map(k=>k.split('/')[2]),en=eids.length?m['vault/entries/'+eids[eids.length-1]]:null;
   if(en)toast({msg:(VKIND[en.kind]||'Entry')+' saved · UGX '+fmt(en.amt),sub:can('vaultReverse')?'Reversing adds a linked reversal; the entry stays in the ledger.':'',kind:'ok',dur:10000,action:can('vaultReverse')&&eids.length===1?{label:'Reverse',fn:()=>vtReverse(eids[0],true)}:null});
   else toast({msg:'Withdrawal request sent',sub:'The master will see it in the Vault.',kind:'ok'});
@@ -4120,10 +4286,11 @@ async function vtReq(action,id){
   if(action==='approve'){if(!confirm('Approve UGX '+fmt(r.amt)+' from '+ACCT[r.from]+' to '+r.party+' for "'+r.purpose+'"?\n\nApproval is not payment. Mark it as paid out once the money has actually been handed over.'))return;m[base+'status']='approved';m[base+'decidedBy']=me.id;m[base+'decidedAt']=now}
   else if(action==='reject'){const why=prompt('Why is this request rejected? (required)','');if(why===null)return;if(wClean(why,200).length<3)return say('A reason is needed to reject.');m[base+'status']='rejected';m[base+'decidedBy']=me.id;m[base+'decidedAt']=now;m[base+'reason']=wClean(why,200)}
   else if(action==='cancel'){if(!confirm('Cancel this request?'))return;m[base+'status']='cancelled';vtLog(m,'Vault request cancelled','UGX '+fmt(r.amt)+' to '+r.party)}
-  else if(action==='paid'){const B=vtBalances();if(r.amt>B.b[r.from])return say(ACCT[r.from]+' only has UGX '+fmt(B.b[r.from])+', so this cannot be paid out yet.');
-    if(!confirm('Mark UGX '+fmt(r.amt)+' to '+r.party+' as paid out from '+ACCT[r.from]+'?\n\nThis records the withdrawal in the ledger.'))return;
+  else if(action==='paid'){const B=vtBalances();if(!vtCover(r.from,r.amt,B))return;
+    if(r.amt<=B.b[r.from]&&!confirm('Mark UGX '+fmt(r.amt)+' to '+r.party+' as paid out from '+ACCT[r.from]+'?\n\nThis records the withdrawal in the ledger.'))return;
     const eid=push(ref(db,'vault/entries')).key;
     m['vault/entries/'+eid]={kind:'withdrawal',from:r.from,to:'expense',amt:r.amt,date:today2(),purpose:r.purpose,party:r.party,...(r.ref?{ref:r.ref}:{}),req:id,by:me.id,at:now};
+    if(r.from==='cash'&&PL().length){const pb=vtPlaceBal(),pl=await vtChoose('Which place is the cash paid from?',PL().map(([k,p])=>[k,p.name+' · UGX '+fmt(pb[k]||0)]),vtDefPlace());if(!pl)return;m['vault/entries/'+eid].placeFrom=pl}
     m[base+'status']='paid';m[base+'entryId']=eid;m[base+'paidAt']=now;vtLog(m,'Vault withdrawal paid out','UGX '+fmt(r.amt)+' to '+r.party,r.purpose)}
   try{await update(ref(db),m);drawVault('force');say({approve:'Approved.',reject:'Rejected.',cancel:'Cancelled.',paid:'Paid out and recorded.'}[action])}catch(err){say('Could not save: '+err.message)}
 }
@@ -4131,7 +4298,7 @@ async function vtReverse(id,quick){
   const e=VT.entries[id];if(!e)return;
   if(!quick&&!confirm('Reverse this '+(VKIND[e.kind]||'entry').toLowerCase()+' of UGX '+fmt(e.amt)+'?\n\nA mirror entry is added and the original stays in the ledger. This cannot be undone.'))return;
   const rid=push(ref(db,'vault/entries')).key,m={};
-  m['vault/entries/'+rid]={kind:'reversal',from:e.to,to:e.from,amt:e.amt,date:today2(),purpose:'Reversal of: '+String(e.purpose||'').slice(0,180),reverses:id,by:me.id,at:serverTimestamp()};
+  m['vault/entries/'+rid]={kind:'reversal',from:e.to,to:e.from,amt:e.amt,date:today2(),purpose:'Reversal of: '+String(e.purpose||'').slice(0,180),reverses:id,...(e.placeTo&&VT.places[e.placeTo]?{placeFrom:e.placeTo}:{}),...(e.placeFrom&&VT.places[e.placeFrom]?{placeTo:e.placeFrom}:{}),by:me.id,at:serverTimestamp()};
   m['vault/reversed/'+id]=rid;
   try{await update(ref(db),m);drawVault('force');const n=$('vtMsg');if(n){n.className='err ok';n.textContent='Reversed. The original stays in the ledger.'}}catch(err){const n=$('vtMsg');if(n){n.className='err';n.textContent='Could not reverse: '+err.message}}
 }
@@ -4162,7 +4329,7 @@ $('vaultBox').addEventListener('click',e=>{
   if(d.vt==='opening'){vtOpening();return}
   if(d.vt==='cancel'){vtForm=null;drawVault('force');return}
   if(d.vt==='save'){vtSave();return}
-  if(d.vtf){vtChk=null;const first=Object.keys(VT.loans).find(k=>{const l=vtLoanStatus(k);return l&&l.status==='open'&&l.left>0&&(l.dir==='out'||can('loans'))});vtForm={type:d.vtf,to:'cash',from:'cash',acct:'cash',dir:'out',loan:first||'',date:today2()};drawVault('force');const a=$('vt_amt');if(a)a.focus();return}
+  if(d.vtf){vtChk=null;const first=Object.keys(VT.loans).find(k=>{const l=vtLoanStatus(k);return l&&l.status==='open'&&l.left>0&&(l.dir==='out'||can('loans'))});vtForm={type:d.vtf,to:'cash',from:'cash',acct:'cash',dir:'out',loan:first||'',date:today2(),placeFrom:vtDefPlace(),placeTo:vtDefPlace(),slots:[]};drawVault('force');const a=$('vt_amt');if(a)a.focus();return}
   if(d.vtset){vtForm[d.vtset]=d.v;drawVault('force');return}
   if(d.vtreq){vtReq(d.vtreq,d.id);return}
   if(d.vtrev){vtReverse(d.vtrev);return}
@@ -4183,7 +4350,7 @@ function vtAcctAt(a,upTo){let s=0;for(const e of Object.values(VT.entries)){if(!
 const vtRefOf=(k,e)=>e.ref||(VT.receipts[k]&&VT.receipts[k].ref)||'';
 function vtTicked(){const t={};Object.values(VT.recons).forEach(r=>{if(r&&r.ticked)Object.keys(r.ticked).forEach(k=>t[k]=1)});return t}
 // money that moved without a receipt or reference (opening figures, reversals and reversed mistakes don't need one)
-function vtMissing(){return Object.entries(VT.entries).filter(([k,e])=>e&&e.kind!=='opening'&&e.kind!=='reversal'&&!VT.reversed[k]&&!vtRefOf(k,e)).sort((a,b)=>(b[1].at||0)-(a[1].at||0))}
+function vtMissing(){return Object.entries(VT.entries).filter(([k,e])=>e&&e.kind!=='opening'&&e.kind!=='reversal'&&e.kind!=='move'&&!VT.reversed[k]&&!vtRefOf(k,e)).sort((a,b)=>(b[1].at||0)-(a[1].at||0))}
 const vtOpenCount=()=>Object.entries(VT.counts).find(([,c])=>c&&c.status==='open');
 const vtLastCount=()=>Object.entries(VT.counts).filter(([,c])=>c&&c.status==='done').sort((a,b)=>(b[1].doneAt||0)-(a[1].doneAt||0))[0];
 const vtLastRecon=a=>Object.entries(VT.recons).filter(([,r])=>r&&r.acct===a).sort((x,y)=>x[1].upTo===y[1].upTo?(y[1].at||0)-(x[1].at||0):(y[1].upTo>x[1].upTo?1:-1))[0];
@@ -4231,7 +4398,7 @@ function vtChkHtml(){
   if(f.type==='receipts'){
     const miss=vtMissing();
     return `<div class="vt-form"><h3>Missing receipts</h3><p class="mute">Money that moved without a receipt number or reference. Add one when you find it; it is attached to the entry permanently.</p>
-      ${miss.length?miss.map(([k,e])=>`<div class="vt-ent"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(ACCT[e.from]||e.from)} → ${esc(ACCT[e.to]||e.to)} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}</small><small>${esc(e.date)} · ${esc(vtWho(e.by))}</small></div><div class="vt-rc"><input data-vtc-rc="${esc(k)}" placeholder="Receipt no. or reference" aria-label="Receipt or reference for this entry" autocomplete="off"><button class="btn ghost" type="button" data-vtcact="rcadd" data-id="${esc(k)}">Add</button></div></div>`).join(''):'<p class="mute">Every entry has a receipt or reference. 🎉</p>'}
+      ${miss.length?miss.map(([k,e])=>`<div class="vt-ent"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(vtSide(e,'from'))} → ${esc(vtSide(e,'to'))} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${e.handler?' · '+(e.kind==='move'?'carried by ':'paid by ')+esc(e.handler):''}${VT.unknown&&VT.unknown[k]?' · '+Object.keys(VT.unknown[k]).length+' unknown buyer'+(Object.keys(VT.unknown[k]).length===1?'':'s'):''}</small><small>${esc(e.date)} · ${esc(vtWho(e.by))}</small></div><div class="vt-rc"><input data-vtc-rc="${esc(k)}" placeholder="Receipt no. or reference" aria-label="Receipt or reference for this entry" autocomplete="off"><button class="btn ghost" type="button" data-vtcact="rcadd" data-id="${esc(k)}">Add</button></div></div>`).join(''):'<p class="mute">Every entry has a receipt or reference. 🎉</p>'}
       <div class="acts" style="margin-top:12px">${close}</div></div>`;
   }
   if(f.type==='handover'){
@@ -5728,6 +5895,7 @@ const PERMS=[
   ['backup','Download the full backup (export all data)','Settings → Backup. The file contains everything, including sign-in history.','db'],
   ['publish','Publish the public page','Update what the public treasury page shows.','db'],
   ['reminders','Change reminder settings','Pause reminders and set quiet hours or exam/holiday mode.','db'],
+  ['spend','Spend without approval','Record Vault withdrawals directly, without sending a request to the master first.','db'],
   ['vaultApprove','Approve withdrawal requests','Approve or reject Vault withdrawal requests and mark them paid — never their own.','db'],
   ['vaultReverse','Reverse Vault entries','Add a linked reversal to a Vault entry (the original stays on record).','db'],
   ['loans','Record loans','Record loans the council gives or receives, and their repayments.','db'],
@@ -5772,7 +5940,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
 // ── Photo evidence (optional) for Vault entries and withdrawal requests ──
 // Photos are shrunk on this device (about 100–300 KB each) and kept in the database: the small details load with
 // the Vault; the pictures themselves are only fetched when someone opens them or prints a receipt. Up to 4 per item.
-const EV={meta:{},cache:{}};
+const EV={meta:{},cache:{},gone:{}};
 const evCount=k=>Object.keys(EV.meta[k]||{}).length;
 const evKeysFor=k=>{const e=VT.entries[k];return [k].concat(e&&e.req?[e.req]:[])};
 async function evShrink(file){
@@ -5787,7 +5955,7 @@ async function evShrink(file){
   finally{URL.revokeObjectURL(url)}
 }
 // add photos to an existing entry/request (or, with m, to the same save as a new one)
-function evWrites(m,k,photos,startAt){photos.forEach((p,i)=>{const id='p'+(startAt+i+1);m['evMeta/'+k+'/'+id]={by:me.id,at:serverTimestamp(),w:p.w,h:p.h,size:p.size,name:p.name};m['evImg/'+k+'/'+id]=p.data})}
+function evWrites(m,k,photos,startAt){const used=new Set(Object.keys(EV.meta[k]||{})),free=['p1','p2','p3','p4'].filter(x=>!used.has(x));photos.forEach((p,i)=>{const id=free[i];if(!id)return;m['evMeta/'+k+'/'+id]={by:me.id,at:serverTimestamp(),w:p.w,h:p.h,size:p.size,name:p.name};m['evImg/'+k+'/'+id]=p.data})}
 async function evLoad(k){if(EV.cache[k])return EV.cache[k];const s=await get(ref(db,'evImg/'+k));const v=s.val()||{};EV.cache[k]=v;return v}
 function evPickHtml(list){
   const n=list.length;
@@ -5812,13 +5980,25 @@ async function evOpen(k,title){
   const draw=async()=>{const keys=evKeysFor(k),items=[];
     for(const kk of keys){const meta=EV.meta[kk]||{};if(!Object.keys(meta).length)continue;let imgs={};try{imgs=await evLoad(kk)}catch(err){}
       Object.keys(meta).sort().forEach(id=>items.push({kk,id,m:meta[id],src:imgs[id]}))}
-    $('evG').innerHTML=items.length?items.map(it=>'<figure class="ev-fig">'+(it.src?'<img class="ev-img" src="'+it.src+'" alt="Evidence photo">':'<p class="mute">Could not load this photo.</p>')+'<figcaption>'+(it.kk!==k?'From the request · ':'')+'Added by '+esc(vtWho(it.m.by))+(it.m.at?' · '+esc(when(it.m.at)):'')+'</figcaption></figure>').join(''):'<p class="mute">No photos yet.</p>';
+    const gone=keys.flatMap(kk=>Object.values(EV.gone[kk]||{})).sort((a,b)=>(a.at||0)-(b.at||0));
+    $('evG').innerHTML=(items.length?items.map(it=>'<figure class="ev-fig">'+(it.src?'<img class="ev-img" src="'+it.src+'" alt="Evidence photo">':'<p class="mute">Could not load this photo.</p>')+'<figcaption>'+(it.kk!==k?'From the request · ':'')+'Added by '+esc(vtWho(it.m.by))+(it.m.at?' · '+esc(when(it.m.at)):'')+(level==='master'&&!me.restricted?' <button type="button" class="btn ghost danger" data-evdel="'+esc(it.kk+'|'+it.id)+'">Remove</button>':'')+'</figcaption></figure>').join(''):'<p class="mute">No photos'+(gone.length?' now':' yet')+'.</p>')+
+      (gone.length?'<div class="ev-gone"><b>Removed photos</b>'+gone.map(g=>'<small>Removed by '+esc(vtWho(g.by))+(g.at?' · '+esc(when(g.at)):'')+' — “'+esc(g.reason)+'”'+(g.addedBy?' (added by '+esc(vtWho(g.addedBy))+')':'')+'</small>').join('')+'</div>':'');
     const n=evCount(k);
-    $('evAddBox').innerHTML=isStaffAdmin()&&!me.restricted&&n<4?'<label class="ev-add"><input type="file" accept="image/*" multiple data-ev-later hidden><span>+ Add photo</span></label><small class="mute"> '+(4-n)+' more can be added — or paste (Ctrl+V) or drag a picture here. Photos cannot be removed once saved.</small>':''};
+    $('evAddBox').innerHTML=isStaffAdmin()&&!me.restricted&&n<4?'<label class="ev-add"><input type="file" accept="image/*" multiple data-ev-later hidden><span>+ Add photo</span></label><small class="mute"> '+(4-n)+' more can be added — or paste (Ctrl+V) or drag a picture here. Only the master can remove a saved photo, with a reason.</small>':''};
+  ov._draw=draw;
+  ov.addEventListener('click',async x=>{const b=x.target.closest('[data-evdel]');if(!b||level!=='master')return;const [kk,id]=b.dataset.evdel.split('|'),mt=(EV.meta[kk]||{})[id];if(!mt)return;
+    const why=prompt('Remove this photo?\n\nThe picture is deleted for good. A note with your reason stays with the entry and in Activity.\n\nWhy are you removing it? (required)','');if(why===null)return;
+    const reason=wClean(why,200),msg=$('evMsg');if(reason.length<3){msg.className='err';msg.textContent='A reason is needed to remove a photo.';return}
+    const m={},gid=push(ref(db,'evGone/'+kk)).key,TS=serverTimestamp(),e=VT.entries[kk],r=VT.requests[kk],what=e?(VKIND[e.kind]||'Entry')+' · UGX '+fmt(e.amt):r?'Withdrawal request · UGX '+fmt(r.amt):'Vault item';
+    m['evGone/'+kk+'/'+gid]={i:id,by:me.id,at:TS,reason,...(mt.name?{name:String(mt.name).slice(0,60)}:{}),...(mt.by?{addedBy:mt.by}:{}),...(typeof mt.at==='number'?{addedAt:mt.at}:{})};
+    m['evMeta/'+kk+'/'+id]=null;m['evImg/'+kk+'/'+id]=null;
+    m['treasury/log/'+String(Date.now()*1000+(wSeq++%1000))]={time:new Date().toISOString(),at:TS,who_id:me.id,who:me.name,role:level,action:'Evidence photo removed',summary:what+' · '+reason,undo:'',undo_text:'',status:'',event:'Vault',scope:''};
+    b.disabled=true;try{await update(ref(db),m);delete EV.cache[kk];msg.className='err ok';msg.textContent='Photo removed. The note stays on record.'}
+    catch(err){b.disabled=false;msg.className='err';msg.textContent=/PERMISSION/i.test(String(err.message))?'The database refused this (publish the latest Firebase rules first).':err.message}});
   ov.dataset.k=k;ov._add=async files=>{files=files.filter(f=>f&&/^image\//.test(f.type));const n=evCount(k),room=4-n;if(!files.length||room<=0||!isStaffAdmin()||me.restricted)return;
     const msg=$('evMsg');msg.className='err';msg.textContent='Saving…';
     try{const ps=[];for(const f of files.slice(0,room))ps.push(await evShrink(f));const m={};evWrites(m,k,ps,n);
-      if(!confirm('Save '+ps.length+' photo'+(ps.length===1?'':'s')+' with this entry? Photos cannot be removed later.')){msg.textContent='';return}
+      if(!confirm('Save '+ps.length+' photo'+(ps.length===1?'':'s')+' with this entry? Only the master can remove photos later.')){msg.textContent='';return}
       await update(ref(db),m);delete EV.cache[k];msg.className='err ok';msg.textContent='Saved.';setTimeout(draw,300)}
     catch(err){msg.textContent=/PERMISSION/i.test(String(err.message))?'The database refused this (it may need the latest Firebase rules).':err.message}};
   ov.addEventListener('change',x=>{const t=x.target;if(!t.matches('[data-ev-later]'))return;const files=[...(t.files||[])];t.value='';ov._add(files)});
@@ -6079,11 +6259,12 @@ $('list').addEventListener('click',async e=>{
 
 const li=(i,c,v)=>`<li><i class="sw" style="background:${COL[i%COL.length]}"></i><span>${esc(c.n)} <em class="p">${+c.p.toFixed(2)}%</em></span><b class="a">UGX ${fmt(v)}</b></li>`;
 const vis=()=>events.filter(e=>!e.archived).sort((a,b)=>{const u=x=>x.date&&x.date>=today()?1:0;return (u(b)-u(a))||(!a.date-!b.date)||((u(a)?1:-1)*(a.date||'').localeCompare(b.date||''))});
-const cur=()=>vis().find(e=>e.id===$('sel').value)||vis()[0];
+const latestEv=v=>v.reduce((b,e)=>!b||(Number(e.created)||0)>(Number(b.created)||0)?e:b,null);
+const cur=()=>vis().find(e=>e.id===$('sel').value)||latestEv(vis());
 function drawDash(pick){
   const s=$('sel'),keep=pick||s.value,v=vis();
   s.innerHTML=v.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}${status(e)?' · '+status(e):''}</option>`).join('');
-  if(v.some(e=>e.id===keep))s.value=keep;
+  if(v.some(e=>e.id===keep))s.value=keep;else if(v.length)s.value=latestEv(v).id;
   $('dEmpty').hidden=v.length>0;$('dBody').hidden=!v.length;
   if(v.length){drawEv();upgradePageSelects();}
 }
@@ -6205,7 +6386,7 @@ const repRoster=(c,all)=>(level==='rep'&&repSec()&&SPL_CLS(c))?all.filter(r=>r.s
 const CK=(c,x)=>c+'|'+String(x).toLowerCase(),nm=x=>String(x).replace(/[;|\r\n]+/g,',').trim();
 // Events shown in Contributions: active ones; reps do not see new-system events still in Draft.
 const conEvents=()=>events.filter(e=>!e.archived&&!(level==='rep'&&e.money==='v2'&&e.stage==='draft'));
-const curE=()=>{const v=conEvents();return v.find(x=>x.id===$('ce').value)||v[0]};
+const curE=()=>{const v=conEvents();return v.find(x=>x.id===$('ce').value)||latestEv(v)};
 let openK=new Set(),q=Promise.resolve(),pending=0,ver=0,failed=false;
 
 // Grace after the payment deadline before a balance needs follow-up (G1: 24 hours
@@ -6342,7 +6523,7 @@ function fillAllNames(){
 function drawCon(){
   const ev=conEvents(),s=$('ce'),keep=s.value;
   s.innerHTML=ev.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}${e.money==='v2'?'':' (legacy)'}</option>`).join('');
-  if(ev.some(e=>e.id===keep))s.value=keep;
+  if(ev.some(e=>e.id===keep))s.value=keep;else if(ev.length)s.value=latestEv(ev).id;
   const e=curE(),v2=isV2(e);
   $('conBody').hidden=!e||!e.classes||v2;$('v2Body').hidden=!v2;$('legacyNote').hidden=!e||v2;
   const wb=$('saveWhitelist');if(wb){wb.hidden=!(level==='master'||level==='admin')||!e||v2;wb.closest('.event-export').hidden=!e||v2}
@@ -6398,7 +6579,7 @@ function drawGrid(){
     const sortOpts=Object.keys(SORT_LABELS).map(k=>`<option value="${k}"${ctl.sort===k?' selected':''}>${SORT_LABELS[k]}</option>`).join('');
     const filterOpts=Object.keys(FILTER_LABELS).map(k=>`<option value="${k}"${ctl.filter===k?' selected':''}>${FILTER_LABELS[k]}</option>`).join('');
     const toolbar=`<div class="sec-actions"><input class="srch" type="search" placeholder="Filter students in ${esc(c)}…" data-srch="${esc(c)}" aria-label="Filter students in class"><select class="srt" data-srt="${esc(c)}" aria-label="Sort students">${sortOpts}</select><select class="flt" data-flt="${esc(c)}" aria-label="Filter students by status">${filterOpts}</select><button class="tbtn" data-reset="${esc(c)}" type="button" title="Reset sort/filter">Reset</button><button class="cpylist btn ghost" data-cpylist="${esc(c)}" type="button" title="Download this class list as a PDF">Class list PDF</button></div>`;
-    return `<details data-k="${esc(c)}"${openK.has(c)?' open':''}><summary>${sumText(e,c,d)}</summary>${toolbar}${rows||`<p class="mute" style="margin:8px 0">${only?'Everyone here is fully recorded.':list.length===0&&b.st.length?'No students match this filter.':b.ws.length&&!b.ns.length?'Everyone here is waived.':b.ns.length&&!b.ws.length?'Everyone else here is marked not participating.':'No students yet. Add names below.'}</p>`}<div class="addr" data-c="${esc(c)}">${secPicker}<div class="qadd"><input class="qn" list="allNames" placeholder="Type or pick an existing name…" autocomplete="off" aria-label="Add one existing or new student"><button class="btn ghost" data-qadd type="button">+ Add</button></div><p class="mute" style="font-size:12px;margin:2px 0 8px">Suggestions are every name already on record — pick one instead of retyping it.</p><textarea class="an" rows="3" placeholder="Or paste several new names, one per line"></textarea><button class="btn" data-add type="button">Add names</button></div></details>`;
+    return `<details data-k="${esc(c)}"${openK.has(c)||only?' open':''}><summary>${sumText(e,c,d)}</summary>${toolbar}${rows||`<p class="mute" style="margin:8px 0">${only?'Everyone here is fully recorded.':list.length===0&&b.st.length?'No students match this filter.':b.ws.length&&!b.ns.length?'Everyone here is waived.':b.ns.length&&!b.ws.length?'Everyone else here is marked not participating.':'No students yet. Add names below.'}</p>`}<div class="addr" data-c="${esc(c)}">${secPicker}<div class="qadd"><input class="qn" list="allNames" placeholder="Type or pick an existing name…" autocomplete="off" aria-label="Add one existing or new student"><button class="btn ghost" data-qadd type="button">+ Add</button></div><p class="mute" style="font-size:12px;margin:2px 0 8px">Suggestions are every name already on record — pick one instead of retyping it.</p><textarea class="an" rows="3" placeholder="Or paste several new names, one per line"></textarea><button class="btn" data-add type="button">Add names</button></div></details>`;
   }).join('');
   // A fresh collection shows one calm summary instead of a wall of rows needing action.
   if(!contribs.some(x=>x.e===e.id&&(x.a>0||x.w||x.np)))$('cls').insertAdjacentHTML('afterbegin',`<div class="onboard"><b>No payments recorded yet.</b> ${d.stN} student${d.stN===1?'':'s'} included · 0 fully recorded · UGX 0 recorded. Open a class below and enter an amount next to a student to record a payment.</div>`);
