@@ -1110,6 +1110,46 @@ body.side-mini .ks-side kbd{display:none}
 .slot-add label{display:grid;gap:4px;font-size:13px}
 .vt-slotdep{margin-top:10px}
 .now.dep{margin-bottom:10px}
+.ldg-top{position:sticky;top:0;z-index:5;background:var(--card);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;margin:0 0 6px;border-bottom:1px solid var(--line)}
+.ldg-top input{flex:1 1 220px;min-width:0}
+.ldg-top select{flex:0 1 200px}
+.ldg-sort{display:flex;gap:4px;flex-wrap:wrap}
+.ldg-sort button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.ldg-sort button.on{border-color:var(--gold);background:var(--accentsoft,var(--panel));font-weight:600}
+.ldg-head{display:none}
+.ldg-row{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
+.ldg-main{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr 1fr auto;grid-template-areas:"name name st" "cls tkt tkt" "paid bal meth" "rid at by";gap:4px 10px;padding:12px 14px;font-size:14px}
+.ldg-main::-webkit-details-marker{display:none}
+.ldg-main>span{min-width:0;overflow-wrap:anywhere}
+.ldg-main>span:not(.c-name):not(.c-st)::before{content:attr(data-l);display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.c-rid{grid-area:rid}.c-at{grid-area:at}.c-name{grid-area:name}.c-cls{grid-area:cls}.c-tkt{grid-area:tkt}.c-paid{grid-area:paid}.c-bal{grid-area:bal}.c-meth{grid-area:meth}.c-st{grid-area:st;justify-self:end}.c-by{grid-area:by}
+.lb{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.05em;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.lb-paid{color:var(--pos);background:color-mix(in srgb,var(--pos) 14%,transparent)}
+.lb-part{color:var(--fu);background:var(--fubg)}
+.lb-rev{color:var(--mute);background:var(--panel)}
+.lb-unpaid{color:var(--ink);border:1px solid var(--line)}
+.ldg-row.rev .ldg-main>span:not(.c-st){text-decoration:line-through;color:var(--mute)}
+.ldg-row.hit{outline:2px solid var(--gold);outline-offset:1px;background:var(--accentsoft,var(--panel))}
+.ldg-hist{margin:0;padding:6px 14px 12px 32px;border-top:1px solid var(--line);display:grid;gap:6px;font-size:14px}
+.ldg-hist .rc-btn{padding:2px 8px;font-size:12px}
+.ldg-x{color:var(--mute)}
+.ldg-revl{color:var(--mute)}
+.ldg-pg{align-items:center;gap:10px}
+@media (min-width:1000px){
+  .ldg-head{display:grid;grid-template-columns:110px 130px 1.4fr .7fr 1.1fr .9fr .9fr .8fr 96px 1fr;gap:10px;padding:6px 14px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+  .ldg-main{grid-template-columns:110px 130px 1.4fr .7fr 1.1fr .9fr .9fr .8fr 96px 1fr;grid-template-areas:"rid at name cls tkt paid bal meth st by";align-items:center}
+  .ldg-main>span::before{display:none!important}
+  .c-st{justify-self:start}
+  .ldg-row{margin:4px 0}
+}
+.vtday{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
+.vtday>summary{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;cursor:pointer;list-style:none}
+.vtday>summary::-webkit-details-marker{display:none}
+.vtday>summary b::before{content:"▸";display:inline-block;margin-right:8px;transition:transform .15s}
+.vtday[open]>summary b::before{transform:rotate(90deg)}
+.vtday>summary small{color:var(--mute)}
+.vtday>.vt-ent{margin:0 8px}
+.vtday[open]>summary{border-bottom:1px solid var(--line)}
 /* Respect reduced motion everywhere */
 @media(prefers-reduced-motion:reduce){
   .btn,.ghost,.card,#sx,.tabs .btn,.notif-knob,.notif-knob::after{transition-duration:.01ms!important}
@@ -1217,6 +1257,17 @@ setTimeout(function(){var s=document.getElementById('splash'),t=document.getElem
       <div class="stu-tools"><input id="balQ" type="search" placeholder="Find a student" aria-label="Find a student" autocomplete="off" enterkeyhint="search"><select id="balEv" aria-label="Event"></select></div>
       <p class="mute" id="balSum" role="status" aria-live="polite"></p>
       <div id="balList"></div>
+    </div>
+  </div>
+  <div data-page="ledger" hidden>
+    <div class="card ldg-card">
+      <h2>Ledger</h2>
+      <p class="mute">Every ticket for an event, with its receipt numbers, payments and balance. Reversed records stay visible, struck through. Tap a row for its full history.</p>
+      <div class="ldg-top"><input id="ldgQ" type="search" placeholder="Search receipt no. (e.g. 0007), name or class" aria-label="Search the ledger" autocomplete="off" enterkeyhint="search"><select id="ldgEv" aria-label="Event"></select>
+        <div class="ldg-sort" role="group" aria-label="Sort by"><button type="button" data-ldgs="date">Date</button><button type="button" data-ldgs="amt">Amount</button><button type="button" data-ldgs="name">Name</button></div></div>
+      <p class="mute" id="ldgSum" role="status" aria-live="polite"></p>
+      <div id="ldgList"></div>
+      <div class="acts ldg-pg" id="ldgPg"></div>
     </div>
   </div>
   <div data-page="archive" hidden>
@@ -2754,7 +2805,7 @@ function linkify(t){
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function drawAll(){drawList();drawDash();drawCon();drawShell();if(curPage==='home')drawHome();if(curPage==='students')drawStudents();if(curPage==='archive')drawArchive();if(curPage==='balances')drawBalances()}
+function drawAll(){drawList();drawDash();drawCon();drawShell();if(curPage==='home')drawHome();if(curPage==='students')drawStudents();if(curPage==='archive')drawArchive();if(curPage==='balances')drawBalances();if(curPage==='ledger')drawLedger()}
 
 async function act(body,el,ok){
   doing=DO[body.action]||'Working';
@@ -2789,6 +2840,7 @@ const ICONS={
   chat:'<path d="M7 4h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-4 3.5V17a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/>',
   vault:'<rect x="3" y="4" width="18" height="15.5" rx="3.5"/><circle cx="12" cy="11.75" r="3.5"/><path d="M12 8.25V6.5M15.5 11.75h1.75M7 19.5V21M17 19.5V21"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
+  ledger:'<path d="M5 3h11l3 3v15H5zM8 8h8M8 12h8M8 16h5"/>',
   balances:'<path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0zM8 21h8"/>',
   archive:'<rect x="3" y="4" width="18" height="5" rx="2"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
   back:'<path d="M14.5 5.5 8 12l6.5 6.5"/>',
@@ -2796,23 +2848,23 @@ const ICONS={
   keys:'<rect x="2.75" y="6" width="18.5" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14.5h8"/>',
   more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
 };
-const PAGES={balances:'Balances',archive:'Archive',chat:'Chat',home:'Dashboard',events:'Events',contributions:'Contributions',students:'Students',activity:'Activity',team:'Team',vault:'Vault',settings:'Settings'};
+const PAGES={ledger:'Ledger',balances:'Balances',archive:'Archive',chat:'Chat',home:'Dashboard',events:'Events',contributions:'Contributions',students:'Students',activity:'Activity',team:'Team',vault:'Vault',settings:'Settings'};
 const ROLE_LBL={master:'Master admin',admin:'Admin',rep:'Class rep'};
 const isStaffAdmin=()=>level==='master'||level==='admin';
 // Pages each role may open. Reps have no global activity feed and no Vault (G1 access matrix).
-const pagesFor=()=>isStaffAdmin()?['home','events','contributions','balances','students','activity','team','chat','archive','vault','settings']:['home','contributions','balances','students','team','chat','archive','settings'];
+const pagesFor=()=>isStaffAdmin()?['home','events','contributions','ledger','balances','students','activity','team','chat','archive','vault','settings']:['home','contributions',...(vw('vwClasses')?['ledger']:[]),...(vwVault()?['vault']:[]),'balances','students','team','chat','archive','settings'];
 let curPage='home';
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 const navLink=(k,label)=>`<a class="nav-a" href="#/${k}" data-nav="${k}" title="${label||PAGES[k]}">${ico(k)}<span>${label||PAGES[k]}</span>${k==='chat'?'<i class="nb" data-chat-badge hidden></i>':''}</a>`;
 function buildNav(){
   const a=isStaffAdmin();
-  const groups=a?[['',['home']],['Money',['events','contributions','vault','balances','students']],['People',['activity','team','chat']],['Admin',['archive','settings']]]
-    :[['',['home']],['Money',['contributions','balances','students']],['People',['team','chat']],['',['archive','settings']]];
+  const groups=a?[['',['home']],['Money',['events','contributions','ledger','vault','balances','students']],['People',['activity','team','chat']],['Admin',['archive','settings']]]
+    :[['',['home']],['Money',['contributions',...(vw('vwClasses')?['ledger']:[]),...(vwVault()?['vault']:[]),'balances','students']],['People',['team','chat']],['',['archive','settings']]];
   $('sideLinks').innerHTML=groups.map(([g,ks])=>(g?`<p class="nav-grp">${g}</p>`:'')+ks.map(k=>navLink(k)).join('')).join('')+`<button class="nav-a ks-side" type="button" data-kshelp title="Keyboard shortcuts (?)">${ico('keys')}<span>Shortcuts</span><kbd>?</kbd></button>`;
   // Phone: at most five bottom tabs; Team, Chat, Settings (and Vault) live in More.
   const tabs=a?['home','events','contributions','vault']:['home','contributions','students'];
   $('tabbar').innerHTML=tabs.map(k=>navLink(k,k==='contributions'?'Collect':null)).join('')+`<button class="nav-a" type="button" data-nav-more aria-haspopup="dialog">${ico('more')}<span>More</span><i class="nb" data-chat-badge hidden></i></button>`;
-  const more=a?['activity','balances','students','team','chat','archive','settings']:['balances','team','chat','archive','settings'];
+  const more=a?['ledger','activity','balances','students','team','chat','archive','settings']:[...(vw('vwClasses')?['ledger']:[]),...(vwVault()?['vault']:[]),'balances','team','chat','archive','settings'];
   $('moreLinks').innerHTML=more.map(k=>navLink(k)).join('');
   const who=`<b>${esc(me.name||'')}</b><span>${esc(ROLE_LBL[level]||'')}${level==='rep'?' · '+esc(me.cls)+(repSec()&&SPL_CLS(me.cls)?' · Section '+esc(repSec()):''):''}</span>`;
   $('sideWho').innerHTML=who;$('moreWho').innerHTML=who.replace('<span>',' · <span>');
@@ -2850,6 +2902,7 @@ function route(){
   if(p==='students')drawStudents();
   if(p==='archive')drawArchive();
   if(p==='balances')drawBalances();
+  if(p==='ledger')drawLedger();
   if(p==='vault')drawVault();
   if(p==='students')drawMy();
   if(p==='team')drawHistory();
@@ -3277,7 +3330,7 @@ function v2PanelHtml(e,x){
     ${d.method!=='cash'?`<input class="v2in" data-v2f="ref" placeholder="Reference (optional)" autocomplete="off" value="${esc(d.ref)}" style="margin-top:8px">`:''}
     <div class="acts" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="button" data-v2save="pay">Save payment</button>${!s.ch.length&&!locked?'<button class="btn ghost" type="button" data-v2save="later">Pay later</button>':''}</div>`:'';
   const part=!locked?`<p class="v2lbl" style="margin-top:14px">Not paying for this event?</p><div class="seg small">${Object.entries(PART_LBL).map(([k,t])=>`<button type="button" data-v2part="${k}" aria-pressed="${s.part===k}"${s.part===k?' class="on"':''}>${t}</button>`).join('')}</div>`:'';
-  const canRev=pid=>!locked&&(isStaffAdmin()||(x.s.pays.find(([k])=>k===pid)||[])[1]?.by===me.id);
+  const canRev=pid=>!locked&&level==='master'&&!me.restricted;
   const hist=s.pays.length?`<p class="v2lbl" style="margin-top:14px">Payments for this event</p>`+s.pays.map(([k,pm])=>{const r=s.rev[k];return `<div class="prow${r?' v2rev':''}"><b>UGX ${fmt(pm.amt)} · ${esc(METHOD_LBL[pm.method]||pm.method)}${pm.ref?' · '+esc(pm.ref):''}${r?' · reversed':''}</b><span class="num">${esc(pm.at?when(pm.at):'')}${!r&&canRev(k)?` <button type="button" class="btn ghost" data-v2rev="${esc(k)}">Reverse</button>`:''}</span></div>`}).join(''):'';
   const erase=level==='master'&&(s.ch.length||s.live.length||s.part)?`<div class="acts" style="margin-top:14px"><button class="btn ghost danger" type="button" data-v2erase>Erase record</button><small class="mute" style="align-self:center">Puts this student back to “Not yet recorded”.</small></div>`:'';
   return `<div class="v2panel">${price}${pay}${part}${hist}${erase}</div>`;
@@ -3328,7 +3381,7 @@ async function v2Save(e,c,sid,mode){
     if(r.pending){v2Say('ok','Saved on this device: '+x.r.n+' — PENDING SYNC, not yet confirmed.');OD.tst[odId]=toast({msg:'Pending sync · '+x.r.n,sub:'Saved on this device, not yet recorded. It syncs when you are online.',kind:'pending',dur:6000})}
     else{
   v2Say('ok','Saved: '+x.r.n+' — '+(mode==='pay'?'UGX '+fmt(amt)+' '+METHOD_LBL[d.method]:'owes UGX '+fmt(owedAfter)+' (pay later)')+'.');
-  if(mode==='pay'&&pidOut){const mth=METHOD_LBL[d.method];toast({msg:'Payment recorded · '+x.r.n,sub:'UGX '+fmt(amt)+' '+mth+' — confirmed',kind:'ok',dur:10000,action:{label:'Reverse',fn:()=>v2Reverse(e,c,sid,pidOut,true)}})}
+  if(mode==='pay'&&pidOut){const mth=METHOD_LBL[d.method];toast({msg:'Payment recorded · '+x.r.n,sub:'UGX '+fmt(amt)+' '+mth+' — confirmed',kind:'ok',dur:10000,action:level==='master'?{label:'Reverse',fn:()=>v2Reverse(e,c,sid,pidOut,true)}:null})}
   else toast({msg:'Pay later saved · '+x.r.n,sub:'Owes UGX '+fmt(owedAfter),kind:'ok'});
     }
   }
@@ -3354,11 +3407,13 @@ async function v2Erase(e,c,sid){
   catch(err){v2Say('','Could not erase: '+(/PERMISSION/i.test(String(err.message))?'the database refused it (publish the latest Firebase rules).':err.message))}
 }
 async function v2Reverse(e,c,sid,pid,quick){
+  if(level!=='master'){toast({msg:'Only the master can reverse a payment',kind:'err'});return}
   if(!odOnline()){v2Say('','Reversing a payment needs an internet connection.');toast({msg:'Reversing needs an internet connection',kind:'err'});return}
   const pm=(((LG.payments[c]||{})[sid])||{})[pid];if(!pm)return;
-  if(!quick&&!confirm('Reverse this payment of UGX '+fmt(pm.amt)+'?\n\nA reversal is added and the original stays on record. This cannot be undone.'))return;
+  const why=prompt('Reverse this payment of UGX '+fmt(pm.amt)+'?\n\nA reversal is added and the original stays on record. This cannot be undone.\n\nWhy is it being reversed? (required)','');if(why===null)return;const note=wClean(why,200);
+  if(note.length<3){v2Say('','A reason is needed to reverse a payment.');toast({msg:'A reason is needed to reverse',kind:'err'});return}
   const m={},rid=push(ref(db,'ledger/payments/'+c+'/'+sid)).key,x=v2Roster(e).find(r=>r.sid===sid);
-  m['ledger/payments/'+c+'/'+sid+'/'+rid]={amt:pm.amt,kind:'rev',of:pid,by:me.id,at:serverTimestamp()};
+  m['ledger/payments/'+c+'/'+sid+'/'+rid]={amt:pm.amt,kind:'rev',of:pid,note,by:me.id,at:serverTimestamp()};
   m['ledger/reversed/'+c+'/'+sid+'/'+pid]=rid;
   v2Log(m,'Payment reversed',e,(x?x.r.n:sid)+' · '+c,'UGX '+fmt(pm.amt));
   try{await update(ref(db),m);v2Say('ok','Payment reversed. The original stays on record.');toast({msg:'Payment reversed',sub:'A reversal was added; the original stays on record.',kind:'ok'})}
@@ -3631,6 +3686,67 @@ $('myBox').addEventListener('change',e=>{
 
 // ---- Balances: who still owes what, by class (charges-based, never estimated) ----
 let balEv='',balQ='';
+// ── Ledger: one row per ticket (charge) of a new-style event — receipt no, date, buyer, class, ticket, paid,
+// balance, method, status, logged by. Read-only search; reversing stays in the row history (master only).
+const LDG={ev:'',q:'',sort:'date',dir:-1,pg:0,open:{},hit:''};
+function ldgSrc(){if(level!=='rep')return LG;const S={};['charges','payments','reversed','voided'].forEach(k=>S[k]={...VWL[k],[me.cls]:LG[k][me.cls]||{}});return S}
+function ldgRows(ev){
+  const rows=[],RS=c=>s=>'ledger/payments/'+c+'/'+s,LG=ldgSrc();
+  Object.entries(LG.charges||{}).forEach(([c,o])=>Object.entries(o||{}).forEach(([sid,chs])=>{
+    const P=((LG.payments[c]||{})[sid])||{},rv=((LG.reversed[c]||{})[sid])||{},vd=((LG.voided[c]||{})[sid])||{};
+    const mine=Object.entries(chs||{}).filter(([,ch])=>ch&&ch.ev===ev.id).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+    mine.forEach(([cid,ch],i)=>{
+      const pays=Object.entries(P).filter(([,p])=>p&&p.kind==='pay'&&(p.cid===cid||(!p.cid&&p.ev===ev.id&&i===0))).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+      const live=pays.filter(([pid])=>!rv[pid]),paid=live.reduce((t,[,p])=>t+(Number(p.amt)||0),0),amt=Number(ch.amt)||0,bal=amt-paid;
+      const rid=pid=>{const x=rcOf(c,RS(c)(sid)+'/'+pid);return x?x.rid:''};
+      const hist=pays.map(([pid,p])=>{const r=rv[pid],rp=r?P[r]:null;return {pid,p,rid:rid(pid),rev:rp?{id:r,p:rp,rid:rid(r)}:null}});
+      const erased=vd[cid],allRev=pays.length&&!live.length;
+      const st=erased||allRev?'rev':paid>=amt&&paid>0?'paid':paid>0?'part':'unpaid';
+      const first=hist[0],rids=hist.flatMap(x=>[x.rid,x.rev&&x.rev.rid]).filter(Boolean);
+      rows.push({key:c+'|'+sid+'|'+cid,c,sid,cid,ch,name:rcStudentName(c,sid),amt,paid,bal,st,erased,hist,rids,rid:first?first.rid:'',
+        at:Number(first?first.p.at:ch.at)||0,meth:[...new Set(live.map(([,p])=>METHOD_LBL[p.method]||p.method))].join(' + '),by:first?first.p.by:ch.by});
+    })}));
+  return rows;
+}
+const LDG_ST={paid:'PAID',part:'PARTIAL',rev:'REVERSED',unpaid:'NOT PAID'};
+function drawLedger(){
+  const sel=$('ldgEv');if(!sel)return;const evs=events.filter(x=>!x.archived&&isV2(x));
+  if(!evs.some(x=>x.id===LDG.ev))LDG.ev=evs.length?latestEv(evs).id:'';
+  sel.innerHTML=evs.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===LDG.ev?' selected':'')+'>'+esc(x.name)+'</option>').join('');sel.hidden=evs.length<2;
+  document.querySelectorAll('[data-ldgs]').forEach(b=>{const on=b.dataset.ldgs===LDG.sort;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.textContent={date:'Date',amt:'Amount',name:'Name'}[b.dataset.ldgs]+(on?(LDG.dir<0?' ↓':' ↑'):'')});
+  const ev=evs.find(x=>x.id===LDG.ev),box=$('ldgList');
+  if(!ev){box.innerHTML='<p class="mute">No new-style events yet.</p>';$('ldgSum').textContent='';$('ldgPg').innerHTML='';return}
+  let rows=ldgRows(ev);const all=rows,q=LDG.q.trim().toLowerCase();
+  if(q)rows=rows.filter(r=>r.rids.some(x=>x.toLowerCase().includes(q))||r.name.toLowerCase().includes(q)||r.c.toLowerCase().includes(q));
+  const k={date:r=>r.at,amt:r=>r.paid,name:r=>r.name.toLowerCase()}[LDG.sort];
+  rows.sort((a,b)=>{const x=k(a),y=k(b);return (x<y?-1:x>y?1:0)*LDG.dir||(b.at-a.at)});
+  const hit=q?rows.findIndex(r=>r.rids.some(x=>x.toLowerCase()===q)):-1;LDG.hit=hit>=0?rows[hit].key:'';
+  const per=25,pages=Math.max(1,Math.ceil(rows.length/per));if(hit>=0)LDG.pg=Math.floor(hit/per);LDG.pg=Math.min(LDG.pg,pages-1);
+  const pg=rows.slice(LDG.pg*per,LDG.pg*per+per),live=all.filter(r=>r.st!=='rev');
+  $('ldgSum').textContent=(q?rows.length+' of '+all.length+' tickets match':all.length+' ticket'+(all.length===1?'':'s'))+' · UGX '+fmt(live.reduce((t,r)=>t+r.paid,0))+' paid · UGX '+fmt(live.reduce((t,r)=>t+Math.max(0,r.bal),0))+' outstanding'+(rows.length>per?' · showing '+(LDG.pg*per+1)+'–'+Math.min(rows.length,LDG.pg*per+per):'');
+  const cell=(cls,l,v)=>'<span class="'+cls+'" data-l="'+l+'">'+v+'</span>';
+  box.innerHTML=(pg.length?'<div class="ldg-head" aria-hidden="true"><span>Receipt no.</span><span>Date</span><span>Buyer</span><span>Class</span><span>Ticket</span><span>Paid</span><span>Balance</span><span>Method</span><span>Status</span><span>Logged by</span></div>':'')+
+    (pg.map(r=>{const open=LDG.open[r.key]||r.key===LDG.hit;
+      const sum=cell('c-rid','Receipt',r.rid?esc(r.rid):'—')+cell('c-at','Date',r.at?esc(when(r.at)):'—')+cell('c-name','Buyer','<b>'+esc(r.name)+'</b>')+cell('c-cls','Class',esc(r.c))+cell('c-tkt','Ticket',esc(r.ch.label||'Ticket')+' · '+fmt(r.amt))+
+        cell('c-paid','Paid','UGX '+fmt(r.paid))+cell('c-bal','Balance',r.bal<0?'+'+fmt(-r.bal)+' over':'UGX '+fmt(r.bal))+cell('c-meth','Method',esc(r.meth||'—'))+cell('c-st','Status','<i class="lb lb-'+r.st+'">'+LDG_ST[r.st]+'</i>')+cell('c-by','Logged by',esc(vtWho(r.by)));
+      const H=[];H.push('<li><b>Ticket recorded</b> — '+esc(r.ch.label||'Ticket')+' UGX '+fmt(r.amt)+' · by '+esc(vtWho(r.ch.by))+(r.ch.at?' · '+esc(when(r.ch.at)):'')+'</li>');
+      r.hist.forEach((x,i)=>{const p=x.p;H.push('<li'+(x.rev?' class="ldg-x"':'')+'><b>'+(i?'Top-up':'Payment')+'</b> '+(x.rid?'<button class="btn ghost rc-btn" type="button" data-rcpt="ledger/payments/'+esc(r.c)+'/'+esc(r.sid)+'/'+esc(x.pid)+'">'+esc(x.rid)+'</button> ':'<span class="mute">(number coming)</span> ')+'UGX '+fmt(p.amt)+' · '+esc(METHOD_LBL[p.method]||p.method)+(p.ref?' · '+esc(p.ref):'')+(p.dep?' · from a handover':'')+' · by '+esc(vtWho(p.by))+(p.at?' · '+esc(when(p.at)):'')+
+        (!x.rev&&level==='master'&&!me.restricted&&ev.stage!=='done'?' <button class="btn ghost danger" type="button" data-ldgrev="'+esc(r.c+'|'+r.sid+'|'+x.pid)+'">Reverse</button>':'')+'</li>');
+        if(x.rev)H.push('<li class="ldg-revl"><b>Reversed</b> '+(x.rev.rid?'<button class="btn ghost rc-btn" type="button" data-rcpt="ledger/payments/'+esc(r.c)+'/'+esc(r.sid)+'/'+esc(x.rev.id)+'">'+esc(x.rev.rid)+'</button> ':'')+'by '+esc(vtWho(x.rev.p.by))+(x.rev.p.at?' · '+esc(when(x.rev.p.at)):'')+' · reason: '+esc(x.rev.p.note||(r.erased?r.erased.reason:'')||'not recorded')+'</li>')});
+      if(r.erased)H.push('<li class="ldg-revl"><b>Record erased</b> by '+esc(vtWho(r.erased.by))+(r.erased.at?' · '+esc(when(r.erased.at)):'')+' · reason: '+esc(r.erased.reason||'')+'</li>');
+      if(!r.hist.length&&!r.erased)H.push('<li class="mute">No payment yet (pay later).</li>');
+      return '<details class="ldg-row'+(r.st==='rev'?' rev':'')+(r.key===LDG.hit?' hit':'')+'" data-k="'+esc(r.key)+'"'+(open?' open':'')+'><summary class="ldg-main">'+sum+'</summary><ol class="ldg-hist">'+H.join('')+'</ol></details>'}).join('')||'<p class="mute">'+(q?'Nothing matches “'+esc(LDG.q)+'”.':'No tickets recorded for this event yet.')+'</p>');
+  $('ldgPg').innerHTML=pages>1?(LDG.pg?'<button class="btn ghost" type="button" data-ldgp="-1">Previous</button>':'')+'<span class="mute">Page '+(LDG.pg+1)+' of '+pages+'</span>'+(LDG.pg<pages-1?'<button class="btn ghost" type="button" data-ldgp="1">Next</button>':''):'';
+  if(level==='rep')vwPlain(box,'ledger/payments/'+me.cls+'/');
+  if(LDG.hit){const n=box.querySelector('.ldg-row.hit');if(n)setTimeout(()=>n.scrollIntoView({block:'center',behavior:'smooth'}),30)}
+}
+$('ldgQ').addEventListener('input',e=>{LDG.q=e.target.value;LDG.pg=0;drawLedger()});
+$('ldgEv').addEventListener('change',e=>{LDG.ev=e.target.value;LDG.pg=0;LDG.open={};drawLedger()});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.ldg-row'))LDG.open[d.dataset.k]=d.open},true);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ldgs],[data-ldgp],[data-ldgrev]');if(!t)return;e.preventDefault();
+  if(t.dataset.ldgs){if(LDG.sort===t.dataset.ldgs)LDG.dir*=-1;else{LDG.sort=t.dataset.ldgs;LDG.dir=t.dataset.ldgs==='name'?1:-1}LDG.pg=0;drawLedger();return}
+  if(t.dataset.ldgp){LDG.pg=Math.max(0,LDG.pg+Number(t.dataset.ldgp));drawLedger();$('ldgQ').scrollIntoView({block:'nearest'});return}
+  if(t.dataset.ldgrev){const [c,sid,pid]=t.dataset.ldgrev.split('|'),ev=events.find(x=>x.id===LDG.ev);if(ev)v2Reverse(ev,c,sid,pid).then(()=>drawLedger())}});
 function drawBalances(){
   const box=$('balList');if(!box)return;
   const evs=events.filter(isV2),sel=$('balEv');
@@ -4157,7 +4273,7 @@ let vtForm=null,vtPage=0;
 function drawVault(mode){
   const justOpened=mode==='open';
   const box=$('vaultBox');if(!box||!me.id)return;
-  if(!isStaffAdmin()){box.innerHTML='';return}
+  if(!isStaffAdmin()){box.innerHTML=vwVault()?vtViewHtml():'';if(vwVault())vwPlain(box,'\u0000');return}
   if(vtAnim)return;
   if(!vtUnlocked()){box.innerHTML=`<div class="card">${vtLockHtml()}</div>`;return}
   // background updates wait while someone is typing in a Vault form; their own actions always redraw
@@ -4186,9 +4302,7 @@ function drawVault(mode){
     ${pending.length?`<div class="card"><h2>Withdrawal requests</h2>${pending.map(([k,r])=>`<div class="vt-req"><div><b>UGX ${fmt(r.amt)} from ${esc(ACCT[r.from])} to ${esc(r.party)}</b><small>${esc(r.purpose)}${r.ref?' · '+esc(r.ref):''} · asked by ${esc(who(r.by))} · ${esc(when(r.at))}</small><span class="badge">${r.status==='pending'?'Waiting for the master':'Approved — not paid yet'}</span></div><div class="acts" style="flex-wrap:wrap">${r.status==='pending'&&(master||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="approve" data-id="${esc(k)}">Approve</button><button class="btn ghost danger" type="button" data-vtreq="reject" data-id="${esc(k)}">Reject</button>`:''}${r.status==='pending'&&r.by===me.id?`<button class="btn ghost" type="button" data-vtreq="cancel" data-id="${esc(k)}">Cancel</button>`:''}<button class="btn ghost ev-btn" type="button" data-evopen="${esc(k)}" data-evtitle="${esc('Withdrawal request · UGX '+fmt(r.amt)+' · '+r.party)}">${evCount(k)?'Photos ('+evCount(k)+')':'+ Photo'}</button>${r.status==='approved'&&(master||r.by===me.id||(can('vaultApprove')&&r.by!==me.id))?`<button class="btn" type="button" data-vtreq="paid" data-id="${esc(k)}">Mark as paid out</button>`:''}</div></div>`).join('')}</div>`:''}
     ${loans.length?`<div class="card"><h2>Loans</h2>${loans.map(l=>`<div class="prow"><b>${esc(l.party)} · ${l.dir==='out'?'owes us':'we owe'}</b><span class="num">UGX ${fmt(l.left)} left of ${fmt(l.principal)}${l.status==='closed'?' · closed':''}</span></div>`).join('')}</div>`:''}
     ${vtChecksHtml()}
-    <div class="card"><h2>Ledger</h2><p class="mute">Every movement, newest first. Entries are never edited; mistakes are fixed with a linked reversal.</p>
-      ${pg.length?pg.map(([k,e])=>{const rv=VT.reversed[k];return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(vtSide(e,'from'))} → ${esc(vtSide(e,'to'))} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${e.handler?' · '+(e.kind==='move'?'carried by ':'paid by ')+esc(e.handler):''}${VT.unknown&&VT.unknown[k]?' · '+Object.keys(VT.unknown[k]).length+' unknown buyer'+(Object.keys(VT.unknown[k]).length===1?'':'s'):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${(()=>{const x=rcOf('vault','vault/entries/'+k);return x?`<button class="btn ghost rc-btn" type="button" data-rcpt="vault/entries/${esc(k)}">${esc(x.rid)}</button>`:''})()}${(()=>{const n=evKeysFor(k).reduce((t,x)=>t+evCount(x),0);return n||!rv?`<button class="btn ghost ev-btn" type="button" data-evopen="${esc(k)}" data-evtitle="${esc((VKIND[e.kind]||e.kind)+' · UGX '+fmt(e.amt)+' · '+e.date)}">${n?'Photos ('+n+')':'+ Photo'}</button>`:''})()}${can('vaultReverse')&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}).join(''):'<p class="mute">No entries yet.</p>'}
-      ${ent.length>25?`<div class="acts" style="margin-top:10px">${vtPage?'<button class="btn ghost" type="button" data-vtpg="-1">Newer</button>':''}${(vtPage+1)*25<ent.length?'<button class="btn ghost" type="button" data-vtpg="1">Older</button>':''}</div>`:''}</div>
+    ${vtLedgerHtml(ent,tk)}
     ${master?`<details class="card"><summary><b>Change the Vault PIN</b></summary>${vtPinSetHtml()}</details>`:''}`;
   const note=$('vtCoinNote');
   if(B.liquid<0){const held=vtWithCollectors();note.className='err';note.textContent=held>=-B.liquid?'The money accounts are UGX '+fmt(-B.liquid)+' below zero, covered by the UGX '+fmt(held)+' still with collectors. Record it as received below.':'The money accounts are overdrawn by UGX '+fmt(-B.liquid)+': more has been recorded going out than coming in. Check the latest entries.';if(!simple)vtCoins($('vtCoins'),0,false)}
@@ -4198,6 +4312,52 @@ function drawVault(mode){
   if(justOpened)vtCountUp($('vtTotal'),last,B.spendable);
   try{localStorage.setItem('akiba.vault.last.'+me.id,String(B.spendable))}catch(e){}
 }
+// receipt numbers a viewer may not download become plain labels; "+ Photo" buttons go; photos open only with the Requests + photos switch
+function vwPlain(box,keep){box.querySelectorAll('[data-rcpt]').forEach(b=>{if(b.dataset.rcpt.startsWith(keep))return;const s=document.createElement('span');s.className='badge';s.textContent=b.textContent;b.replaceWith(s)});
+  if(level==='rep')box.querySelectorAll('[data-evopen]').forEach(b=>{if(!vw('vwReq')||!evCount(b.dataset.evopen))b.remove()})}
+// What a class rep sees on the Vault page: only the parts the master switched on, with no buttons that change anything.
+function vtViewHtml(){
+  const B=vtBalances(),bal=vw('vwBal'),out=[],who=vtWho;
+  out.push('<div class="card"><p class="mute" style="margin:0"><b>View only.</b> The master chose which parts of the Vault you can see. Nothing can be changed from here.</p></div>');
+  if(bal)out.push('<div class="card vt-hero"><div class="vt-top"><div><span class="mute">In money accounts</span><b class="v2hero">UGX '+fmt(B.liquid)+'</b></div></div>'+
+    '<div class="cards4" style="margin-top:12px">'+LIQ.map(a=>'<div class="mcard'+(B.b[a]<0?' neg':'')+'"><span>'+ACCT[a]+'</span><b>'+(B.b[a]<0?'−':'')+'UGX '+fmt(Math.abs(B.b[a]))+'</b></div>').join('')+'</div>'+
+    '<div class="cards4" style="margin-top:12px"><div class="mcard"><span>Owed to us (loans)</span><b>UGX '+fmt(B.owedToUs)+'</b><small>not spendable</small></div><div class="mcard"><span>We owe (loans)</span><b>UGX '+fmt(B.weOwe)+'</b></div><div class="mcard"><span>Prepaid deposits</span><b>UGX '+fmt(B.prepaid)+'</b><small>already paid out</small></div></div></div>');
+  if(vw('vwPlaces')){const P=PL(),pb=bal?vtPlaceBal():{},d=vtDefPlace();
+    const cs=Object.values(VT.counts||{}).filter(c=>c&&c.status==='done'&&c.c2).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5);
+    out.push('<div class="card"><h2>Where the cash is</h2>'+(P.length?P.map(([id,p])=>'<div class="prow"><b>'+esc(p.name)+(id===d?' <span class="badge">Default</span>':'')+'</b><span class="num">'+(bal?'UGX '+fmt(pb[id]||0):'')+'</span></div>').join(''):'<p class="mute">No places named yet.</p>')+
+      '<h3 style="margin-top:14px">Cash counts</h3>'+(cs.length?cs.map(c=>{const v=(Number(c.c2.total)||0)-(Number(c.expected)||0);return '<div class="prow"><b>'+esc(c.date)+' · counted UGX '+fmt(c.c2.total)+'</b><span class="mute">expected UGX '+fmt(c.expected)+(v?' · '+(v>0?'+':'−')+'UGX '+fmt(Math.abs(v)):' · matched')+' · by '+esc(who(c.c1&&c.c1.by))+' and '+esc(who(c.c2.by))+'</span></div>'}).join(''):'<p class="mute">No finished counts yet.</p>')+'</div>')}
+  if(vw('vwReq')){const R=Object.entries(VT.requests||{}).filter(([,r])=>r&&(r.status==='pending'||r.status==='approved')).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+    out.push('<div class="card"><h2>Withdrawal requests</h2>'+(R.length?R.map(([k,r])=>'<div class="vt-req"><div><b>UGX '+fmt(r.amt)+' from '+esc(ACCT[r.from]||r.from)+' to '+esc(r.party)+'</b><small>'+esc(r.purpose)+' · asked by '+esc(who(r.by))+' · '+esc(when(r.at))+'</small><span class="badge">'+(r.status==='pending'?'Waiting for the master':'Approved — not paid yet')+'</span></div>'+(evCount(k)?'<button class="btn ghost ev-btn" type="button" data-evopen="'+esc(k)+'" data-evtitle="'+esc('Withdrawal request · UGX '+fmt(r.amt))+'">Photos ('+evCount(k)+')</button>':'')+'</div>').join(''):'<p class="mute">No open requests.</p>')+'</div>')}
+  if(vw('vwLoans')){const Ls=Object.keys(VT.loans||{}).map(vtLoanStatus).filter(Boolean);
+    out.push('<div class="card"><h2>Loans</h2>'+(Ls.length?Ls.map(l=>'<div class="prow"><b>'+esc(l.party)+' · '+(l.dir==='out'?'owes us':'we owe')+'</b><span class="num">'+(bal?'UGX '+fmt(l.left)+' left of '+fmt(l.principal):'UGX '+fmt(l.principal)+' lent')+(l.status==='closed'?' · closed':'')+(l.due?' · due '+esc(l.due):'')+'</span></div>').join(''):'<p class="mute">No loans.</p>')+(bal?'':'<p class="mute">Amounts repaid show when "See Vault balances and ledger" is also on.</p>')+'</div>')}
+  if(bal)out.push(vtLedgerHtml(Object.entries(VT.entries).filter(([,e])=>e).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),vtTicked()));
+  return out.join('');
+}
+// Vault ledger: filter by type, grouped by day (newest day open), 25 entries per page.
+const VTL={f:'all',open:{}};
+const VTL_F={all:'All',in:'Money in',out:'Money out',move:'Moves & transfers',loan:'Loans',rev:'Reversals'};
+function vtLedgerKind(k,e){const i=LIQ.includes(e.to)&&!LIQ.includes(e.from),o=LIQ.includes(e.from)&&!LIQ.includes(e.to);
+  return {all:true,in:i&&e.kind!=='reversal',out:o&&e.kind!=='reversal',move:e.kind==='move'||e.kind==='transfer',loan:/^(loan|repay)/.test(e.kind),rev:e.kind==='reversal'||!!VT.reversed[k]}}
+function vtEntHtml(k,e,tk){const rv=VT.reversed[k],who=id=>{const t=team.find(x=>x.id===id);return t?t.name:'Someone'};return `<div class="vt-ent${rv?' v2rev':''}"><div><b>${esc(VKIND[e.kind]||e.kind)} · UGX ${fmt(e.amt)}</b><small>${esc(vtSide(e,'from'))} → ${esc(vtSide(e,'to'))} · ${esc(e.purpose)}${e.party?' · '+esc(e.party):''}${e.handler?' · '+(e.kind==='move'?'carried by ':'paid by ')+esc(e.handler):''}${VT.unknown&&VT.unknown[k]?' · '+Object.keys(VT.unknown[k]).length+' unknown buyer'+(Object.keys(VT.unknown[k]).length===1?'':'s'):''}${vtRefOf(k,e)?' · '+esc(vtRefOf(k,e)):''}</small><small>${esc(e.date)} · ${esc(who(e.by))}${rv?' · reversed':''}${tk[k]?' · ✓ on statement':''}</small></div>${(()=>{const x=rcOf('vault','vault/entries/'+k);return x?`<button class="btn ghost rc-btn" type="button" data-rcpt="vault/entries/${esc(k)}">${esc(x.rid)}</button>`:''})()}${(()=>{const n=evKeysFor(k).reduce((t,x)=>t+evCount(x),0);return n||!rv?`<button class="btn ghost ev-btn" type="button" data-evopen="${esc(k)}" data-evtitle="${esc((VKIND[e.kind]||e.kind)+' · UGX '+fmt(e.amt)+' · '+e.date)}">${n?'Photos ('+n+')':'+ Photo'}</button>`:''})()}${can('vaultReverse')&&!rv&&e.kind!=='reversal'?`<button class="btn ghost" type="button" data-vtrev="${esc(k)}">Reverse</button>`:''}</div>`}
+function vtLedgerHtml(ent,tk){
+  const list=ent.filter(([k,e])=>vtLedgerKind(k,e)[VTL.f]),per=25,pages=Math.max(1,Math.ceil(list.length/per));if(vtPage>pages-1)vtPage=pages-1;
+  const pg=list.slice(vtPage*per,vtPage*per+per),G=new Map();pg.forEach(([k,e])=>{const d=e.date||'';if(!G.has(d))G.set(d,[]);G.get(d).push([k,e])});
+  const chips=Object.entries(VTL_F).map(([f,t])=>'<button type="button" class="chip'+(VTL.f===f?' on':'')+'" data-vtlf="'+f+'" aria-pressed="'+(VTL.f===f)+'">'+t+'</button>').join('');
+  const day=d=>{const t=new Date(d+'T12:00:00');return isNaN(t)?d:t.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
+  let first=true;
+  const groups=[...G].map(([d,xs])=>{const inn=xs.filter(([k,e])=>vtLedgerKind(k,e).in).reduce((t,[,e])=>t+(Number(e.amt)||0),0),out=xs.filter(([k,e])=>vtLedgerKind(k,e).out).reduce((t,[,e])=>t+(Number(e.amt)||0),0);
+    const open=d in VTL.open?VTL.open[d]:first;first=false;
+    return '<details class="vtday" data-d="'+esc(d)+'"'+(open?' open':'')+'><summary><b>'+esc(day(d))+'</b><small>'+xs.length+' entr'+(xs.length===1?'y':'ies')+(inn?' · in UGX '+fmt(inn):'')+(out?' · out UGX '+fmt(out):'')+'</small></summary>'+xs.map(([k,e])=>vtEntHtml(k,e,tk)).join('')+'</details>'}).join('');
+  return '<div class="card"><h2>Ledger</h2><p class="mute">Every movement, newest first, grouped by day. Entries are never edited; mistakes are fixed with a linked reversal.</p>'+
+    '<div class="chips" role="group" aria-label="Show">'+chips+'</div>'+
+    (G.size>1?'<div class="acts" style="margin:8px 0"><button class="btn ghost" type="button" data-vtlx="open">Expand all</button><button class="btn ghost" type="button" data-vtlx="close">Collapse all</button></div>':'')+
+    (groups||'<p class="mute">'+(ent.length?'No entries of this type.':'No entries yet.')+'</p>')+
+    (pages>1?'<div class="acts" style="margin-top:10px;align-items:center">'+(vtPage?'<button class="btn ghost" type="button" data-vtpg="-1">Newer</button>':'')+'<span class="mute">Page '+(vtPage+1)+' of '+pages+' · '+list.length+' entries</span>'+(vtPage<pages-1?'<button class="btn ghost" type="button" data-vtpg="1">Older</button>':'')+'</div>':'')+'</div>';
+}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.vtday'))VTL.open[d.dataset.d]=d.open},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vtlf],[data-vtlx]');if(!b)return;e.preventDefault();
+  if(b.dataset.vtlf){VTL.f=b.dataset.vtlf;vtPage=0;VTL.open={};drawVault('force');return}
+  const on=b.dataset.vtlx==='open';document.querySelectorAll('details.vtday').forEach(d=>{VTL.open[d.dataset.d]=on;d.open=on})});
 function vtOpeningHtml(){
   return `<div class="card"><h2>Opening balances (record once)</h2><p class="mute">These are the Vault's starting figures. They are recorded once; trying again cannot duplicate them.</p>
     ${OPENING.map(o=>`<div class="prow"><b>${esc(o.purpose)}</b><span class="num">UGX ${fmt(o.amt)} → ${esc(ACCT[o.to])}</span></div>`).join('')}
@@ -4544,7 +4704,7 @@ $('vaultBox').addEventListener('change',e=>{const t=e.target;if(vtChk&&t.dataset
 // Issued only AFTER the money entry is saved in the database (so a failed or offline save never gets a
 // receipt). The device of the person who recorded the movement asks for the next number; the database rules
 // make numbers unique and sequential and allow one receipt per entry. Entries from before receipts started
-// are not given made-up numbers.
+// (29 Nov) are numbered by the master's device, oldest first, after the numbers already given (owner, 5 Dec).
 const RC={of:{},loaded:false};
 const RCPT_START=Date.parse('2026-11-29T00:00:00+03:00');
 const RC_TYPE={move:'Cash move record',pay:'Receipt',rev:'Reversal note',deposit:'Deposit record',withdrawal:'Withdrawal record',transfer:'Transfer record',loan_out:'Loan note',loan_in:'Loan note',repay_in:'Loan repayment',repay_out:'Loan repayment',reversal:'Reversal note'};
@@ -4552,7 +4712,7 @@ const rcKey=src=>src.split('/').join('~');
 const rcOf=(scope,src)=>{const x=((RC.of[scope]||{})[rcKey(src)]);return x&&x.rid?x:null};
 function bindReceipts(){
   if(isStaffAdmin())bind('receipts/byScope',v=>{RC.of=v||{};RC.loaded=true;rcSweepSoon();if(curPage==='vault')drawVault()});
-  else if(level==='rep')bind('receipts/byScope/'+me.cls,v=>{RC.of={[me.cls]:v||{}};RC.loaded=true;rcSweepSoon()});
+  else if(level==='rep')bind('receipts/byScope/'+me.cls,v=>{RC.of[me.cls]=v||{};RC.loaded=true;rcSweepSoon()});
 }
 function resetReceipts(){RC.of={};RC.loaded=false;clearTimeout(rcT);rcBusy=false}
 let rcT=0,rcBusy=false;
@@ -4564,9 +4724,9 @@ const RC_GRACE=120000,rcMine=x=>x.by===me.id||(isStaffAdmin()&&!me.restricted&&D
 function rcPending(){
   const out=[];if(!me.id||!RC.loaded)return out;
   (level==='rep'?[me.cls]:CLASSES).forEach(c=>{const P=LG.payments[c]||{};Object.entries(P).forEach(([sid,o])=>Object.entries(o||{}).forEach(([pid,x])=>{
-    if(!x||!rcMine(x)||!(Number(x.at)>=RCPT_START)||(x.kind!=='pay'&&x.kind!=='rev'))return;const src='ledger/payments/'+c+'/'+sid+'/'+pid;
+    if(!x||!rcMine(x)||!(Number(x.at)>=RCPT_START||level==='master')||(x.kind!=='pay'&&x.kind!=='rev'))return;const src='ledger/payments/'+c+'/'+sid+'/'+pid;
     if(!rcOf(c,src))out.push({src,scope:c,type:RC_TYPE[x.kind],amt:Number(x.amt)||0,at:Number(x.at)})}))});
-  if(isStaffAdmin()&&VT.loaded)Object.entries(VT.entries).forEach(([k,e])=>{if(!e||!rcMine(e)||e.kind==='opening'||!(Number(e.at)>=RCPT_START))return;const src='vault/entries/'+k;
+  if(isStaffAdmin()&&VT.loaded)Object.entries(VT.entries).forEach(([k,e])=>{if(!e||!rcMine(e)||e.kind==='opening'||!(Number(e.at)>=RCPT_START||level==='master'))return;const src='vault/entries/'+k;
     if(!rcOf('vault',src))out.push({src,scope:'vault',type:RC_TYPE[e.kind]||'Record',amt:Number(e.amt)||0,at:Number(e.at)})});
   return out.sort((a,b)=>a.at-b.at);
 }
@@ -4597,7 +4757,8 @@ function ugxWords(n){
 }
 const rcWho=id=>{const t=team.find(x=>x.id===id);return t?t.name+' ('+({master:'Master admin',admin:'Admin',rep:'Class rep'}[t.level]||t.level)+')':'A team member'};
 const rcDate=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:TF12()?'numeric':'2-digit',minute:'2-digit',hour12:TF12()}):'—';
-function rcStudentName(c,sid){const al=LG.aliases[c]||{},r=roster.concat(archivedStu).find(x=>x.c===c&&al[x.k]===sid);return r?r.n:'Student '+sid}
+function rcStudentName(c,sid){const al=LG.aliases[c]||{},r=roster.concat(archivedStu).find(x=>x.c===c&&al[x.k]===sid);if(r)return r.n;
+  const va=VWL.aliases[c]||{},vk=Object.keys(va).find(k=>va[k]===sid),vr=vk&&(VWL.roster[c]||{})[vk];return vr&&vr.student?vr.student:'Student '+sid}
 // builds the document for one receipt
 function rcSpec(src){
   const parts=src.split('/'),isVault=parts[0]==='vault',scope=isVault?'vault':parts[2],x=rcOf(scope,src);if(!x)return null;
@@ -5913,32 +6074,68 @@ const PERMS=[
   ['undo','Undo actions from Activity','Undo other people\'s changes from the Activity log.','app']
 ];
 const GR={mine:{},all:{}};
+// View-only switches for class reps: each one only lets the rep SEE a part (the database refuses any change).
+const PERMS_VIEW=[
+  ['vwBal','See Vault balances and ledger','Money totals, every account and every Vault entry.'],
+  ['vwLoans','See Vault loans','Who owes the council and who the council owes.'],
+  ['vwPlaces','See cash places and counts','Where the cash is kept, and cash count results.'],
+  ['vwReq','See withdrawal requests and photos','Requests waiting or approved, and receipt/evidence photos.'],
+  ['vwClasses','See the Ledger for every class','Every ticket, payment and receipt number in all classes.']
+];
+const vw=k=>level==='rep'&&GR.mine[k]===true,vwVault=()=>['vwBal','vwLoans','vwPlaces','vwReq'].some(vw);
+const VWB=new Set(),VWL={charges:{},payments:{},reversed:{},voided:{},roster:{},aliases:{}};
+function vwBind(){const once=(p,fn)=>{if(VWB.has(p))return;VWB.add(p);bind(p,fn)},vd=()=>{if(curPage==='vault')drawVault()},ld=()=>{if(curPage==='ledger')drawLedger()};
+  if(vw('vwBal')){['entries','reversed','unknown','recons','receipts','handovers'].forEach(k=>once('vault/'+k,v=>{VT[k]=v||{};VT.loaded=true;vd()}));
+    once('receipts/byScope/vault',v=>{RC.of.vault=v||{};vd()})}
+  if(vw('vwLoans'))once('vault/loans',v=>{VT.loans=v||{};VT.loaded=true;vd()});
+  if(vw('vwPlaces')){once('vault/places',v=>{VT.places=v||{};vd()});once('vault/placeDefault',v=>{VT.placeDefault=typeof v==='string'?v:'';vd()});once('vault/counts',v=>{VT.counts=v||{};vd()})}
+  if(vw('vwReq')){once('vault/requests',v=>{VT.requests=v||{};VT.loaded=true;vd()});
+    once('evMeta',v=>{EV.meta=v||{};vd();const o=document.getElementById('evV');if(o&&o._draw)o._draw()});
+    once('evGone',v=>{EV.gone=v||{};const o=document.getElementById('evV');if(o&&o._draw)o._draw()})}
+  if(vw('vwClasses'))CLASSES.filter(c=>c!==me.cls).forEach(c=>{
+    ['charges','payments','reversed','voided'].forEach(k=>once('ledger/'+k+'/'+c,v=>{VWL[k][c]=v||{};ld()}));
+    once('treasury/roster/'+c,v=>{VWL.roster[c]=v||{};ld()});once('treasury/studentAliases/'+c,v=>{VWL.aliases[c]=v||{};ld()});
+    once('receipts/byScope/'+c,v=>{RC.of[c]=v||{};ld()})});
+}
 function can(f){if(level==='master')return true;return level==='admin'&&!(me&&me.restricted)&&GR.mine[f]===true}
 function bindGrants(){
   if(level==='master')bind('grants',v=>{GR.all=v||{};if(document.querySelector('#sm .sbox')&&sTab==='perm')drawSet()});
   else if(level==='admin')bind('grants/'+me.id,v=>{const was=JSON.stringify(GR.mine);GR.mine=v||{};if(was===JSON.stringify(GR.mine))return;
     if(can('downloads')&&!AP.allBound){AP.allBound=true;bind('approvals',x=>{AP.all=x||{};AP.loaded=true;apDraw()})}
     try{drawAll()}catch(e){}try{if(curPage==='vault')drawVault('force')}catch(e){}try{apDraw()}catch(e){}if(document.querySelector('#sm .sbox'))drawSet()});
+  else if(level==='rep')bind('grants/'+me.id,v=>{const old=GR.mine;GR.mine=v||{};
+    // a switch turned off: start clean so nothing that is no longer allowed stays on screen
+    if(PERMS_VIEW.some(([k])=>old[k]===true&&GR.mine[k]!==true)){location.reload();return}
+    vwBind();try{buildNav()}catch(e){}try{route()}catch(e){}});
 }
 function resetGrants(){GR.mine={};GR.all={}}
 function permHtml(){
   const admins=team.filter(t=>t.level==='admin').sort((a,b)=>a.name.localeCompare(b.name));
-  if(!admins.length)return '<p class="mute">There are no admin accounts yet.</p>';
+  if(!admins.length)return '<p class="mute">There are no admin accounts yet.</p>'+permRepHtml();
   return '<p class="mute">Choose which of your master-only features each admin may use. Changes apply straight away. Account settings (roles, restricting, removing, profile pictures), the Vault PIN, direct withdrawals and these permissions always stay yours.</p>'+
     admins.map(a=>{const g=GR.all[a.id]||{},on=PERMS.filter(([k])=>g[k]===true).length;
       return '<details class="perm-a"'+(PERM_OPEN.has(a.id)?' open':'')+' data-perm-a="'+esc(a.id)+'"><summary><span><b>'+esc(a.name)+'</b>'+(a.restricted?' <span class="badge red">Restricted</span>':'')+'</span><span class="lgp-c">'+on+' of '+PERMS.length+' on</span></summary><div class="perm-l">'+
         PERMS.map(([k,t,d,how])=>'<label class="perm-r"><span><b>'+esc(t)+'</b><small>'+esc(d)+(how==='app'?' (checked by the app)':'')+'</small></span><input type="checkbox" class="perm-sw" role="switch" data-perm="'+esc(k)+'" data-uid="'+esc(a.id)+'"'+(g[k]===true?' checked':'')+' aria-label="'+esc(t)+' for '+esc(a.name)+'"></label>').join('')+
+        '<div class="acts"><button class="btn ghost" type="button" data-perm-all="1" data-uid="'+esc(a.id)+'">Turn all on</button><button class="btn ghost" type="button" data-perm-all="0" data-uid="'+esc(a.id)+'">Turn all off</button></div></div></details>'}).join('')+permRepHtml();
+}
+function permRepHtml(){
+  const reps=team.filter(t=>t.level==='rep').sort((a,b)=>(a.cls||'').localeCompare(b.cls||'')||a.name.localeCompare(b.name));
+  if(!reps.length)return '';
+  return '<h3 style="margin-top:22px">Class reps · view only</h3><p class="mute">Let a class rep see parts of the treasury beyond their own class. These switches only allow looking: a rep can never change anything outside their class, and the Vault PIN is not needed to view.</p>'+
+    reps.map(a=>{const g=GR.all[a.id]||{},on=PERMS_VIEW.filter(([k])=>g[k]===true).length;
+      return '<details class="perm-a"'+(PERM_OPEN.has(a.id)?' open':'')+' data-perm-a="'+esc(a.id)+'"><summary><span><b>'+esc(a.name)+'</b> <small class="mute">'+esc(a.cls||'')+'</small></span><span class="lgp-c">'+on+' of '+PERMS_VIEW.length+' on</span></summary><div class="perm-l">'+
+        PERMS_VIEW.map(([k,t,d])=>'<label class="perm-r"><span><b>'+esc(t)+'</b><small>'+esc(d)+' (view only)</small></span><input type="checkbox" class="perm-sw" role="switch" data-perm="'+esc(k)+'" data-uid="'+esc(a.id)+'"'+(g[k]===true?' checked':'')+' aria-label="'+esc(t)+' for '+esc(a.name)+'"></label>').join('')+
         '<div class="acts"><button class="btn ghost" type="button" data-perm-all="1" data-uid="'+esc(a.id)+'">Turn all on</button><button class="btn ghost" type="button" data-perm-all="0" data-uid="'+esc(a.id)+'">Turn all off</button></div></div></details>'}).join('');
 }
 const PERM_OPEN=new Set();
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.permA){d.open?PERM_OPEN.add(d.dataset.permA):PERM_OPEN.delete(d.dataset.permA)}},true);
 document.addEventListener('change',async e=>{const t=e.target;if(!t.classList||!t.classList.contains('perm-sw')||level!=='master')return;
   const uid=t.dataset.uid,k=t.dataset.perm,v=t.checked;t.disabled=true;
-  try{await set(ref(db,'grants/'+uid+'/'+k),v);toast({msg:(v?'Allowed':'Switched off')+' · '+vtWho(uid),sub:(PERMS.find(p=>p[0]===k)||[,k])[1],kind:'ok',dur:3000})}
+  try{await set(ref(db,'grants/'+uid+'/'+k),v);toast({msg:(v?'Allowed':'Switched off')+' · '+vtWho(uid),sub:(PERMS.concat(PERMS_VIEW).find(p=>p[0]===k)||[,k])[1],kind:'ok',dur:3000})}
   catch(err){t.checked=!v;toast({msg:'Could not change the permission',sub:/PERMISSION/i.test(String(err.message))?'Publish the latest Firebase rules first.':err.message,kind:'err'})}
   t.disabled=false});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-perm-all]');if(!b||level!=='master')return;
-  const on=b.dataset.permAll==='1',uid=b.dataset.uid,m={};PERMS.forEach(([k])=>m['grants/'+uid+'/'+k]=on);
+  const on=b.dataset.permAll==='1',uid=b.dataset.uid,m={},t=team.find(x=>x.id===uid);(t&&t.level==='rep'?PERMS_VIEW:PERMS).forEach(([k])=>m['grants/'+uid+'/'+k]=on);
   try{await update(ref(db),m);toast({msg:on?'Everything allowed for '+vtWho(uid):'Everything switched off for '+vtWho(uid),kind:'ok'})}catch(err){toast({msg:'Could not change permissions',sub:err.message,kind:'err'})}});
 // ── Photo evidence (optional) for Vault entries and withdrawal requests ──
 // Photos are shrunk on this device (about 100–300 KB each) and kept in the database: the small details load with
